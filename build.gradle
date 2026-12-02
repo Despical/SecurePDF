@@ -142,7 +142,6 @@ tasks.register('frontendBuild', Exec) {
     workingDir = frontendDir
     commandLine npm, 'run', 'build'
     inputs.dir(frontendDir.dir('src'))
-    inputs.dir(frontendDir.dir('public'))
     inputs.dir(layout.projectDirectory.dir('src/main/resources/templates'))
     inputs.files(frontendDir.file('vite.config.ts'), frontendDir.file('package.json'))
     outputs.dir(frontendOut)
