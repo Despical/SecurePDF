@@ -1,0 +1,243 @@
+import { renderIcons, icon } from './icons';
+import { formatDate, relativeTime, t } from './i18n';
+
+/* ------------------------------------------------------------------ */
+/* Theme                                                               */
+/* ------------------------------------------------------------------ */
+
+export type ThemeChoice = 'light' | 'dark' | 'system';
+const THEME_KEY = 'spdf:theme';
+
+export function themeChoice(): ThemeChoice {
+  try {
+    const stored = localStorage.getItem(THEME_KEY);
+    return stored === 'light' || stored === 'dark' ? stored : 'system';
+  } catch {
+    return 'system';
+  }
+}
+
+export function applyTheme(choice: ThemeChoice): void {
+  const dark = choice === 'dark' || (choice === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.classList.toggle('dark', dark);
+
+  try {
+    if (choice === 'system') localStorage.removeItem(THEME_KEY);
+    else localStorage.setItem(THEME_KEY, choice);
+  } catch {
+    /* private mode */
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-theme-current]').forEach((element) => {
+    element.dataset.themeCurrent = choice;
+  });
+}
+
+function initTheme(): void {
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    if (themeChoice() === 'system') applyTheme('system');
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const order: ThemeChoice[] = ['system', 'light', 'dark'];
+      const next = order[(order.indexOf(themeChoice()) + 1) % order.length];
+      applyTheme(next);
+      toast(t(`theme.${next}`), next === 'dark' ? 'moon' : next === 'light' ? 'sun' : 'monitor');
+    });
+  });
+
+  applyTheme(themeChoice());
+}
+
+/* ------------------------------------------------------------------ */
+/* Toasts                                                              */
+/* ------------------------------------------------------------------ */
+
+export function toast(message: string, iconName = 'check', tone: 'ok' | 'error' | 'info' = 'ok'): void {
+  let region = document.getElementById('toasts');
+
+  if (!region) {
+    region = document.createElement('div');
+    region.id = 'toasts';
+    region.setAttribute('role', 'status');
+    region.setAttribute('aria-live', 'polite');
+    region.className = 'pointer-events-none fixed inset-x-0 bottom-6 z-[100] flex flex-col items-center gap-2 px-4';
+    document.body.append(region);
+  }
+
+  const element = document.createElement('div');
+  element.className = 'toast';
+  const color = tone === 'error' ? 'text-rose-500' : tone === 'info' ? 'text-sky-500' : 'text-brand-500';
+  element.append(icon(iconName, `size-4 ${color}`));
+  const text = document.createElement('span');
+  text.textContent = message;
+  element.append(text);
+  region.append(element);
+  renderIcons(element);
+
+  setTimeout(() => {
+    element.style.transition = 'opacity .3s, transform .3s';
+    element.style.opacity = '0';
+    element.style.transform = 'translateY(6px)';
+    setTimeout(() => element.remove(), 320);
+  }, tone === 'error' ? 5000 : 2600);
+}
+
+/* ------------------------------------------------------------------ */
+/* Clipboard                                                           */
+/* ------------------------------------------------------------------ */
+
+export async function copyText(text: string, message = t('common.copied')): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    document.execCommand('copy');
+    area.remove();
+  }
+
+  toast(message, 'copy');
+}
+
+function initCopyButtons(): void {
+  document.addEventListener('click', (event) => {
+    const button = (event.target as Element).closest<HTMLElement>('[data-copy]');
+
+    if (!button) return;
+
+    event.preventDefault();
+    const source = button.dataset.copy!;
+    const text = source.startsWith('#') ? document.querySelector<HTMLInputElement>(source)?.value ?? '' : source;
+    void copyText(text);
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Mobile navigation and dialogs                                       */
+/* ------------------------------------------------------------------ */
+
+function initMenus(): void {
+  document.querySelectorAll<HTMLButtonElement>('[data-toggle]').forEach((button) => {
+    const target = document.getElementById(button.dataset.toggle!);
+
+    button.addEventListener('click', () => {
+      if (!target) return;
+      const open = target.hasAttribute('hidden');
+      target.toggleAttribute('hidden', !open);
+      button.setAttribute('aria-expanded', String(open));
+    });
+  });
+
+  document.addEventListener('click', (event) => {
+    const opener = (event.target as Element).closest<HTMLElement>('[data-dialog-open]');
+
+    if (opener) {
+      document.querySelector<HTMLDialogElement>(`#${opener.dataset.dialogOpen}`)?.showModal();
+      return;
+    }
+
+    const closer = (event.target as Element).closest<HTMLElement>('[data-dialog-close]');
+
+    if (closer) {
+      closer.closest('dialog')?.close();
+    }
+  });
+
+  // Click on the backdrop closes a dialog.
+  document.querySelectorAll('dialog').forEach((dialog) => {
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  });
+}
+
+/**
+ * Forms and buttons with data-confirm ask before submitting. Native confirm
+ * is avoided so the prompt matches the theme.
+ */
+function initConfirmations(): void {
+  document.addEventListener('submit', (event) => {
+    const form = event.target as HTMLFormElement;
+    const message = form.dataset.confirm;
+
+    if (!message || form.dataset.confirmed === 'true') return;
+
+    event.preventDefault();
+    confirmDialog(message, form.dataset.confirmDanger === 'true').then((ok) => {
+      if (ok) {
+        form.dataset.confirmed = 'true';
+        form.requestSubmit((event as SubmitEvent).submitter as HTMLElement | null);
+      }
+    });
+  });
+}
+
+export function confirmDialog(message: string, danger = false): Promise<boolean> {
+  return new Promise((resolve) => {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'dialog';
+    dialog.innerHTML = `
+      <div class="p-6">
+        <div class="flex items-start gap-4">
+          <span class="grid size-10 shrink-0 place-items-center rounded-full ${danger ? 'bg-rose-100 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300' : 'bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300'}">
+            <i data-lucide="${danger ? 'triangle-alert' : 'circle-help'}" class="size-5"></i>
+          </span>
+          <p class="pt-2 text-sm leading-6 text-ink-700 dark:text-ink-200"></p>
+        </div>
+        <div class="mt-6 flex justify-end gap-2">
+          <button type="button" class="btn btn-secondary" value="cancel"></button>
+          <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" value="ok"></button>
+        </div>
+      </div>`;
+    dialog.querySelector('p')!.textContent = message;
+    const [cancel, ok] = dialog.querySelectorAll('button');
+    cancel.textContent = t('common.cancel');
+    ok.textContent = t('common.confirm');
+    document.body.append(dialog);
+    renderIcons(dialog);
+
+    const finish = (result: boolean) => {
+      dialog.close();
+      dialog.remove();
+      resolve(result);
+    };
+
+    cancel.addEventListener('click', () => finish(false));
+    ok.addEventListener('click', () => finish(true));
+    dialog.addEventListener('cancel', () => finish(false));
+    dialog.showModal();
+    ok.focus();
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Relative times rendered by the server                               */
+/* ------------------------------------------------------------------ */
+
+
+function initTimes(): void {
+  document.querySelectorAll<HTMLTimeElement>('time[data-relative]').forEach((element) => {
+    const value = element.dateTime;
+    element.textContent = relativeTime(value);
+    element.title = formatDate(value);
+  });
+
+  document.querySelectorAll<HTMLTimeElement>('time[data-local]').forEach((element) => {
+    element.textContent = formatDate(element.dateTime);
+  });
+}
+
+export function initCommon(): void {
+  initTheme();
+  initCopyButtons();
+  initMenus();
+  initConfirmations();
+  initTimes();
+  renderIcons();
+}

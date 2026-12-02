@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: page(#{admin.nav.reports}, ~{::main})}">
+<body>
+<main>
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-semibold tracking-tight" th:text="#{admin.nav.reports}">Reports</h1>
+      <p class="mt-1 text-sm text-ink-500" th:text="#{admin.reports.subtitle}">Abuse reports sent by visitors.</p>
+    </div>
+    <div class="flex rounded-xl border border-ink-200 bg-white p-1 text-sm dark:border-ink-800 dark:bg-ink-900">
+      <a th:each="s : ${statuses}" th:href="@{/admin/reports(status=${s})}" class="rounded-lg px-3 py-1.5 font-medium"
+         th:classappend="${s == status} ? 'bg-ink-900 text-white dark:bg-white dark:text-ink-950' : 'text-ink-500 hover:text-ink-900 dark:hover:text-white'"
+         th:text="#{'report.status.' + ${@formats.lower(s.name())}}">Open</a>
+    </div>
+  </div>
+
+  <div th:if="${rows.isEmpty()}" class="card mt-6 flex flex-col items-center py-16 text-center">
+    <span class="grid size-12 place-items-center rounded-2xl bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"><i data-lucide="inbox" class="size-6"></i></span>
+    <p class="mt-4 text-sm text-ink-500" th:text="#{admin.reports.empty}">No reports here. Nice.</p>
+  </div>
+
+  <ul class="mt-6 space-y-3">
+    <li th:each="r : ${rows}" class="card p-5">
+      <div class="flex flex-wrap items-start gap-4">
+        <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300"><i data-lucide="flag" class="size-5"></i></span>
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="chip chip-dangerous" th:text="#{'report.reason.' + ${r.reason()}}">Malware</span>
+            <a th:href="@{/admin/documents/{id}(id=${r.documentId()})}" class="truncate font-medium hover:underline" th:text="${r.filename()}">file.pdf</a>
+            <span th:replace="~{admin/parts :: status(${r.documentStatus()})}"></span>
+          </div>
+          <p th:if="${r.details() != null and !#strings.isEmpty(r.details())}" class="mt-2 text-sm whitespace-pre-line text-ink-600 dark:text-ink-300" th:text="${r.details()}">Details</p>
+          <p class="mt-2 text-xs text-ink-400">
+            <time data-relative th:datetime="${r.createdAt()}"></time>
+            <th:block th:if="${r.resolvedBy() != null}"> · <span th:text="#{admin.reports.by(${r.resolvedBy()})}">by admin</span></th:block>
+          </p>
+        </div>
+        <div th:if="${r.status().name() == 'OPEN'}" class="flex gap-2">
+          <form th:action="@{/admin/reports/{id}/resolve(id=${r.id()})}" method="post">
+            <input type="hidden" name="remove" value="false">
+            <button type="submit" class="btn btn-secondary btn-sm"><i data-lucide="x" class="size-3.5"></i><span th:text="#{admin.reports.dismiss}">Dismiss</span></button>
+          </form>
+          <form th:action="@{/admin/reports/{id}/resolve(id=${r.id()})}" method="post" th:attr="data-confirm=#{admin.reports.remove.confirm}" data-confirm-danger="true">
+            <input type="hidden" name="remove" value="true">
+            <button type="submit" class="btn btn-danger btn-sm"><i data-lucide="trash-2" class="size-3.5"></i><span th:text="#{admin.reports.remove}">Remove document</span></button>
+          </form>
+        </div>
+      </div>
+    </li>
+  </ul>
+  <div class="card mt-4" th:if="${rows.totalPages > 1}">
+    <nav th:replace="~{admin/parts :: pager(${rows}, ${'&status=' + status})}"></nav>
+  </div>
+</main>
+</body>
+</html>

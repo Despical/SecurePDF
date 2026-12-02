@@ -1,0 +1,159 @@
+name: securepdf
+
+# Production stack. The bundled nginx listens on localhost only; put the
+# host's TLS-terminating reverse proxy in front of it (see README).
+#
+#   cp .env.example .env   # fill in the secrets
+#   docker compose up -d --build
+#   docker compose --profile monitoring up -d   # optional Prometheus + Grafana
+
+x-restart: &restart
+  restart: unless-stopped
+
+services:
+  app:
+    <<: *restart
+    build: .
+    image: securepdf:latest
+    env_file: .env
+    environment:
+      SECUREPDF_DB_URL: jdbc:postgresql://postgres:5432/securepdf
+      SECUREPDF_DB_USER: securepdf
+      SECUREPDF_REDIS_HOST: redis
+      SECUREPDF_CLAMAV_HOST: clamav
+      SECUREPDF_STORAGE_PATH: /data/files
+      SECUREPDF_ACCEL_REDIRECT: "true"
+    volumes:
+      - files:/data/files
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [backend]
+    deploy:
+      resources:
+        limits:
+          memory: 1536m
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+
+  postgres:
+    <<: *restart
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: securepdf
+      POSTGRES_USER: securepdf
+      POSTGRES_PASSWORD: ${SECUREPDF_DB_PASSWORD:?set SECUREPDF_DB_PASSWORD in .env}
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U securepdf -d securepdf"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks: [backend]
+    security_opt:
+      - no-new-privileges:true
+
+  redis:
+    <<: *restart
+    image: redis:8-alpine
+    command:
+      - redis-server
+      - --requirepass
+      - ${SECUREPDF_REDIS_PASSWORD:?set SECUREPDF_REDIS_PASSWORD in .env}
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - volatile-lru
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    environment:
+      REDIS_PASSWORD: ${SECUREPDF_REDIS_PASSWORD}
+    networks: [backend]
+    security_opt:
+      - no-new-privileges:true
+
+  clamav:
+    <<: *restart
+    image: clamav/clamav:stable
+    volumes:
+      - clamav:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      start_period: 300s
+      retries: 5
+    networks: [backend]
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+
+  nginx:
+    <<: *restart
+    image: nginx:1.29-alpine
+    ports:
+      - "127.0.0.1:${SECUREPDF_HTTP_PORT:-8090}:80"
+    volumes:
+      - ./deploy/nginx/securepdf.conf:/etc/nginx/conf.d/default.conf:ro
+      - files:/data/files:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    networks: [backend]
+    security_opt:
+      - no-new-privileges:true
+
+  prometheus:
+    <<: *restart
+    image: prom/prometheus:v3.7.3
+    profiles: [monitoring]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=30d
+    volumes:
+      - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus:/prometheus
+    networks: [backend]
+
+  grafana:
+    <<: *restart
+    image: grafana/grafana:12.2.1
+    profiles: [monitoring]
+    ports:
+      - "127.0.0.1:${SECUREPDF_GRAFANA_PORT:-3300}:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${SECUREPDF_GRAFANA_PASSWORD:-change-me}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana:/var/lib/grafana
+    depends_on: [prometheus]
+    networks: [backend]
+
+volumes:
+  files:
+  postgres:
+  redis:
+  clamav:
+  prometheus:
+  grafana:
+
+networks:
+  backend:

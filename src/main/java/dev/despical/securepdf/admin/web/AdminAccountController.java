@@ -1,0 +1,95 @@
+/*
+ * SecurePDF - Safe PDF viewing with content disarm and reconstruction.
+ * Copyright (C) 2026  Berke Akçen
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package dev.despical.securepdf.admin.web;
+
+import dev.despical.securepdf.admin.AdminUser;
+import dev.despical.securepdf.admin.AdminUserService;
+import dev.despical.securepdf.admin.auth.AdminPrincipal;
+import dev.despical.securepdf.admin.auth.AuthCookies;
+import dev.despical.securepdf.admin.auth.TotpService;
+import dev.despical.securepdf.qr.QrCodeService;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+/**
+ * The signed in admin's own account: password and two factor authentication.
+ *
+ * @author Despical
+ * <p>
+ * Created at 02.12.2026
+ */
+@Controller
+@RequiredArgsConstructor
+public class AdminAccountController {
+
+    private final AdminUserService adminUsers;
+    private final TotpService totp;
+    private final QrCodeService qrCodes;
+    private final AuthCookies cookies;
+
+    @GetMapping("/admin/account")
+    public String account(@AuthenticationPrincipal AdminPrincipal me, Model model) {
+        AdminUser user = adminUsers.require(me.id());
+        model.addAttribute("user", user);
+        model.addAttribute("minPasswordLength", AdminUserService.MIN_PASSWORD_LENGTH);
+        return "admin/account";
+    }
+
+    @PostMapping("/admin/account/password")
+    public String changePassword(@AuthenticationPrincipal AdminPrincipal me,
+                                 @RequestParam(defaultValue = "") String current,
+                                 @RequestParam(defaultValue = "") String next,
+                                 @RequestParam(defaultValue = "") String confirm,
+                                 HttpServletResponse response) {
+        if (!next.equals(confirm)) {
+            return "redirect:/admin/account?error=admin.error.password-mismatch";
+        }
+
+        adminUsers.changePassword(me, current, next);
+        // All sessions were revoked, including this one.
+        cookies.clearSession(response);
+        return "redirect:/admin/login?flash=admin.flash.password-changed";
+    }
+
+    @PostMapping("/admin/account/2fa/setup")
+    public String beginSetup(@AuthenticationPrincipal AdminPrincipal me, Model model) {
+        String secret = adminUsers.beginTotpSetup(me);
+        model.addAttribute("totpSecret", secret.replaceAll("(.{4})", "$1 ").strip());
+        model.addAttribute("totpQr", qrCodes.svg(totp.otpAuthUri(secret, me.username())));
+        return account(me, model);
+    }
+
+    @PostMapping("/admin/account/2fa/enable")
+    public String enable(@AuthenticationPrincipal AdminPrincipal me, @RequestParam(defaultValue = "") String code) {
+        adminUsers.enableTotp(me, code);
+        return "redirect:/admin/account?flash=admin.flash.totp-enabled";
+    }
+
+    @PostMapping("/admin/account/2fa/disable")
+    public String disable(@AuthenticationPrincipal AdminPrincipal me, @RequestParam(defaultValue = "") String code) {
+        adminUsers.disableTotp(me, code);
+        return "redirect:/admin/account?flash=admin.flash.totp-disabled";
+    }
+}

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${lang}">
+<head th:replace="~{fragments/layout :: head(#{unlock.title}, #{unlock.description}, 'src/entries/page.ts')}"></head>
+<body class="flex min-h-screen flex-col">
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="relative flex flex-1 items-center justify-center px-4 py-16">
+  <div class="grid-bg pointer-events-none absolute inset-0"></div>
+  <div class="card relative w-full max-w-md p-8 animate-pop-in">
+    <span class="mx-auto grid size-14 place-items-center rounded-2xl bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"><i data-lucide="lock-keyhole" class="size-7"></i></span>
+    <h1 class="mt-5 text-center text-xl font-semibold" th:text="#{unlock.title}">This PDF is protected</h1>
+    <p class="mt-2 text-center text-sm text-ink-500 dark:text-ink-400" th:text="#{unlock.text}">Enter the password the sender gave you.</p>
+    <p class="mx-auto mt-4 flex w-fit max-w-full items-center gap-2 rounded-lg bg-ink-50 px-3 py-1.5 text-sm dark:bg-ink-800">
+      <i data-lucide="file-text" class="size-4 shrink-0 text-ink-400"></i><span class="truncate" th:text="${filename}">document.pdf</span>
+    </p>
+    <form method="post" th:action="@{/d/{id}/unlock(id=${documentId})}" class="mt-6 space-y-4">
+      <div>
+        <label for="password" class="label" th:text="#{unlock.password}">Password</label>
+        <input id="password" name="password" type="password" class="input" required autofocus autocomplete="off"
+               th:classappend="${invalid} ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20'">
+        <p th:if="${invalid}" class="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-rose-600 dark:text-rose-400"><i data-lucide="circle-alert" class="size-3.5"></i><span th:text="#{unlock.invalid}">Wrong password.</span></p>
+      </div>
+      <button type="submit" class="btn btn-primary w-full"><i data-lucide="lock-open" class="size-4"></i><span th:text="#{unlock.submit}">Unlock</span></button>
+    </form>
+    <p class="mt-6 text-center text-xs text-ink-400" th:text="#{unlock.note}">The password never leaves this connection and is checked against a salted hash.</p>
+  </div>
+</main>
+</body>
+</html>

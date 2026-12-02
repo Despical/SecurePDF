@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<article th:fragment="content" class="prose-page mx-auto max-w-3xl">
+  <div class="not-prose mb-10 grid gap-3 sm:grid-cols-3">
+    <div class="card p-4"><i data-lucide="cookie" class="size-5 text-brand-600 dark:text-brand-400"></i><p class="mt-2 text-sm font-semibold">İzleme çerezi yok</p><p class="mt-1 text-xs text-ink-500">Yalnızca sitenin çalışması için gereken çerezler.</p></div>
+    <div class="card p-4"><i data-lucide="user-x" class="size-5 text-brand-600 dark:text-brand-400"></i><p class="mt-2 text-sm font-semibold">Hesap yok</p><p class="mt-1 text-xs text-ink-500">Kim olduğunuzu hiçbir zaman söylemezsiniz.</p></div>
+    <div class="card p-4"><i data-lucide="timer" class="size-5 text-brand-600 dark:text-brand-400"></i><p class="mt-2 text-sm font-semibold">Dosyalar silinir</p><p class="mt-1 text-xs text-ink-500" th:text="'En geç ' + ${settings.maxRetentionDays()} + ' gün sonra.'">En geç 30 gün sonra.</p></div>
+  </div>
+
+  <h2>Neleri saklıyoruz</h2>
+  <ul>
+    <li><strong>PDF'iniz</strong>: orijinali ve temizlenmiş kopyası, bağlantının süresi dolana ya da siz silene kadar. Varsayılan süre <span th:text="${settings.defaultRetentionDays()}">7</span> gün, en uzun süre <span th:text="${settings.maxRetentionDays()}">30</span> gündür.</li>
+    <li><strong>Belge bilgileri</strong>: dosya adı, boyut, sayfa sayısı, güvenlik raporu ve meta veriler. Dosya silindikten sonra yalnızca kimlik, durum ve tarihler tutulur; böylece eski bağlantılar açık bir "süresi doldu" mesajı gösterir.</li>
+    <li><strong>IP adresinizin tuzlanmış özeti</strong>: hız sınırlama ve aynı kişinin bir belgeyi defalarca bildirmesini önlemek için. Asıl adres hiçbir yere yazılmaz.</li>
+    <li><strong>Parolanın özeti</strong> (belirlediyseniz) ve size özel silme anahtarının özeti.</li>
+  </ul>
+
+  <h2>Neleri yapmıyoruz</h2>
+  <ul>
+    <li>Analitik, reklam ya da üçüncü taraf betik yok. Bütün dosyalar bu alan adından sunulur.</li>
+    <li>Belgelerinizi okumuyor, dizinlemiyor ya da onlarla model eğitmiyoruz. Otomatik kontroller yalnızca zararlı içerik arar.</li>
+    <li>Yasal zorunluluk dışında hiçbir veriyi satmıyor ya da paylaşmıyoruz.</li>
+  </ul>
+
+  <h2>Çerezler ve yerel depolama</h2>
+  <p>Dil tercihiniz için bir çerez, CSRF koruması için bir çerez ve parolalı belgelerde kilidi açtığınızı hatırlayan kısa ömürlü bir çerez kullanırız. Tarayıcınızın yerel deposu temanızı, son yüklemelerinizin listesini ve vurgularınızı tutar. Bunların hiçbiri cihazınızdan çıkmaz.</p>
+
+  <h2>Bildirimler ve moderasyon</h2>
+  <p>Bir belge bildirildiğinde moderatörler belgeyi ve bildirimi görebilir. Açıkça yasa dışı ya da zararlı dosyalar kaldırılır ve tekrar yüklenemesin diye dosya parmak izi engel listesine eklenebilir.</p>
+
+  <h2>Seçimleriniz</h2>
+  <p>Yükledikten sonra size verilen özel silme bağlantısıyla belgeyi istediğiniz an silebilirsiniz. Tarayıcı verilerinizi temizlemek, yerelde tutulan her şeyi kaldırır.</p>
+
+  <h2>İletişim</h2>
+  <p>Gizlilikle ilgili sorularınızı <a class="link" href="/.well-known/security.txt">security.txt</a> içindeki iletişim adresine gönderebilirsiniz.</p>
+  <p class="text-sm text-ink-400">Son güncelleme: 2 Aralık 2026</p>
+</article>
+</body>
+</html>

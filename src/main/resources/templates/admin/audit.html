@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: page(#{admin.nav.audit}, ~{::main})}">
+<body>
+<main>
+  <h1 class="text-2xl font-semibold tracking-tight" th:text="#{admin.nav.audit}">Audit log</h1>
+  <p class="mt-1 text-sm text-ink-500" th:text="#{admin.audit.subtitle}">Every sign-in and moderation action, newest first.</p>
+
+  <div class="card mt-6 overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="table min-w-[760px]">
+        <thead><tr><th th:text="#{admin.col.action}">Action</th><th th:text="#{admin.col.by}">By</th><th th:text="#{admin.col.target}">Target</th><th th:text="#{admin.col.details}">Details</th><th th:text="#{admin.col.time}">Time</th></tr></thead>
+        <tbody>
+          <tr th:if="${rows.isEmpty()}"><td colspan="5" class="py-12 text-center text-ink-400" th:text="#{admin.empty}">Nothing here yet.</td></tr>
+          <tr th:each="log : ${rows}">
+            <td><div class="flex items-center gap-2.5 whitespace-nowrap"><span th:replace="~{admin/parts :: audit-icon(${log.action})}"></span><span th:text="#{'audit.' + ${@formats.lower(log.action.name())}}">signed in</span></div></td>
+            <td class="font-medium" th:text="${log.actor}">admin</td>
+            <td>
+              <a th:if="${log.target != null and log.action.name() == 'DOCUMENT_REMOVED'}" th:href="@{/admin/documents/{id}(id=${log.target})}" class="font-mono text-xs text-brand-600 hover:underline dark:text-brand-400" th:text="${#strings.abbreviate(log.target, 20)}"></a>
+              <span th:unless="${log.target != null and log.action.name() == 'DOCUMENT_REMOVED'}" class="font-mono text-xs text-ink-500" th:text="${log.target != null} ? ${#strings.abbreviate(log.target, 20)} : '—'" th:title="${log.target}"></span>
+            </td>
+            <td class="max-w-sm truncate text-xs text-ink-500" th:text="${log.details ?: ''}" th:title="${log.details}"></td>
+            <td class="whitespace-nowrap text-ink-500"><time data-local th:datetime="${log.createdAt}"></time></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <nav th:replace="~{admin/parts :: pager(${rows}, '')}"></nav>
+  </div>
+</main>
+</body>
+</html>

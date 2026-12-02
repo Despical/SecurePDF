@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: page(#{admin.nav.settings}, ~{::main})}">
+<body>
+<main class="max-w-3xl">
+  <h1 class="text-2xl font-semibold tracking-tight" th:text="#{admin.nav.settings}">Settings</h1>
+  <p class="mt-1 text-sm text-ink-500" th:text="#{admin.settings.subtitle}">Changes apply within 30 seconds, without a restart.</p>
+
+  <form th:action="@{/admin/settings}" th:object="${form}" method="post" class="card mt-6 divide-y divide-ink-100 dark:divide-ink-800">
+    <label class="flex cursor-pointer items-center justify-between gap-6 p-6">
+      <span>
+        <span class="block font-medium" th:text="#{admin.settings.uploads}">Accept uploads</span>
+        <span class="mt-0.5 block text-sm text-ink-500" th:text="#{admin.settings.uploads.text}">Turn off to pause new uploads. Existing links keep working.</span>
+      </span>
+      <input type="hidden" name="_uploadsEnabled" value="on">
+      <input type="checkbox" name="uploadsEnabled" class="toggle" th:checked="*{uploadsEnabled()}" value="true">
+    </label>
+
+    <div class="grid gap-6 p-6 sm:grid-cols-2">
+      <div>
+        <label for="maxFileSizeMb" class="label" th:text="#{admin.settings.max-size}">Maximum file size (MB)</label>
+        <input id="maxFileSizeMb" name="maxFileSizeMb" type="number" class="input" min="1" th:max="${hardMaxMb}" th:value="*{maxFileSizeMb()}" required>
+        <p class="hint" th:text="#{admin.settings.hard-limit(${hardMaxMb})}">Hard limit: 100</p>
+      </div>
+      <div>
+        <label for="maxPages" class="label" th:text="#{admin.settings.max-pages}">Maximum pages</label>
+        <input id="maxPages" name="maxPages" type="number" class="input" min="1" th:max="${hardMaxPages}" th:value="*{maxPages()}" required>
+        <p class="hint" th:text="#{admin.settings.hard-limit(${hardMaxPages})}">Hard limit: 5000</p>
+      </div>
+      <div>
+        <label for="defaultRetentionDays" class="label" th:text="#{admin.settings.default-retention}">Default retention (days)</label>
+        <input id="defaultRetentionDays" name="defaultRetentionDays" type="number" class="input" min="1" max="365" th:value="*{defaultRetentionDays()}" required>
+      </div>
+      <div>
+        <label for="maxRetentionDays" class="label" th:text="#{admin.settings.max-retention}">Maximum retention (days)</label>
+        <input id="maxRetentionDays" name="maxRetentionDays" type="number" class="input" min="1" max="365" th:value="*{maxRetentionDays()}" required>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between gap-4 p-6">
+      <p class="flex items-center gap-2 text-sm text-ink-500">
+        <i data-lucide="scan-search" class="size-4"></i>
+        <span th:text="${clamavEnabled} ? #{admin.settings.clamav-on} : #{admin.settings.clamav-off}">ClamAV is enabled</span>
+      </p>
+      <button type="submit" class="btn btn-primary"><i data-lucide="save" class="size-4"></i><span th:text="#{admin.settings.save}">Save</span></button>
+    </div>
+  </form>
+
+  <section class="card mt-4 flex flex-wrap items-center justify-between gap-4 p-6">
+    <div>
+      <h2 class="font-medium" th:text="#{admin.settings.retention}">Retention job</h2>
+      <p class="mt-0.5 text-sm text-ink-500" th:text="#{admin.settings.retention.text}">Runs every 5 minutes. Expires links and deletes files that are no longer used.</p>
+    </div>
+    <form th:action="@{/admin/settings/retention}" method="post">
+      <button type="submit" class="btn btn-secondary"><i data-lucide="play" class="size-4"></i><span th:text="#{admin.settings.retention.run}">Run now</span></button>
+    </form>
+  </section>
+</main>
+</body>
+</html>

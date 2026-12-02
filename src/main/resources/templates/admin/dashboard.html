@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: page(#{admin.nav.dashboard}, ~{::main})}">
+<body>
+<main data-autorefresh="60" th:with="sys=${dash.system()}">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-semibold tracking-tight" th:text="#{admin.dashboard.greeting(${me.displayName() ?: me.username()})}">Welcome back</h1>
+      <p class="mt-1 text-sm text-ink-500" th:text="#{admin.dashboard.subtitle}">Here is what is happening on SecurePDF.</p>
+    </div>
+    <div class="flex items-center gap-2 text-xs text-ink-500">
+      <span class="relative flex size-2"><span class="absolute inline-flex size-full animate-ping rounded-full bg-brand-400 opacity-75"></span><span class="relative inline-flex size-2 rounded-full bg-brand-500"></span></span>
+      <span th:text="#{admin.dashboard.live}">Live, refreshes every minute</span>
+    </div>
+  </div>
+
+  <div th:if="${!me.totpEnabled()}" class="alert alert-warn mt-6">
+    <i data-lucide="shield-alert" class="size-4 shrink-0"></i>
+    <span th:text="#{admin.dashboard.enable-2fa}">Protect your account with two-factor authentication.</span>
+    <a href="/admin/account" class="ml-auto shrink-0 font-semibold underline underline-offset-2" th:text="#{admin.dashboard.enable-2fa.link}">Set up</a>
+  </div>
+
+  <!-- KPIs -->
+  <div class="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <div class="card p-5">
+      <div class="flex items-center justify-between text-ink-500"><span class="text-xs font-medium" th:text="#{admin.kpi.documents}">Live documents</span><i data-lucide="file-text" class="size-4"></i></div>
+      <p class="mt-3 text-3xl font-semibold tabular-nums" th:text="${#numbers.formatInteger(dash.activeDocuments(), 1, 'COMMA')}">0</p>
+      <p class="mt-1 text-xs text-ink-400" th:text="#{admin.kpi.documents.total(${#numbers.formatInteger(dash.totalDocuments(), 1, 'COMMA')})}">of 0 total</p>
+    </div>
+    <div class="card p-5">
+      <div class="flex items-center justify-between text-ink-500"><span class="text-xs font-medium" th:text="#{admin.kpi.uploads}">Uploads, 24h</span><i data-lucide="upload" class="size-4"></i></div>
+      <p class="mt-3 text-3xl font-semibold tabular-nums" th:text="${#numbers.formatInteger(dash.uploadsLastDay(), 1, 'COMMA')}">0</p>
+      <p class="mt-1 text-xs text-ink-400" th:text="#{admin.kpi.uploads.avg(${dash.avgProcessingMillis()})}">avg 0 ms</p>
+    </div>
+    <div class="card p-5">
+      <div class="flex items-center justify-between text-ink-500"><span class="text-xs font-medium" th:text="#{admin.kpi.threats}">Threats removed</span><i data-lucide="shield-check" class="size-4"></i></div>
+      <p class="mt-3 text-3xl font-semibold text-brand-600 tabular-nums dark:text-brand-400" th:text="${#numbers.formatInteger(dash.threatsRemoved(), 1, 'COMMA')}">0</p>
+      <p class="mt-1 text-xs text-ink-400" th:text="#{admin.kpi.views(${#numbers.formatInteger(dash.totalViews(), 1, 'COMMA')})}">0 views</p>
+    </div>
+    <a href="/admin/reports" class="card p-5 transition hover:border-rose-300 dark:hover:border-rose-500/40">
+      <div class="flex items-center justify-between text-ink-500"><span class="text-xs font-medium" th:text="#{admin.kpi.reports}">Open reports</span><i data-lucide="flag" class="size-4"></i></div>
+      <p class="mt-3 text-3xl font-semibold tabular-nums" th:classappend="${dash.openReports() > 0} ? 'text-rose-600 dark:text-rose-400'" th:text="${dash.openReports()}">0</p>
+      <p class="mt-1 text-xs text-ink-400" th:text="#{admin.kpi.storage(${@formats.bytes(dash.storedBytes())})}">0 B stored</p>
+    </a>
+  </div>
+
+  <div class="mt-4 grid gap-4 lg:grid-cols-3">
+    <!-- Upload history -->
+    <section class="card p-5 lg:col-span-2">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold" th:text="#{admin.chart.uploads}">Uploads, last 14 days</h2>
+        <span class="text-xs text-ink-400" th:text="#{admin.chart.peak(${dash.maxPerDay()})}">peak 0</span>
+      </div>
+      <div class="mt-6 flex h-44 items-end gap-1.5">
+        <div th:each="day : ${dash.history()}" class="group relative flex h-full flex-1 flex-col justify-end">
+          <div class="w-full rounded-t-md bg-gradient-to-t from-brand-600 to-brand-400 transition group-hover:from-brand-500 group-hover:to-brand-300 dark:from-brand-500 dark:to-brand-300"
+               th:style="'height:' + ${day.count() == 0 ? 2 : (day.count() * 100 / dash.maxPerDay())} + '%'"
+               th:classappend="${day.count() == 0} ? 'opacity-25'"></div>
+          <div class="pointer-events-none absolute -top-8 left-1/2 z-10 hidden -translate-x-1/2 rounded-md bg-ink-900 px-2 py-1 text-[11px] whitespace-nowrap text-white group-hover:block dark:bg-white dark:text-ink-900"
+               th:text="${day.count()} + ' · ' + ${#temporals.format(day.day(), 'dd MMM')}">3</div>
+        </div>
+      </div>
+      <div class="mt-2 flex justify-between text-[11px] text-ink-400">
+        <span th:text="${#temporals.format(dash.history()[0].day(), 'dd MMM')}">01 Dec</span>
+        <span th:text="#{admin.chart.today}">Today</span>
+      </div>
+    </section>
+
+    <!-- Risk breakdown -->
+    <section class="card p-5">
+      <h2 class="text-sm font-semibold" th:text="#{admin.chart.risk}">Risk levels</h2>
+      <div class="mt-5 flex h-3 overflow-hidden rounded-full bg-ink-100 dark:bg-ink-800">
+        <div th:each="entry : ${dash.riskBreakdown()}" th:style="'width:' + ${entry.value * 100.0 / dash.riskTotal()} + '%'"
+             th:class="${entry.key.name() == 'CLEAN'} ? 'bg-brand-500' : (${entry.key.name() == 'LOW'} ? 'bg-sky-500' : (${entry.key.name() == 'SUSPICIOUS'} ? 'bg-amber-500' : 'bg-rose-500'))"></div>
+      </div>
+      <ul class="mt-5 space-y-2.5 text-sm">
+        <li th:each="entry : ${dash.riskBreakdown()}" class="flex items-center gap-2.5">
+          <span class="size-2.5 rounded-full" th:classappend="${entry.key.name() == 'CLEAN'} ? 'bg-brand-500' : (${entry.key.name() == 'LOW'} ? 'bg-sky-500' : (${entry.key.name() == 'SUSPICIOUS'} ? 'bg-amber-500' : 'bg-rose-500'))"></span>
+          <span th:text="#{'risk.' + ${@formats.lower(entry.key.name())}}">Clean</span>
+          <span class="ml-auto font-medium tabular-nums" th:text="${entry.value}">0</span>
+          <span class="w-10 text-right text-xs text-ink-400 tabular-nums" th:text="${entry.value * 100 / dash.riskTotal()} + '%'">0%</span>
+        </li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="mt-4 grid gap-4 lg:grid-cols-3">
+    <!-- System -->
+    <section class="card p-5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold" th:text="#{admin.system.title}">System</h2>
+        <span class="text-[11px] text-ink-400" th:text="'Java ' + ${sys.javaVersion()}">Java 25</span>
+      </div>
+      <div class="mt-5 space-y-4 text-sm">
+        <div>
+          <div class="flex justify-between text-xs"><span class="text-ink-500" th:text="#{admin.system.cpu(${sys.processors()})}">CPU</span><span class="font-medium tabular-nums" th:text="${sys.cpuPercent()} + '%'">3%</span></div>
+          <div class="meter mt-1.5"><div th:style="'width:' + ${sys.cpuPercent()} + '%'" th:classappend="${sys.cpuPercent() > 85} ? 'bg-rose-500' : 'bg-brand-500'"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-xs"><span class="text-ink-500" th:text="#{admin.system.heap}">Heap</span><span class="font-medium tabular-nums" th:text="${@formats.bytes(sys.heapUsed())} + ' / ' + ${@formats.bytes(sys.heapMax())}">0</span></div>
+          <div class="meter mt-1.5"><div th:style="'width:' + ${sys.heapPercent()} + '%'" th:classappend="${sys.heapPercent() > 85} ? 'bg-rose-500' : 'bg-sky-500'"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-xs"><span class="text-ink-500" th:text="#{admin.system.disk}">Disk</span><span class="font-medium tabular-nums" th:text="#{admin.system.disk-free(${@formats.bytes(sys.diskFree())})}">0 free</span></div>
+          <div class="meter mt-1.5"><div th:style="'width:' + ${sys.diskPercent()} + '%'" th:classappend="${sys.diskPercent() > 90} ? 'bg-rose-500' : 'bg-violet-500'"></div></div>
+        </div>
+      </div>
+      <dl class="mt-5 grid grid-cols-2 gap-3 border-t border-ink-100 pt-4 text-xs dark:border-ink-800">
+        <div><dt class="text-ink-400" th:text="#{admin.system.queue}">Processing</dt><dd class="mt-0.5 font-medium tabular-nums" th:text="${sys.processingActive()} + ' / ' + ${sys.processingWaiting()}">0 / 0</dd></div>
+        <div><dt class="text-ink-400">p95</dt><dd class="mt-0.5 font-medium tabular-nums" th:text="${sys.processingP95Millis()} + ' ms'">0 ms</dd></div>
+        <div><dt class="text-ink-400" th:text="#{admin.system.threads}">Threads</dt><dd class="mt-0.5 font-medium tabular-nums" th:text="${sys.threads()}">0</dd></div>
+        <div><dt class="text-ink-400" th:text="#{admin.system.uptime}">Uptime</dt><dd class="mt-0.5 font-medium tabular-nums" th:text="${sys.uptime().toDays()} + 'd ' + ${sys.uptime().toHoursPart()} + 'h ' + ${sys.uptime().toMinutesPart()} + 'm'">0</dd></div>
+      </dl>
+      <ul class="mt-4 flex flex-wrap gap-2 border-t border-ink-100 pt-4 dark:border-ink-800">
+        <li th:each="entry : ${dash.health()}" class="chip"
+            th:classappend="${entry.value == null} ? 'chip-neutral' : (${entry.value} ? 'chip-clean' : 'chip-dangerous')">
+          <span class="size-1.5 rounded-full" th:classappend="${entry.value == null} ? 'bg-ink-400' : (${entry.value} ? 'bg-brand-500' : 'bg-rose-500')"></span>
+          <span th:text="${entry.key}">PostgreSQL</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Recent uploads -->
+    <section class="card overflow-hidden lg:col-span-2">
+      <div class="flex items-center justify-between px-5 pt-5">
+        <h2 class="text-sm font-semibold" th:text="#{admin.recent.title}">Recent uploads</h2>
+        <a href="/admin/documents" class="text-xs font-medium text-brand-600 hover:underline dark:text-brand-400" th:text="#{admin.view-all}">View all</a>
+      </div>
+      <p th:if="${recent.isEmpty()}" class="px-5 py-10 text-center text-sm text-ink-400" th:text="#{admin.empty}">Nothing here yet.</p>
+      <ul th:unless="${recent.isEmpty()}" class="mt-3 divide-y divide-ink-100 dark:divide-ink-800">
+        <li th:each="row : ${recent}">
+          <a th:href="@{/admin/documents/{id}(id=${row.id()})}" class="flex items-center gap-3 px-5 py-3 transition hover:bg-ink-50 dark:hover:bg-ink-800/50">
+            <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-ink-100 text-ink-500 dark:bg-ink-800"><i data-lucide="file-text" class="size-4"></i></span>
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-sm font-medium" th:text="${row.filename()}">file.pdf</span>
+              <span class="block text-xs text-ink-400"><time data-relative th:datetime="${row.createdAt()}"></time> · <span th:text="${@formats.bytes(row.size())}"></span> · <span th:text="#{admin.pages(${row.pageCount()})}"></span></span>
+            </span>
+            <span th:replace="~{admin/parts :: risk(${row.riskLevel()})}"></span>
+            <span th:replace="~{admin/parts :: status(${row.status()})}"></span>
+          </a>
+        </li>
+      </ul>
+    </section>
+  </div>
+
+  <!-- Activity -->
+  <section class="card mt-4 p-5">
+    <div class="flex items-center justify-between">
+      <h2 class="text-sm font-semibold" th:text="#{admin.activity.title}">Admin activity</h2>
+      <a href="/admin/audit" class="text-xs font-medium text-brand-600 hover:underline dark:text-brand-400" th:text="#{admin.view-all}">View all</a>
+    </div>
+    <p th:if="${activity.isEmpty()}" class="py-6 text-center text-sm text-ink-400" th:text="#{admin.empty}">Nothing here yet.</p>
+    <ol class="mt-4 space-y-3">
+      <li th:each="log : ${activity}" class="flex items-start gap-3 text-sm">
+        <span th:replace="~{admin/parts :: audit-icon(${log.action})}"></span>
+        <div class="min-w-0 flex-1">
+          <p><strong class="font-medium" th:text="${log.actor}">admin</strong> <span class="text-ink-500" th:text="#{'audit.' + ${@formats.lower(log.action.name())}}">signed in</span>
+            <code th:if="${log.target != null}" class="ml-1 rounded bg-ink-100 px-1 font-mono text-[11px] text-ink-600 dark:bg-ink-800 dark:text-ink-300" th:text="${#strings.abbreviate(log.target, 24)}"></code></p>
+        </div>
+        <time class="shrink-0 text-xs text-ink-400" data-relative th:datetime="${log.createdAt}"></time>
+      </li>
+    </ol>
+  </section>
+</main>
+</body>
+</html>

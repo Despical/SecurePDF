@@ -1,0 +1,274 @@
+/*
+ * SecurePDF - Safe PDF viewing with content disarm and reconstruction.
+ * Copyright (C) 2026  Berke Akçen
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package dev.despical.securepdf.cucumber;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import dev.despical.securepdf.admin.auth.LoginService;
+import dev.despical.securepdf.cleanup.RetentionJob;
+import dev.despical.securepdf.document.DocumentRepository;
+import dev.despical.securepdf.document.DocumentStatus;
+import dev.despical.securepdf.settings.RuntimeSettings;
+import dev.despical.securepdf.settings.SettingsService;
+import dev.despical.securepdf.storage.StorageService;
+import dev.despical.securepdf.support.SamplePdfs;
+import io.cucumber.java.After;
+import io.cucumber.java.Before;
+import io.cucumber.java.en.And;
+import io.cucumber.java.en.Given;
+import io.cucumber.java.en.Then;
+import io.cucumber.java.en.When;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+
+/**
+ * @author Despical
+ * <p>
+ * Created at 02.12.2026
+ */
+public class SecurePdfSteps {
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Autowired
+    private SettingsService settings;
+
+    @Autowired
+    private RetentionJob retentionJob;
+
+    @Autowired
+    private DocumentRepository documents;
+
+    @Autowired
+    private StorageService storage;
+
+    @Autowired
+    private LoginService loginService;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    private final List<MockHttpServletResponse> responses = new ArrayList<>();
+    private RuntimeSettings originalSettings;
+    private UUID documentId;
+    private String storageKey;
+    private LoginService.Outcome lastLogin;
+
+    @Before
+    public void rememberSettings() {
+        originalSettings = settings.current();
+    }
+
+    @After
+    public void restoreSettings() {
+        settings.update(originalSettings, "test");
+    }
+
+    // Uploads
+
+    @When("I upload the {string} PDF")
+    public void uploadPdf(String kind) throws Exception {
+        upload(pdf(kind), "application/pdf", null);
+    }
+
+    @When("I upload the {string} PDF with idempotency key {string}")
+    public void uploadPdfWithKey(String kind, String key) throws Exception {
+        upload(pdf(kind), "application/pdf", key);
+    }
+
+    @When("I upload a text file")
+    public void uploadText() throws Exception {
+        upload("just some text".getBytes(StandardCharsets.UTF_8), "text/plain", null);
+    }
+
+    @Given("the maximum file size is {int} MB")
+    public void maximumFileSize(int megabytes) {
+        RuntimeSettings current = settings.current();
+        settings.update(new RuntimeSettings(current.uploadsEnabled(), megabytes, current.maxPages(),
+            current.defaultRetentionDays(), current.maxRetentionDays()), "test");
+    }
+
+    @When("I upload a {int} MB file")
+    public void uploadLarge(int megabytes) throws Exception {
+        byte[] data = new byte[megabytes * 1024 * 1024];
+        Arrays.fill(data, (byte) ' ');
+        System.arraycopy("%PDF-1.7\n".getBytes(StandardCharsets.US_ASCII), 0, data, 0, 9);
+        upload(data, "application/pdf", null);
+    }
+
+    @Then("the response status is {int}")
+    public void responseStatus(int status) {
+        assertThat(last().getStatus()).as(body(last())).isEqualTo(status);
+    }
+
+    @And("the risk level is {string}")
+    public void riskLevel(String level) throws Exception {
+        assertThat(json(last()).get("riskLevel").asString()).isEqualTo(level);
+    }
+
+    @And("at least {int} elements were removed")
+    public void removed(int count) throws Exception {
+        assertThat(json(last()).get("removedCount").asInt()).isGreaterThanOrEqualTo(count);
+    }
+
+    @And("the error code is {string}")
+    public void errorCode(String code) throws Exception {
+        assertThat(json(last()).get("code").asString()).isEqualTo(code);
+    }
+
+    @And("the share link opens the viewer")
+    public void shareLinkOpens() throws Exception {
+        String id = json(last()).get("id").asString();
+        MockHttpServletResponse page = mvc.perform(get("/d/" + id)).andReturn().getResponse();
+
+        assertThat(page.getStatus()).isEqualTo(200);
+        assertThat(page.getContentAsString(StandardCharsets.UTF_8)).contains("id=\"viewerContainer\"");
+    }
+
+    @Then("both responses point to the same document")
+    public void sameDocument() throws Exception {
+        assertThat(responses).hasSize(2);
+        assertThat(responses.get(0).getStatus()).isEqualTo(201);
+        assertThat(responses.get(1).getStatus()).isEqualTo(201);
+        assertThat(json(responses.get(1)).get("id").asString()).isEqualTo(json(responses.get(0)).get("id").asString());
+    }
+
+    // Retention
+
+    @Given("an uploaded document that expired yesterday")
+    public void expiredDocument() throws Exception {
+        upload(SamplePdfs.unique(), "application/pdf", null);
+        assertThat(last().getStatus()).as(body(last())).isEqualTo(201);
+
+        documentId = UUID.fromString(json(last()).get("id").asString());
+        String sha = jdbc.queryForObject("select blob_sha256 from document where id = ?", String.class, documentId);
+        storageKey = jdbc.queryForObject("select storage_key from pdf_blob where original_sha256 = ?", String.class, sha);
+        assertThat(storage.exists(storageKey)).isTrue();
+
+        jdbc.update("update document set expires_at = now() - interval '1 day' where id = ?", documentId);
+        jdbc.update("update pdf_blob set last_used_at = now() - interval '2 days' where original_sha256 = ?", sha);
+    }
+
+    @When("the retention job runs")
+    public void runRetention() {
+        retentionJob.runOnce();
+    }
+
+    @Then("the document status is {string}")
+    public void documentStatus(String status) {
+        assertThat(documents.findById(documentId)).get()
+            .satisfies(document -> assertThat(document.getStatus()).isEqualTo(DocumentStatus.valueOf(status)));
+    }
+
+    @And("its file is gone from disk")
+    public void fileGone() {
+        assertThat(storage.exists(storageKey)).isFalse();
+    }
+
+    @And("the share link answers with status {int}")
+    public void shareLinkStatus(int status) throws Exception {
+        assertThat(mvc.perform(get("/d/" + documentId)).andReturn().getResponse().getStatus()).isEqualTo(status);
+    }
+
+    // Admin
+
+    @When("someone signs in as {string} with a wrong password {int} times")
+    public void wrongPasswords(String username, int times) {
+        for (int i = 0; i < times; i++) {
+            lastLogin = loginService.authenticate(username, "definitely-wrong-" + i);
+        }
+    }
+
+    @Then("the last attempt reports the account as locked")
+    public void reportedLocked() {
+        assertThat(lastLogin.status()).isEqualTo(LoginService.Status.LOCKED);
+        assertThat(lastLogin.lockedUntil()).isNotNull();
+    }
+
+    @And("signing in as {string} with the right password is still refused")
+    public void stillLocked(String username) {
+        assertThat(loginService.authenticate(username, "correct-horse-battery").status())
+            .isEqualTo(LoginService.Status.LOCKED);
+    }
+
+    @When("I open {string} without signing in")
+    public void openAnonymously(String path) throws Exception {
+        responses.add(mvc.perform(get(path)).andReturn().getResponse());
+    }
+
+    @Then("I am sent to the sign-in page")
+    public void sentToSignIn() {
+        assertThat(last().getStatus()).isEqualTo(302);
+        assertThat(last().getRedirectedUrl()).endsWith("/admin/login");
+    }
+
+    // Helpers
+
+    private void upload(byte[] content, String contentType, String idempotencyKey) throws Exception {
+        MockMultipartHttpServletRequestBuilder request = multipart("/api/v1/documents")
+            .file(new MockMultipartFile("file", "file.pdf", contentType, content));
+
+        if (idempotencyKey != null) {
+            request.header("Idempotency-Key", idempotencyKey);
+        }
+
+        responses.add(mvc.perform(request).andReturn().getResponse());
+    }
+
+    private static byte[] pdf(String kind) {
+        return switch (kind) {
+            case "clean" -> SamplePdfs.clean();
+            case "malicious" -> SamplePdfs.malicious();
+            default -> throw new IllegalArgumentException(kind);
+        };
+    }
+
+    private MockHttpServletResponse last() {
+        return responses.getLast();
+    }
+
+    private static JsonNode json(MockHttpServletResponse response) throws Exception {
+        return JSON.readTree(body(response));
+    }
+
+    private static String body(MockHttpServletResponse response) {
+        try {
+            return response.getContentAsString(StandardCharsets.UTF_8);
+        } catch (Exception exception) {
+            return "";
+        }
+    }
+}

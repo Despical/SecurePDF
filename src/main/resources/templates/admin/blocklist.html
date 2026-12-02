@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: page(#{admin.nav.blocklist}, ~{::main})}">
+<body>
+<main>
+  <h1 class="text-2xl font-semibold tracking-tight" th:text="#{admin.nav.blocklist}">Blocklist</h1>
+  <p class="mt-1 text-sm text-ink-500" th:text="#{admin.blocklist.subtitle}">Files with these SHA-256 fingerprints are rejected on upload.</p>
+
+  <form th:action="@{/admin/blocklist}" method="post" class="card mt-6 grid gap-3 p-5 sm:grid-cols-[1fr_16rem_auto] sm:items-end">
+    <div>
+      <label for="sha256" class="label">SHA-256</label>
+      <input id="sha256" name="sha256" class="input font-mono text-xs" required pattern="[0-9a-fA-F]{64}" maxlength="64" spellcheck="false" placeholder="e3b0c442…">
+    </div>
+    <div>
+      <label for="reason" class="label" th:text="#{admin.reason}">Reason</label>
+      <input id="reason" name="reason" class="input" maxlength="500">
+    </div>
+    <button type="submit" class="btn btn-danger"><i data-lucide="ban" class="size-4"></i><span th:text="#{admin.blocklist.add}">Block</span></button>
+  </form>
+
+  <div class="card mt-4 overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="table min-w-[720px]">
+        <thead><tr><th>SHA-256</th><th th:text="#{admin.reason}">Reason</th><th th:text="#{admin.col.by}">By</th><th th:text="#{admin.col.created}">Created</th><th></th></tr></thead>
+        <tbody>
+          <tr th:if="${rows.isEmpty()}"><td colspan="5" class="py-12 text-center text-ink-400" th:text="#{admin.empty}">Nothing here yet.</td></tr>
+          <tr th:each="b : ${rows}">
+            <td><button type="button" class="font-mono text-xs hover:text-brand-600" th:attr="data-copy=${b.sha256}" th:text="${#strings.substring(b.sha256, 0, 16)} + '…'" th:title="${b.sha256}"></button></td>
+            <td class="max-w-xs truncate text-ink-600 dark:text-ink-300" th:text="${b.reason ?: '—'}"></td>
+            <td th:text="${b.createdBy}"></td>
+            <td class="whitespace-nowrap text-ink-500"><time data-relative th:datetime="${b.createdAt}"></time></td>
+            <td class="text-right">
+              <form th:action="@{/admin/blocklist/{sha}/delete(sha=${b.sha256})}" method="post" th:attr="data-confirm=#{admin.blocklist.remove.confirm}">
+                <button type="submit" class="btn btn-ghost btn-sm" th:text="#{admin.blocklist.remove}">Unblock</button>
+              </form>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <nav th:replace="~{admin/parts :: pager(${rows}, '')}"></nav>
+  </div>
+</main>
+</body>
+</html>

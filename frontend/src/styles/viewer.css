@@ -1,0 +1,94 @@
+@import "pdfjs-dist/web/pdf_viewer.css";
+
+/*
+ * PDF.js viewer integration. The viewer container must be absolutely
+ * positioned for PDF.js to compute scroll offsets correctly.
+ */
+#viewerContainer {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  scroll-behavior: auto;
+}
+
+#viewerContainer .pdfViewer {
+  padding: 24px 0 72px;
+}
+
+#viewerContainer .pdfViewer .page {
+  margin: 0 auto 20px;
+  border: 0;
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgb(11 14 22 / 0.08), 0 12px 32px -12px rgb(11 14 22 / 0.35);
+  overflow: hidden;
+}
+
+html.dark #viewerContainer .pdfViewer .page {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.06), 0 16px 40px -12px rgb(0 0 0 / 0.7);
+}
+
+html.dark.invert-pages #viewerContainer .pdfViewer .page .canvasWrapper {
+  filter: invert(0.92) hue-rotate(180deg) contrast(0.9);
+}
+
+/* Selection inside the text layer */
+.textLayer ::selection {
+  background: rgb(16 185 138 / 0.32);
+}
+
+.textLayer .highlight.selected {
+  background-color: rgb(16 185 138 / 0.45);
+}
+
+.textLayer .highlight {
+  background-color: rgb(245 158 11 / 0.35);
+  border-radius: 2px;
+}
+
+/* User highlights painted over the page (screen only, never saved to the PDF) */
+.spdf-mark-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  mix-blend-mode: multiply;
+}
+
+html.dark .spdf-mark-layer {
+  mix-blend-mode: screen;
+}
+
+.spdf-mark {
+  position: absolute;
+  border-radius: 2px;
+}
+
+.spdf-mark[data-style="underline"] {
+  background: transparent !important;
+  border-bottom: 2px solid var(--mark-color);
+}
+
+.spdf-mark[data-style="strike"] {
+  background: transparent !important;
+}
+
+.spdf-mark[data-style="strike"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 2px solid var(--mark-color);
+}
+
+.annotationLayer .linkAnnotation > a:hover {
+  background: rgb(16 185 138 / 0.15);
+  box-shadow: 0 0 0 1px rgb(16 185 138 / 0.5);
+}
+
+/* Thumbnails */
+.spdf-thumb canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:fragment="head(title, description, entry)"
+      th:with="viteCss=${@vite.css(entry)}, vitePreloads=${@vite.preloads(entry)}, viteJs=${@vite.js(entry)}">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title th:text="${title} + ' · SecurePDF'">SecurePDF</title>
+  <meta name="description" th:content="${description}">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0e16">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta property="og:site_name" content="SecurePDF">
+  <meta property="og:type" content="website">
+  <meta property="og:title" th:content="${title} + ' · SecurePDF'">
+  <meta property="og:description" th:content="${description}">
+  <meta property="og:image" th:content="${baseUrl} + '/og-image.png'">
+  <meta property="og:locale" th:content="${lang == 'tr'} ? 'tr_TR' : 'en_US'">
+  <meta name="twitter:card" content="summary_large_image">
+  <script th:nonce="${nonce}">
+    (function () {
+      try {
+        var s = localStorage.getItem('spdf:theme');
+        if (s === 'dark' || (!s && matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link th:each="css : ${viteCss}" rel="stylesheet" th:href="${css}">
+  <link th:each="chunk : ${vitePreloads}" rel="modulepreload" th:href="${chunk}">
+  <script type="module" th:src="${viteJs}"></script>
+  <script type="application/json" id="i18n" th:utext="${clientMessages}"></script>
+</head>
+<body>
+
+<!-- Brand mark -->
+<th:block th:fragment="logo(size)">
+  <svg th:class="${size}" viewBox="0 0 32 32" aria-hidden="true">
+    <defs>
+      <linearGradient id="spdf-logo-g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#34d3a6"/>
+        <stop offset="1" stop-color="#04785c"/>
+      </linearGradient>
+    </defs>
+    <path d="M16 2.2 4.4 6.6v8.6c0 7.2 4.9 12.8 11.6 14.6 6.7-1.8 11.6-7.4 11.6-14.6V6.6L16 2.2Z" fill="url(#spdf-logo-g)"/>
+    <path d="M11.6 8.8h5.8l3.8 3.8v9.2c0 .9-.7 1.6-1.6 1.6h-8c-.9 0-1.6-.7-1.6-1.6V10.4c0-.9.7-1.6 1.6-1.6Z" fill="#fff"/>
+    <path d="M17.2 8.9v3.2c0 .5.4.8.8.8h3.1" fill="#a7f3da"/>
+    <path d="m12.9 17.2 2.1 2.1 3.7-3.9" fill="none" stroke="#04785c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+</th:block>
+
+<!-- Public site header -->
+<header th:fragment="header" class="sticky top-0 z-40 border-b border-ink-200/70 bg-white/80 backdrop-blur-xl dark:border-ink-800/80 dark:bg-ink-950/75">
+  <div class="container-page flex h-16 items-center gap-6">
+    <a href="/" class="flex items-center gap-2.5 font-semibold tracking-tight text-ink-900 dark:text-white" aria-label="SecurePDF">
+      <th:block th:replace="~{fragments/layout :: logo('size-8')}"></th:block>
+      <span class="text-[17px]">Secure<span class="text-brand-600 dark:text-brand-400">PDF</span></span>
+    </a>
+
+    <nav class="hidden items-center gap-1 text-sm font-medium md:flex" aria-label="Main">
+      <a href="/#how" class="btn-ghost btn btn-sm text-sm" th:text="#{nav.how}">How it works</a>
+      <a href="/security" class="btn-ghost btn btn-sm text-sm" th:text="#{nav.security}">Security</a>
+      <a href="/api/docs" class="btn-ghost btn btn-sm text-sm" th:text="#{nav.api}">API</a>
+    </nav>
+
+    <div class="ml-auto flex items-center gap-1">
+      <div class="hidden items-center rounded-lg border border-ink-200 p-0.5 text-xs font-semibold sm:flex dark:border-ink-800">
+        <a th:href="@{${currentUri}(lang='en')}" class="rounded-md px-2 py-1"
+           th:classappend="${lang == 'en'} ? 'bg-ink-900 text-white dark:bg-white dark:text-ink-950' : 'text-ink-500 hover:text-ink-900 dark:hover:text-white'">EN</a>
+        <a th:href="@{${currentUri}(lang='tr')}" class="rounded-md px-2 py-1"
+           th:classappend="${lang == 'tr'} ? 'bg-ink-900 text-white dark:bg-white dark:text-ink-950' : 'text-ink-500 hover:text-ink-900 dark:hover:text-white'">TR</a>
+      </div>
+      <button type="button" class="icon-btn" data-theme-toggle th:title="#{nav.theme}" th:aria-label="#{nav.theme}">
+        <i data-lucide="sun" class="size-[18px] dark:hidden"></i>
+        <i data-lucide="moon" class="hidden size-[18px] dark:block"></i>
+      </button>
+      <a href="https://github.com/Despical/SecurePDF" class="icon-btn hidden sm:inline-flex" rel="noopener" target="_blank" th:title="#{nav.source}" th:aria-label="#{nav.source}">
+        <i data-lucide="code" class="size-[18px]"></i>
+      </a>
+      <button type="button" class="icon-btn md:hidden" data-toggle="mobile-nav" aria-expanded="false" th:aria-label="#{nav.menu}">
+        <i data-lucide="menu" class="size-5"></i>
+      </button>
+    </div>
+  </div>
+  <nav id="mobile-nav" class="border-t border-ink-200 px-4 py-3 md:hidden dark:border-ink-800" hidden>
+    <div class="flex flex-col gap-1 text-sm font-medium">
+      <a href="/#how" class="rounded-lg px-3 py-2 hover:bg-ink-100 dark:hover:bg-ink-800" th:text="#{nav.how}">How it works</a>
+      <a href="/security" class="rounded-lg px-3 py-2 hover:bg-ink-100 dark:hover:bg-ink-800" th:text="#{nav.security}">Security</a>
+      <a href="/api/docs" class="rounded-lg px-3 py-2 hover:bg-ink-100 dark:hover:bg-ink-800" th:text="#{nav.api}">API</a>
+      <div class="mt-2 flex gap-2 px-3">
+        <a th:href="@{${currentUri}(lang='en')}" class="chip chip-neutral">English</a>
+        <a th:href="@{${currentUri}(lang='tr')}" class="chip chip-neutral">Türkçe</a>
+      </div>
+    </div>
+  </nav>
+</header>
+
+<!-- Public site footer -->
+<footer th:fragment="footer" class="mt-24 border-t border-ink-200/80 dark:border-ink-800">
+  <div class="container-page grid gap-10 py-12 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
+    <div>
+      <a href="/" class="flex items-center gap-2.5 font-semibold tracking-tight">
+        <th:block th:replace="~{fragments/layout :: logo('size-7')}"></th:block>
+        <span>Secure<span class="text-brand-600 dark:text-brand-400">PDF</span></span>
+      </a>
+      <p class="mt-4 max-w-xs text-sm leading-6 text-ink-500 dark:text-ink-400" th:text="#{footer.tagline}">Open any PDF without the risk.</p>
+    </div>
+    <div>
+      <h3 class="text-xs font-semibold tracking-wider text-ink-400 uppercase" th:text="#{footer.product}">Product</h3>
+      <ul class="mt-4 space-y-2.5 text-sm">
+        <li><a href="/#how" class="text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-white" th:text="#{nav.how}">How it works</a></li>
+        <li><a href="/security" class="text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-white" th:text="#{nav.security}">Security</a></li>
+        <li><a href="/api/docs" class="text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-white" th:text="#{footer.api}">API</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3 class="text-xs font-semibold tracking-wider text-ink-400 uppercase" th:text="#{footer.legal}">Legal</h3>
+      <ul class="mt-4 space-y-2.5 text-sm">
+        <li><a href="/privacy" class="text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-white" th:text="#{footer.privacy}">Privacy</a></li>
+        <li><a href="/terms" class="text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-white" th:text="#{footer.terms}">Terms</a></li>
+        <li><a href="/.well-known/security.txt" class="text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-white" th:text="#{footer.disclosure}">Responsible disclosure</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3 class="text-xs font-semibold tracking-wider text-ink-400 uppercase" th:text="#{footer.open-source}">Open source</h3>
+      <ul class="mt-4 space-y-2.5 text-sm">
+        <li><a href="https://github.com/Despical/SecurePDF" rel="noopener" target="_blank" class="text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-white">GitHub</a></li>
+        <li><a href="https://www.gnu.org/licenses/gpl-3.0.html" rel="noopener" target="_blank" class="text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-white">GPL-3.0</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="divider">
+    <div class="container-page flex flex-col items-center justify-between gap-2 py-6 text-xs text-ink-400 sm:flex-row">
+      <p>© 2026 Berke Akçen · <span th:text="#{footer.rights}">Released under the GNU GPL v3.</span></p>
+      <p class="flex items-center gap-1.5"><i data-lucide="shield-check" class="size-3.5 text-brand-500"></i><span th:text="#{footer.no-tracking}">No trackers, no ads, no accounts.</span></p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, content)" th:lang="${lang}" class="h-full">
+<head th:replace="~{fragments/layout :: head(${title} + ' · Admin', 'SecurePDF admin', 'src/entries/admin.ts')}"></head>
+<body class="h-full bg-ink-50 dark:bg-ink-950">
+<div class="flex min-h-full">
+  <!-- Sidebar -->
+  <aside id="admin-nav" class="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-ink-200 bg-white lg:flex dark:border-ink-800 dark:bg-ink-900">
+    <div class="flex h-16 items-center gap-2.5 px-5">
+      <th:block th:replace="~{fragments/layout :: logo('size-8')}"></th:block>
+      <div class="leading-tight">
+        <p class="text-sm font-semibold">Secure<span class="text-brand-600 dark:text-brand-400">PDF</span></p>
+        <p class="text-[11px] font-medium text-ink-400" th:text="#{admin.console}">Admin console</p>
+      </div>
+    </div>
+    <nav class="flex-1 space-y-0.5 overflow-y-auto px-3 py-3 text-sm" th:with="p=${currentPath}">
+      <p class="px-3 pt-2 pb-1.5 text-[11px] font-semibold tracking-wider text-ink-400 uppercase" th:text="#{admin.nav.overview}">Overview</p>
+      <a href="/admin" class="nav-item" th:classappend="${p == '/admin'} ? 'nav-item-active'"><i data-lucide="layout-dashboard" class="size-4"></i><span th:text="#{admin.nav.dashboard}">Dashboard</span></a>
+      <p class="px-3 pt-5 pb-1.5 text-[11px] font-semibold tracking-wider text-ink-400 uppercase" th:text="#{admin.nav.moderation}">Moderation</p>
+      <a href="/admin/documents" class="nav-item" th:classappend="${#strings.startsWith(p, '/admin/documents')} ? 'nav-item-active'"><i data-lucide="files" class="size-4"></i><span th:text="#{admin.nav.documents}">Documents</span></a>
+      <a href="/admin/reports" class="nav-item" th:classappend="${#strings.startsWith(p, '/admin/reports')} ? 'nav-item-active'">
+        <i data-lucide="flag" class="size-4"></i><span th:text="#{admin.nav.reports}">Reports</span>
+        <span th:if="${openReports > 0}" class="ml-auto rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums" th:text="${openReports}">3</span>
+      </a>
+      <a href="/admin/blocklist" class="nav-item" th:classappend="${#strings.startsWith(p, '/admin/blocklist')} ? 'nav-item-active'"><i data-lucide="ban" class="size-4"></i><span th:text="#{admin.nav.blocklist}">Blocklist</span></a>
+      <p class="px-3 pt-5 pb-1.5 text-[11px] font-semibold tracking-wider text-ink-400 uppercase" th:text="#{admin.nav.system}">System</p>
+      <a href="/admin/settings" class="nav-item" th:classappend="${#strings.startsWith(p, '/admin/settings')} ? 'nav-item-active'"><i data-lucide="sliders-horizontal" class="size-4"></i><span th:text="#{admin.nav.settings}">Settings</span></a>
+      <a th:if="${me != null and me.isOwner()}" href="/admin/admins" class="nav-item" th:classappend="${#strings.startsWith(p, '/admin/admins')} ? 'nav-item-active'"><i data-lucide="users" class="size-4"></i><span th:text="#{admin.nav.admins}">Admins</span></a>
+      <a href="/admin/audit" class="nav-item" th:classappend="${#strings.startsWith(p, '/admin/audit')} ? 'nav-item-active'"><i data-lucide="scroll-text" class="size-4"></i><span th:text="#{admin.nav.audit}">Audit log</span></a>
+      <a href="/api/docs" class="nav-item" target="_blank" rel="noopener"><i data-lucide="book-open" class="size-4"></i><span th:text="#{admin.nav.api}">API docs</span><i data-lucide="arrow-up-right" class="ml-auto size-3.5 text-ink-400"></i></a>
+    </nav>
+    <div class="border-t border-ink-200 p-3 dark:border-ink-800" th:if="${me != null}">
+      <a href="/admin/account" class="flex items-center gap-3 rounded-xl p-2 transition hover:bg-ink-100 dark:hover:bg-ink-800" th:classappend="${#strings.startsWith(p, '/admin/account')} ? 'bg-ink-100 dark:bg-ink-800'" th:with="p=${currentPath}">
+        <span class="grid size-9 place-items-center rounded-full bg-gradient-to-br from-brand-400 to-teal-600 text-xs font-bold text-white" th:text="${me.initials()}">BA</span>
+        <span class="min-w-0 flex-1">
+          <span class="block truncate text-sm font-medium" th:text="${me.displayName() ?: me.username()}">Berke</span>
+          <span class="block text-[11px] text-ink-400" th:text="#{'admin.role.' + ${@formats.lower(me.role().name())}}">Owner</span>
+        </span>
+        <i th:if="${!me.totpEnabled()}" data-lucide="shield-alert" class="size-4 text-amber-500" th:title="#{admin.account.no-2fa}"></i>
+      </a>
+      <div class="mt-2 flex items-center gap-1">
+        <button type="button" class="icon-btn" data-theme-toggle th:title="#{nav.theme}"><i data-lucide="sun" class="size-4 dark:hidden"></i><i data-lucide="moon" class="hidden size-4 dark:block"></i></button>
+        <a th:href="@{${currentPath}(lang=${lang == 'tr'} ? 'en' : 'tr')}" class="icon-btn text-[11px] font-bold" th:text="${lang == 'tr'} ? 'EN' : 'TR'">TR</a>
+        <a href="/" class="icon-btn" target="_blank" th:title="#{admin.nav.site}"><i data-lucide="external-link" class="size-4"></i></a>
+        <form th:action="@{/admin/logout}" method="post" class="ml-auto">
+          <button type="submit" class="btn btn-ghost btn-sm text-ink-500"><i data-lucide="log-out" class="size-3.5"></i><span th:text="#{admin.logout}">Sign out</span></button>
+        </form>
+      </div>
+    </div>
+  </aside>
+
+  <div class="flex min-w-0 flex-1 flex-col lg:pl-64">
+    <!-- Mobile top bar -->
+    <header class="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-ink-200 bg-white/90 px-4 backdrop-blur lg:hidden dark:border-ink-800 dark:bg-ink-900/90">
+      <button type="button" class="icon-btn" data-toggle="admin-nav-mobile" th:aria-label="#{nav.menu}"><i data-lucide="menu" class="size-5"></i></button>
+      <th:block th:replace="~{fragments/layout :: logo('size-7')}"></th:block>
+      <span class="text-sm font-semibold" th:text="${title}">Dashboard</span>
+    </header>
+    <nav id="admin-nav-mobile" class="border-b border-ink-200 bg-white p-3 lg:hidden dark:border-ink-800 dark:bg-ink-900" hidden>
+      <div class="grid grid-cols-2 gap-1 text-sm">
+        <a href="/admin" class="nav-item"><i data-lucide="layout-dashboard" class="size-4"></i><span th:text="#{admin.nav.dashboard}">Dashboard</span></a>
+        <a href="/admin/documents" class="nav-item"><i data-lucide="files" class="size-4"></i><span th:text="#{admin.nav.documents}">Documents</span></a>
+        <a href="/admin/reports" class="nav-item"><i data-lucide="flag" class="size-4"></i><span th:text="#{admin.nav.reports}">Reports</span></a>
+        <a href="/admin/blocklist" class="nav-item"><i data-lucide="ban" class="size-4"></i><span th:text="#{admin.nav.blocklist}">Blocklist</span></a>
+        <a href="/admin/settings" class="nav-item"><i data-lucide="sliders-horizontal" class="size-4"></i><span th:text="#{admin.nav.settings}">Settings</span></a>
+        <a th:if="${me != null and me.isOwner()}" href="/admin/admins" class="nav-item"><i data-lucide="users" class="size-4"></i><span th:text="#{admin.nav.admins}">Admins</span></a>
+        <a href="/admin/audit" class="nav-item"><i data-lucide="scroll-text" class="size-4"></i><span th:text="#{admin.nav.audit}">Audit log</span></a>
+        <a href="/admin/account" class="nav-item"><i data-lucide="user-cog" class="size-4"></i><span th:text="#{admin.nav.account}">Account</span></a>
+      </div>
+      <form th:action="@{/admin/logout}" method="post" class="mt-2 border-t border-ink-200 pt-2 dark:border-ink-800">
+        <button type="submit" class="nav-item w-full"><i data-lucide="log-out" class="size-4"></i><span th:text="#{admin.logout}">Sign out</span></button>
+      </form>
+    </nav>
+
+    <div class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <!-- Flash messages -->
+      <div th:if="${param.flash != null and #strings.startsWith(param.flash[0], 'admin.flash.')}" class="alert alert-ok mb-6">
+        <i data-lucide="circle-check" class="size-4 shrink-0"></i>
+        <span th:text="#{${param.flash[0]}(${param.expired != null ? param.expired[0] : ''}, ${param.purged != null ? param.purged[0] : ''})}">Saved.</span>
+      </div>
+      <div th:if="${param.error != null and #strings.startsWith(param.error[0], 'admin.')}" class="alert alert-error mb-6">
+        <i data-lucide="circle-alert" class="size-4 shrink-0"></i>
+        <span th:text="#{${param.error[0]}}">Something went wrong.</span>
+      </div>
+      <div th:if="${error != null}" class="alert alert-error mb-6">
+        <i data-lucide="circle-alert" class="size-4 shrink-0"></i>
+        <span th:text="#{${error}}">Something went wrong.</span>
+      </div>
+
+      <th:block th:replace="${content}"></th:block>
+    </div>
+  </div>
+</div>
+</body>
+</html>

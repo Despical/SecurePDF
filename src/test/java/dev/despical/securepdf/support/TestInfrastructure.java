@@ -1,0 +1,108 @@
+/*
+ * SecurePDF - Safe PDF viewing with content disarm and reconstruction.
+ * Copyright (C) 2026  Berke Akçen
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package dev.despical.securepdf.support;
+
+import com.github.fppt.jedismock.RedisServer;
+import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.Statement;
+
+/**
+ * Starts an embedded PostgreSQL and an in-memory Redis once per JVM, so tests
+ * and the local dev runner need neither Docker nor installed services.
+ *
+ * @author Despical
+ * <p>
+ * Created at 02.12.2026
+ */
+public final class TestInfrastructure {
+
+    private static EmbeddedPostgres postgres;
+    private static RedisServer redis;
+    private static Path storage;
+
+    private TestInfrastructure() {
+    }
+
+    public static synchronized void start() {
+        if (postgres != null) {
+            return;
+        }
+
+        try {
+            postgres = EmbeddedPostgres.builder()
+                // initdb rejects non-ASCII system locale names such as Turkish_Türkiye.1254.
+                .setLocaleConfig("locale", "C")
+                .setLocaleConfig("lc-messages", "C")
+                .start();
+
+            try (Connection connection = postgres.getPostgresDatabase().getConnection();
+                 Statement statement = connection.createStatement()) {
+                statement.execute("CREATE DATABASE securepdf");
+            }
+
+            redis = RedisServer.newRedisServer().start();
+            storage = Files.createTempDirectory("securepdf-files");
+        } catch (Exception exception) {
+            throw new IllegalStateException("Could not start test infrastructure", exception);
+        }
+
+        System.setProperty("SECUREPDF_DB_URL", postgres.getJdbcUrl("postgres", "securepdf"));
+        System.setProperty("SECUREPDF_DB_USER", "postgres");
+        System.setProperty("SECUREPDF_DB_PASSWORD", "postgres");
+        System.setProperty("SECUREPDF_REDIS_HOST", redis.getHost());
+        System.setProperty("SECUREPDF_REDIS_PORT", String.valueOf(redis.getBindPort()));
+        System.setProperty("SECUREPDF_STORAGE_PATH", storage.toString());
+        setDefault("SECUREPDF_JWT_SECRET", "test-jwt-secret-that-is-long-enough-0123456789");
+        setDefault("SECUREPDF_LINK_SECRET", "test-link-secret-that-is-long-enough-0123456789");
+        setDefault("SECUREPDF_SECURE_COOKIES", "false");
+        setDefault("SECUREPDF_CLAMAV_ENABLED", "false");
+
+        Runtime.getRuntime().addShutdownHook(new Thread(TestInfrastructure::stop));
+    }
+
+    public static Path storage() {
+        return storage;
+    }
+
+    private static void setDefault(String key, String value) {
+        if (System.getProperty(key) == null && System.getenv(key) == null) {
+            System.setProperty(key, value);
+        }
+    }
+
+    private static void stop() {
+        try {
+            if (redis != null) {
+                redis.stop();
+            }
+
+            if (postgres != null) {
+                postgres.close();
+            }
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+    }
+}

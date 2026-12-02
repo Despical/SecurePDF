@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: page(#{admin.nav.documents}, ~{::main})}">
+<body>
+<main>
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-semibold tracking-tight" th:text="#{admin.nav.documents}">Documents</h1>
+      <p class="mt-1 text-sm text-ink-500" th:text="#{admin.documents.subtitle(${rows.totalElements})}">0 documents</p>
+    </div>
+    <form method="get" class="flex w-full gap-2 sm:w-auto">
+      <div class="relative flex-1 sm:w-72">
+        <i data-lucide="search" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-400"></i>
+        <input name="q" type="search" class="input pl-9" th:value="${q}" th:placeholder="#{admin.documents.search}">
+      </div>
+      <select name="status" class="input w-auto" data-autosubmit>
+        <option value="" th:text="#{admin.documents.all}">All</option>
+        <option th:each="s : ${statuses}" th:value="${s}" th:selected="${s == status}" th:text="#{'status.' + ${@formats.lower(s.name())}}">Active</option>
+      </select>
+    </form>
+  </div>
+
+  <div class="card mt-6 overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="table min-w-[860px]">
+        <thead>
+          <tr>
+            <th th:text="#{admin.col.file}">File</th>
+            <th th:text="#{admin.col.risk}">Risk</th>
+            <th th:text="#{admin.col.status}">Status</th>
+            <th class="text-right" th:text="#{admin.col.views}">Views</th>
+            <th class="text-right" th:text="#{admin.col.size}">Size</th>
+            <th th:text="#{admin.col.created}">Created</th>
+            <th th:text="#{admin.col.expires}">Expires</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:if="${rows.isEmpty()}"><td colspan="7" class="py-12 text-center text-ink-400" th:text="#{admin.empty}">Nothing here yet.</td></tr>
+          <tr th:each="row : ${rows}" class="cursor-pointer">
+            <td>
+              <a th:href="@{/admin/documents/{id}(id=${row.id()})}" class="flex items-center gap-3">
+                <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-ink-100 text-ink-500 dark:bg-ink-800"><i data-lucide="file-text" class="size-4"></i></span>
+                <span class="min-w-0">
+                  <span class="block max-w-xs truncate font-medium" th:text="${row.filename()}">file.pdf</span>
+                  <span class="flex items-center gap-1.5 font-mono text-[11px] text-ink-400">
+                    <span th:text="${#strings.substring(row.id().toString(), 0, 8)}">0000</span>
+                    <i th:if="${row.passwordProtected()}" data-lucide="lock" class="size-3"></i>
+                    <i th:if="${row.oneTime()}" data-lucide="flame" class="size-3"></i>
+                    <i th:unless="${row.filePresent()}" data-lucide="hard-drive" class="size-3 text-rose-400"></i>
+                  </span>
+                </span>
+              </a>
+            </td>
+            <td><span th:replace="~{admin/parts :: risk(${row.riskLevel()})}"></span> <span class="ml-1 text-xs text-ink-400 tabular-nums" th:if="${row.removedCount() > 0}" th:text="'−' + ${row.removedCount()}"></span></td>
+            <td><span th:replace="~{admin/parts :: status(${row.status()})}"></span></td>
+            <td class="text-right tabular-nums" th:text="${row.viewCount()}">0</td>
+            <td class="text-right whitespace-nowrap tabular-nums" th:text="${@formats.bytes(row.size())}">0</td>
+            <td class="whitespace-nowrap text-ink-500"><time data-relative th:datetime="${row.createdAt()}"></time></td>
+            <td class="whitespace-nowrap text-ink-500"><time data-relative th:datetime="${row.expiresAt()}"></time></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <nav th:replace="~{admin/parts :: pager(${rows}, ${(q != null ? '&q=' + #uris.escapeQueryParam(q) : '') + (status != null ? '&status=' + status : '')})}"></nav>
+  </div>
+</main>
+</body>
+</html>

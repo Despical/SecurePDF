@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<article th:fragment="content" class="prose-page mx-auto max-w-3xl">
+  <div class="not-prose mb-10 grid gap-3 sm:grid-cols-3">
+    <div class="card p-4"><i data-lucide="cookie" class="size-5 text-brand-600 dark:text-brand-400"></i><p class="mt-2 text-sm font-semibold">No tracking cookies</p><p class="mt-1 text-xs text-ink-500">Only cookies needed to run the site.</p></div>
+    <div class="card p-4"><i data-lucide="user-x" class="size-5 text-brand-600 dark:text-brand-400"></i><p class="mt-2 text-sm font-semibold">No accounts</p><p class="mt-1 text-xs text-ink-500">You never tell us who you are.</p></div>
+    <div class="card p-4"><i data-lucide="timer" class="size-5 text-brand-600 dark:text-brand-400"></i><p class="mt-2 text-sm font-semibold">Files expire</p><p class="mt-1 text-xs text-ink-500" th:text="'After at most ' + ${settings.maxRetentionDays()} + ' days.'">After at most 30 days.</p></div>
+  </div>
+
+  <h2>What we store</h2>
+  <ul>
+    <li><strong>Your PDF</strong>, both the original and the cleaned copy, until the link expires or you delete it. The default is <span th:text="${settings.defaultRetentionDays()}">7</span> days and the maximum is <span th:text="${settings.maxRetentionDays()}">30</span>.</li>
+    <li><strong>Document details</strong> such as the file name, size, page count, security report and metadata. After the file is deleted we only keep the identifier, status and dates, so old links show a clear "expired" message.</li>
+    <li><strong>A salted hash of your IP address</strong> for rate limiting and to stop the same person reporting a document many times. The raw address is never written down.</li>
+    <li><strong>A hash of the password</strong> if you set one, and a hash of your private delete token.</li>
+  </ul>
+
+  <h2>What we do not do</h2>
+  <ul>
+    <li>No analytics, advertising or third-party scripts. All assets are served from this domain.</li>
+    <li>We do not read, index or train anything on your documents. Automated checks look only for malicious content.</li>
+    <li>We do not sell or share data, except when the law requires it.</li>
+  </ul>
+
+  <h2>Cookies and local storage</h2>
+  <p>We use a cookie for your language choice, a CSRF protection cookie and, for password protected documents, a short-lived cookie that remembers you unlocked it. Your browser's local storage keeps your theme, the list of your recent uploads and your highlights. None of it leaves your device.</p>
+
+  <h2>Reports and moderation</h2>
+  <p>If someone reports a document, moderators can see the document and the report. Clearly illegal or malicious files are removed and may be added to a blocklist of file fingerprints so they cannot be uploaded again.</p>
+
+  <h2>Your choices</h2>
+  <p>You can delete a document at any time with the private delete link you got after uploading. Clearing your browser data removes everything kept locally.</p>
+
+  <h2>Contact</h2>
+  <p>Questions about privacy can be sent through the contact in <a class="link" href="/.well-known/security.txt">security.txt</a>.</p>
+  <p class="text-sm text-ink-400">Last updated: 2 December 2026</p>
+</article>
+</body>
+</html>

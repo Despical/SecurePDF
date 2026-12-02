@@ -1,0 +1,311 @@
+/*
+ * SecurePDF - Safe PDF viewing with content disarm and reconstruction.
+ * Copyright (C) 2026  Berke Akçen
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package dev.despical.securepdf.document;
+
+import java.util.Locale;
+
+import dev.despical.securepdf.blob.BlobProcessor;
+import dev.despical.securepdf.blob.PdfBlob;
+import dev.despical.securepdf.blocklist.BlockedHashRepository;
+import dev.despical.securepdf.common.ClientIp;
+import dev.despical.securepdf.common.Hashing;
+import dev.despical.securepdf.common.error.ApiException;
+import dev.despical.securepdf.common.error.ErrorCode;
+import dev.despical.securepdf.config.AppProperties;
+import dev.despical.securepdf.pdf.PdfMetadata;
+import dev.despical.securepdf.pdf.ThreatReport;
+import dev.despical.securepdf.settings.RuntimeSettings;
+import dev.despical.securepdf.settings.SettingsService;
+import dev.despical.securepdf.storage.StorageService;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * Use cases around share links: upload, open, unlock, delete.
+ *
+ * @author Despical
+ * <p>
+ * Created at 02.12.2026
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class DocumentService {
+
+    private static final int FILENAME_LIMIT = 200;
+
+    private final DocumentRepository documents;
+    private final BlockedHashRepository blocklist;
+    private final BlobProcessor blobProcessor;
+    private final StorageService storage;
+    private final SettingsService settings;
+    private final PasswordEncoder passwordEncoder;
+    private final AccessTokenService tokens;
+    private final JsonMapper jsonMapper;
+    private final AppProperties properties;
+
+    // ---------------------------------------------------------------------
+    // Upload
+    // ---------------------------------------------------------------------
+
+    public UploadResult upload(MultipartFile file, UploadOptions options, HttpServletRequest request) {
+        RuntimeSettings current = settings.current();
+
+        if (!current.uploadsEnabled()) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, ErrorCode.UPLOADS_DISABLED);
+        }
+
+        if (file == null || file.isEmpty()) {
+            throw ApiException.badRequest(ErrorCode.EMPTY_FILE);
+        }
+
+        if (file.getSize() > current.maxFileSizeBytes()) {
+            throw new ApiException(HttpStatus.CONTENT_TOO_LARGE, ErrorCode.FILE_TOO_LARGE, current.maxFileSizeMb());
+        }
+
+        int retention = options.retentionDays() == null ? current.defaultRetentionDays() : options.retentionDays();
+
+        if (retention < 1 || retention > current.maxRetentionDays()) {
+            throw ApiException.badRequest(ErrorCode.INVALID_RETENTION, current.maxRetentionDays());
+        }
+
+        Path upload = null;
+
+        try {
+            upload = storage.createTempFile(".upload");
+            String sha256;
+
+            try (InputStream input = file.getInputStream()) {
+                sha256 = BlobProcessor.copyAndHash(input, upload);
+            }
+
+            if (Files.size(upload) > current.maxFileSizeBytes()) {
+                throw new ApiException(HttpStatus.CONTENT_TOO_LARGE, ErrorCode.FILE_TOO_LARGE,
+                    current.maxFileSizeMb());
+            }
+
+            if (!looksLikePdf(upload)) {
+                throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, ErrorCode.NOT_A_PDF);
+            }
+
+            if (blocklist.existsById(sha256)) {
+                throw new ApiException(HttpStatus.UNAVAILABLE_FOR_LEGAL_REASONS, ErrorCode.BLOCKED_CONTENT);
+            }
+
+            BlobProcessor.Outcome outcome = blobProcessor.process(sha256, upload, current.maxPages());
+            String deleteToken = Hashing.randomToken(24);
+            Document document = createDocument(outcome.blob(), file.getOriginalFilename(), options, retention,
+                deleteToken, request);
+
+            return new UploadResult(document, outcome.blob(), deleteToken, outcome.deduplicated());
+        } catch (IOException exception) {
+            log.error("Could not buffer upload", exception);
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ErrorCode.INTERNAL);
+        } finally {
+            if (upload != null) {
+                try {
+                    Files.deleteIfExists(upload);
+                } catch (IOException ignored) {
+                    // temp directory is swept on startup
+                }
+            }
+        }
+    }
+
+    private Document createDocument(PdfBlob blob, String filename, UploadOptions options, int retentionDays,
+                                      String deleteToken, HttpServletRequest request) {
+        Instant now = Instant.now();
+        Document document = new Document();
+        document.setBlobSha256(blob.getOriginalSha256());
+        document.setOriginalFilename(cleanFilename(filename));
+        document.setStatus(DocumentStatus.ACTIVE);
+        document.setOneTime(options.oneTime());
+        document.setDeleteTokenHash(Hashing.sha256Hex(deleteToken));
+        document.setUploaderHash(ClientIp.hashed(request, properties.security().linkSecret()));
+        document.setCreatedAt(now);
+        document.setExpiresAt(now.plus(Duration.ofDays(retentionDays)));
+
+        if (options.password() != null && !options.password().isBlank()) {
+            document.setPasswordHash(passwordEncoder.encode(options.password()));
+        }
+
+        return documents.save(document);
+    }
+
+    // ---------------------------------------------------------------------
+    // Viewing
+    // ---------------------------------------------------------------------
+
+    /**
+     * Loads a document for its viewer page. Throws 404 for unknown ids and 410
+     * for links that existed but are no longer available.
+     */
+    @Transactional(readOnly = true)
+    public Document requireLive(UUID id) {
+        Document document = documents.findWithBlobById(id).orElseThrow(ApiException::notFound);
+
+        if (document.getStatus() != DocumentStatus.ACTIVE || document.getExpiresAt().isBefore(Instant.now())) {
+            throw ApiException.gone();
+        }
+
+        return document;
+    }
+
+    public boolean checkPassword(Document document, String password) {
+        return document.isPasswordProtected() && password != null
+            && passwordEncoder.matches(password, document.getPasswordHash());
+    }
+
+    /**
+     * Records a view and, for one time links, burns the link. The viewer keeps
+     * file access for the lifetime of the file token issued with this view.
+     */
+    @Transactional
+    public void registerView(Document document) {
+        Instant now = Instant.now();
+        documents.incrementViews(document.getId(), now);
+
+        if (document.isOneTime()) {
+            Document managed = documents.findById(document.getId()).orElseThrow(ApiException::notFound);
+
+            if (managed.getStatus() != DocumentStatus.ACTIVE) {
+                throw ApiException.gone();
+            }
+
+            managed.setStatus(DocumentStatus.CONSUMED);
+            Instant graceEnd = now.plus(tokens.fileTtl());
+
+            if (graceEnd.isBefore(managed.getExpiresAt())) {
+                managed.setExpiresAt(graceEnd);
+            }
+        }
+    }
+
+    /**
+     * Resolves the sanitized file of a document after validating the file
+     * token handed out by the viewer page.
+     */
+    @Transactional(readOnly = true)
+    public StoredFile resolveFile(UUID id, String token) {
+        if (!tokens.verify(AccessTokenService.Purpose.FILE, id, token)) {
+            throw ApiException.forbidden();
+        }
+
+        Document document = documents.findWithBlobById(id).orElseThrow(ApiException::notFound);
+
+        if (!document.getStatus().isLive() || !document.getBlob().isFilePresent()) {
+            throw ApiException.gone();
+        }
+
+        PdfBlob blob = document.getBlob();
+        return new StoredFile(blob.getStorageKey(), storage.resolve(blob.getStorageKey()), blob.getSanitizedSize(),
+            downloadName(document.getOriginalFilename()), blob.getSanitizedSha256());
+    }
+
+    @Transactional
+    public void deleteByUploader(UUID id, String deleteToken) {
+        Document document = documents.findById(id).orElseThrow(ApiException::notFound);
+
+        if (!document.getStatus().isLive()) {
+            throw ApiException.gone();
+        }
+
+        if (deleteToken == null || !Hashing.constantTimeEquals(document.getDeleteTokenHash(),
+            Hashing.sha256Hex(deleteToken))) {
+            throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.INVALID_TOKEN);
+        }
+
+        document.close(DocumentStatus.DELETED, Instant.now());
+    }
+
+    public ThreatReport report(PdfBlob blob) {
+        return jsonMapper.readValue(blob.getThreatReport(), ThreatReport.class);
+    }
+
+    public PdfMetadata metadata(PdfBlob blob) {
+        return jsonMapper.readValue(blob.getMetadata(), PdfMetadata.class);
+    }
+
+    // ---------------------------------------------------------------------
+    // Helpers
+    // ---------------------------------------------------------------------
+
+    private static boolean looksLikePdf(Path file) throws IOException {
+        byte[] head = new byte[1024];
+        int read;
+
+        try (InputStream input = Files.newInputStream(file)) {
+            read = input.readNBytes(head, 0, head.length);
+        }
+
+        return new String(head, 0, read, StandardCharsets.ISO_8859_1).contains("%PDF-");
+    }
+
+    static String cleanFilename(String filename) {
+        if (filename == null || filename.isBlank()) {
+            return "document.pdf";
+        }
+
+        String name = filename.replace('\\', '/');
+        name = name.substring(name.lastIndexOf('/') + 1);
+        name = name.replaceAll("[\\p{Cntrl}\"<>|*?:]", "_").strip();
+
+        if (name.isEmpty()) {
+            return "document.pdf";
+        }
+
+        return name.length() > FILENAME_LIMIT ? name.substring(0, FILENAME_LIMIT) : name;
+    }
+
+    static String downloadName(String filename) {
+        String name = cleanFilename(filename);
+        return name.toLowerCase(Locale.ROOT).endsWith(".pdf") ? name : name + ".pdf";
+    }
+
+    /**
+     * Options chosen on the upload form.
+     */
+    public record UploadOptions(Integer retentionDays, String password, boolean oneTime) {
+    }
+
+    /**
+     * @param deleteToken plain delete token, returned exactly once
+     */
+    public record UploadResult(Document document, PdfBlob blob, String deleteToken, boolean deduplicated) {
+    }
+
+    public record StoredFile(String storageKey, Path path, long size, String downloadName, String sha256) {
+    }
+}

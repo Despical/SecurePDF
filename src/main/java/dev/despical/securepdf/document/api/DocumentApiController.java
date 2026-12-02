@@ -1,0 +1,163 @@
+/*
+ * SecurePDF - Safe PDF viewing with content disarm and reconstruction.
+ * Copyright (C) 2026  Berke Akçen
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package dev.despical.securepdf.document.api;
+
+import dev.despical.securepdf.common.error.ApiException;
+import dev.despical.securepdf.common.error.ErrorCode;
+import dev.despical.securepdf.config.AppProperties;
+import dev.despical.securepdf.document.AccessTokenService;
+import dev.despical.securepdf.document.Document;
+import dev.despical.securepdf.document.DocumentMapper;
+import dev.despical.securepdf.document.DocumentRepository;
+import dev.despical.securepdf.document.DocumentService;
+import dev.despical.securepdf.pdf.MetadataEditor;
+import dev.despical.securepdf.report.AbuseReportService;
+import dev.despical.securepdf.report.ReportRequest;
+import dev.despical.securepdf.stats.StatsService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
+
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+
+/**
+ * Public JSON API. Everything the web UI does goes through here, so the API is
+ * usable from scripts as well.
+ *
+ * @author Despical
+ * <p>
+ * Created at 02.12.2026
+ */
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/api/v1")
+@Tag(name = "Documents", description = "Upload, inspect and delete sanitized PDFs")
+public class DocumentApiController {
+
+    public static final String ACCESS_TOKEN_HEADER = "X-Access-Token";
+    public static final String DELETE_TOKEN_HEADER = "X-Delete-Token";
+
+    private final DocumentService documentService;
+    private final DocumentRepository documents;
+    private final DocumentMapper mapper;
+    private final MetadataEditor metadataEditor;
+    private final AccessTokenService tokens;
+    private final AbuseReportService reports;
+    private final StatsService stats;
+    private final AppProperties properties;
+
+    @Operation(summary = "Upload a PDF", description = """
+        Scans, sanitizes and stores the file. Send an Idempotency-Key header to make retries safe: \
+        repeating a request with the same key returns the original response.""")
+    @PostMapping(path = "/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<UploadResponse> upload(@RequestParam("file") MultipartFile file,
+                                                 @RequestParam(required = false) Integer retentionDays,
+                                                 @RequestParam(required = false) String password,
+                                                 @RequestParam(defaultValue = "false") boolean oneTime,
+                                                 HttpServletRequest request) {
+        if (password != null && password.length() > 128) {
+            throw ApiException.badRequest(ErrorCode.VALIDATION);
+        }
+
+        DocumentService.UploadResult result = documentService.upload(file,
+            new DocumentService.UploadOptions(retentionDays, password, oneTime), request);
+        stats.invalidate();
+
+        UploadResponse body = mapper.toUploadResponse(result.document(), result.blob(), result.deleteToken(),
+            result.deduplicated(), properties.baseUrlNoSlash());
+        return ResponseEntity.created(URI.create(body.url())).body(body);
+    }
+
+    @Operation(summary = "Get the public state of a share link")
+    @GetMapping("/documents/{id}")
+    public DocumentStatusResponse status(@PathVariable UUID id) {
+        Document document = documents.findById(id).orElseThrow(ApiException::notFound);
+        return mapper.toStatusResponse(document);
+    }
+
+    @Operation(summary = "Delete a document early using its delete token")
+    @DeleteMapping("/documents/{id}")
+    public ResponseEntity<Void> delete(@PathVariable UUID id,
+                                       @RequestHeader(DELETE_TOKEN_HEADER) String deleteToken) {
+        documentService.deleteByUploader(id, deleteToken);
+        stats.invalidate();
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Download a copy with edited metadata")
+    @PostMapping(path = "/documents/{id}/metadata", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<StreamingResponseBody> editMetadata(@PathVariable UUID id,
+                                                              @RequestHeader(ACCESS_TOKEN_HEADER) String token,
+                                                              @Valid @RequestBody MetadataUpdateRequest request) {
+        DocumentService.StoredFile file = documentService.resolveFile(id, token);
+        MetadataEditor.MetadataChanges changes = mapper.toChanges(request);
+        return pdfDownload(file.downloadName(), output -> metadataEditor.writeEdited(file.path(), changes, output));
+    }
+
+    @Operation(summary = "Download a copy without any metadata")
+    @PostMapping(path = "/documents/{id}/metadata/strip", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<StreamingResponseBody> stripMetadata(@PathVariable UUID id,
+                                                               @RequestHeader(ACCESS_TOKEN_HEADER) String token) {
+        DocumentService.StoredFile file = documentService.resolveFile(id, token);
+        return pdfDownload(file.downloadName(), output -> metadataEditor.writeStripped(file.path(), output));
+    }
+
+    @Operation(summary = "Report a document for abuse")
+    @PostMapping("/documents/{id}/reports")
+    public ResponseEntity<Void> report(@PathVariable UUID id, @Valid @RequestBody ReportRequest request,
+                                       HttpServletRequest http) {
+        reports.submit(id, request, http);
+        return ResponseEntity.status(HttpStatus.ACCEPTED).build();
+    }
+
+    @Operation(summary = "Public counters")
+    @GetMapping("/stats")
+    public StatsService.PublicStats stats() {
+        return stats.publicStats();
+    }
+
+    private static ResponseEntity<StreamingResponseBody> pdfDownload(String name, StreamingResponseBody body) {
+        return ResponseEntity.ok()
+            .contentType(MediaType.APPLICATION_PDF)
+            .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                .filename(name, StandardCharsets.UTF_8).build().toString())
+            .header(HttpHeaders.CACHE_CONTROL, "no-store")
+            .body(body);
+    }
+}

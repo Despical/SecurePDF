@@ -1,0 +1,189 @@
+import org.apache.tools.ant.taskdefs.condition.Os
+
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '4.2.0'
+    id 'io.spring.dependency-management' version '1.1.7'
+    id 'com.diffplug.spotless' version '8.12.0'
+}
+
+group = 'dev.despical'
+version = '1.0.0'
+description = 'Safe PDF viewing with content disarm and reconstruction.'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+ext {
+    pdfboxVersion = '3.0.8'
+    mapstructVersion = '1.6.3'
+    jjwtVersion = '0.13.0'
+    shedlockVersion = '7.12.0'
+    bucket4jVersion = '8.23.0'
+    zxingVersion = '3.5.4'
+    bouncyCastleVersion = '1.87'
+    springdocVersion = '3.2.1'
+    cucumberVersion = '8.1.0'
+    embeddedPostgresVersion = '2.2.3'
+    jedisMockVersion = '1.1.21'
+}
+
+dependencyManagement {
+    imports {
+        mavenBom "io.zonky.test.postgres:embedded-postgres-binaries-bom:18.7.0"
+    }
+}
+
+configurations {
+    compileOnly {
+        extendsFrom annotationProcessor
+    }
+}
+
+dependencies {
+    // Spring
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-flyway'
+    implementation 'org.flywaydb:flyway-database-postgresql'
+    runtimeOnly 'org.postgresql:postgresql'
+    runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
+
+    // PDF
+    implementation "org.apache.pdfbox:pdfbox:$pdfboxVersion"
+
+    // Security
+    implementation "io.jsonwebtoken:jjwt-api:$jjwtVersion"
+    runtimeOnly "io.jsonwebtoken:jjwt-impl:$jjwtVersion"
+    runtimeOnly "io.jsonwebtoken:jjwt-jackson:$jjwtVersion"
+    implementation "org.bouncycastle:bcprov-jdk18on:$bouncyCastleVersion"
+
+    // Infrastructure
+    implementation "net.javacrumbs.shedlock:shedlock-spring:$shedlockVersion"
+    implementation "net.javacrumbs.shedlock:shedlock-provider-redis-spring:$shedlockVersion"
+    implementation "com.bucket4j:bucket4j_jdk17-lettuce:$bucket4jVersion"
+    implementation "com.google.zxing:core:$zxingVersion"
+    implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:$springdocVersion"
+
+    // Code generation
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+    implementation "org.mapstruct:mapstruct:$mapstructVersion"
+    annotationProcessor "org.mapstruct:mapstruct-processor:$mapstructVersion"
+    annotationProcessor 'org.projectlombok:lombok-mapstruct-binding:0.2.0'
+    annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
+
+    // Tests
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testImplementation 'org.springframework.security:spring-security-test'
+    testImplementation "io.cucumber:cucumber-java:$cucumberVersion"
+    testImplementation "io.cucumber:cucumber-spring:$cucumberVersion"
+    testImplementation "io.cucumber:cucumber-junit-platform-engine:$cucumberVersion"
+    testImplementation 'org.junit.platform:junit-platform-suite'
+    testImplementation "io.zonky.test:embedded-postgres:$embeddedPostgresVersion"
+    testImplementation "com.github.fppt:jedis-mock:$jedisMockVersion"
+    testCompileOnly 'org.projectlombok:lombok'
+    testAnnotationProcessor 'org.projectlombok:lombok'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += [
+        '-parameters',
+        '-Amapstruct.defaultComponentModel=spring',
+        '-Amapstruct.unmappedTargetPolicy=ERROR'
+    ]
+}
+
+tasks.named('test') {
+    jvmArgs '-Duser.language=en', '-Duser.country=US'
+    useJUnitPlatform()
+    systemProperty 'cucumber.junit-platform.naming-strategy', 'long'
+    jvmArgs '-XX:+EnableDynamicAgentLoading', '-Xshare:off'
+    testLogging {
+        events 'failed', 'skipped'
+        exceptionFormat = 'full'
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Frontend (Vite + Tailwind). Skip with -PskipFrontend when the bundle is
+// built elsewhere, e.g. in the Docker image's Node stage.
+// ---------------------------------------------------------------------------
+def frontendDir = layout.projectDirectory.dir('frontend')
+def frontendOut = layout.buildDirectory.dir('frontend')
+def npm = Os.isFamily(Os.FAMILY_WINDOWS) ? 'npm.cmd' : 'npm'
+
+tasks.register('npmInstall', Exec) {
+    group = 'frontend'
+    workingDir = frontendDir
+    commandLine npm, 'ci', '--no-audit', '--no-fund'
+    inputs.file(frontendDir.file('package-lock.json'))
+    outputs.dir(frontendDir.dir('node_modules'))
+}
+
+tasks.register('frontendBuild', Exec) {
+    group = 'frontend'
+    dependsOn 'npmInstall'
+    workingDir = frontendDir
+    commandLine npm, 'run', 'build'
+    inputs.dir(frontendDir.dir('src'))
+    inputs.dir(frontendDir.dir('public'))
+    inputs.dir(layout.projectDirectory.dir('src/main/resources/templates'))
+    inputs.files(frontendDir.file('vite.config.ts'), frontendDir.file('package.json'))
+    outputs.dir(frontendOut)
+}
+
+sourceSets {
+    main {
+        resources {
+            srcDir frontendOut
+        }
+    }
+}
+
+tasks.named('processResources') {
+    if (!project.hasProperty('skipFrontend')) {
+        dependsOn 'frontendBuild'
+    }
+}
+
+tasks.named('bootJar') {
+    archiveFileName = 'securepdf.jar'
+}
+
+tasks.named('jar') {
+    enabled = false
+}
+
+springBoot {
+    buildInfo()
+}
+
+spotless {
+    java {
+        target 'src/**/*.java'
+        licenseHeaderFile rootProject.file('config/license-header.txt')
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+}
+
+// jedis-mock and some libraries lower-case with the default locale; keep it neutral.
+tasks.named('bootTestRun') {
+    jvmArgs '-Duser.language=en', '-Duser.country=US'
+}

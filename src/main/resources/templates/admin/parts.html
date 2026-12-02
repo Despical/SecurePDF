@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<span th:fragment="risk(level)" th:with="l=${level == null} ? 'neutral' : ${@formats.lower(level.name())}"
+      class="chip shrink-0" th:classappend="'chip-' + ${l == 'neutral' ? 'neutral' : l}"
+      th:text="${level == null} ? '—' : #{'risk.' + ${l}}">Clean</span>
+
+<span th:fragment="status(status)" class="chip shrink-0"
+      th:classappend="${status.name() == 'ACTIVE'} ? 'chip-clean' : (${status.name() == 'REMOVED'} ? 'chip-dangerous' : 'chip-neutral')"
+      th:text="#{'status.' + ${@formats.lower(status.name())}}">Active</span>
+
+<span th:fragment="audit-icon(action)" class="grid size-7 shrink-0 place-items-center rounded-full"
+      th:with="a=${action.name()}"
+      th:classappend="${#strings.startsWith(a, 'LOGIN_FAILED') or a == 'LOGIN_LOCKED' or a == 'DOCUMENT_REMOVED' or a == 'HASH_BLOCKED' or a == 'ADMIN_DELETED'} ? 'bg-rose-100 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300' : (${#strings.startsWith(a, 'LOGIN') or a == 'LOGOUT'} ? 'bg-ink-100 text-ink-500 dark:bg-ink-800 dark:text-ink-400' : 'bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300')">
+  <i class="size-3.5" th:attr="data-lucide=${#strings.startsWith(a, 'LOGIN') or a == 'LOGOUT'} ? 'log-in' : (${#strings.startsWith(a, 'TOTP') or a == 'PASSWORD_CHANGED'} ? 'key-round' : (${#strings.startsWith(a, 'ADMIN')} ? 'user-cog' : (${#strings.startsWith(a, 'HASH')} ? 'ban' : (${#strings.startsWith(a, 'REPORT')} ? 'flag' : (${a == 'DOCUMENT_REMOVED'} ? 'trash-2' : 'sliders-horizontal')))))"></i>
+</span>
+
+<!-- Pagination: extra is an already encoded query suffix such as '&status=OPEN'. -->
+<nav th:fragment="pager(page, extra)" th:if="${page.totalPages > 1}" class="flex items-center justify-between border-t border-ink-100 px-5 py-3 text-sm dark:border-ink-800">
+  <span class="text-xs text-ink-500" th:text="#{admin.pager(${page.number + 1}, ${page.totalPages}, ${page.totalElements})}">Page 1 of 3</span>
+  <div class="flex gap-2">
+    <a th:if="${page.hasPrevious()}" th:href="${'?page=' + (page.number - 1) + extra}" class="btn btn-secondary btn-sm"><i data-lucide="chevron-left" class="size-3.5"></i><span th:text="#{admin.pager.prev}">Previous</span></a>
+    <a th:if="${page.hasNext()}" th:href="${'?page=' + (page.number + 1) + extra}" class="btn btn-secondary btn-sm"><span th:text="#{admin.pager.next}">Next</span><i data-lucide="chevron-right" class="size-3.5"></i></a>
+  </div>
+</nav>
+
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${lang}">
+<head th:replace="~{fragments/layout :: head(#{delete.title}, #{delete.description}, 'src/entries/delete.ts')}">
+</head>
+<body class="flex min-h-screen flex-col">
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="relative flex flex-1 items-center justify-center px-4 py-16">
+  <div class="grid-bg pointer-events-none absolute inset-0"></div>
+  <div id="delete-root" class="card relative w-full max-w-md p-8 text-center animate-pop-in" th:attr="data-id=${documentId}">
+    <div data-state-form>
+      <span class="mx-auto grid size-14 place-items-center rounded-2xl bg-rose-100 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300"><i data-lucide="trash-2" class="size-7"></i></span>
+      <h1 class="mt-5 text-xl font-semibold" th:text="#{delete.title}">Delete this document?</h1>
+      <p class="mt-2 text-sm text-ink-500 dark:text-ink-400" th:text="#{delete.text}">The share link stops working for everyone right away. This cannot be undone.</p>
+      <p class="mt-4 font-mono text-xs text-ink-400" th:text="${documentId}"></p>
+      <div class="mt-7 flex justify-center gap-2">
+        <a th:href="@{/d/{id}(id=${documentId})}" class="btn btn-secondary" th:text="#{common.cancel}">Cancel</a>
+        <button type="button" id="delete-confirm" class="btn btn-danger"><i data-lucide="trash-2" class="size-4"></i><span th:text="#{delete.confirm}">Delete permanently</span></button>
+      </div>
+    </div>
+    <div id="delete-status" hidden></div>
+    <a href="/" class="link mt-8 inline-block text-sm" th:text="#{delete.home}">Back to SecurePDF</a>
+  </div>
+</main>
+</body>
+</html>

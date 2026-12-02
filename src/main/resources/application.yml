@@ -1,0 +1,124 @@
+spring:
+  application:
+    name: securepdf
+  threads:
+    virtual:
+      enabled: true
+  main:
+    banner-mode: off
+  datasource:
+    url: ${SECUREPDF_DB_URL:jdbc:postgresql://localhost:5432/securepdf}
+    username: ${SECUREPDF_DB_USER:securepdf}
+    password: ${SECUREPDF_DB_PASSWORD:securepdf}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 2
+      connection-timeout: 5000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+          batch_size: 50
+        order_updates: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  data:
+    redis:
+      host: ${SECUREPDF_REDIS_HOST:localhost}
+      port: ${SECUREPDF_REDIS_PORT:6379}
+      password: ${SECUREPDF_REDIS_PASSWORD:}
+      timeout: 2s
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 101MB
+      file-size-threshold: 0
+  thymeleaf:
+    cache: true
+  web:
+    resources:
+      add-mappings: false
+
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: native
+  shutdown: graceful
+  error:
+    whitelabel:
+      enabled: false
+    include-stacktrace: never
+  servlet:
+    session:
+      tracking-modes: cookie
+  compression:
+    enabled: true
+    mime-types: text/html,text/css,application/javascript,application/json,image/svg+xml,application/problem+json
+  tomcat:
+    max-swallow-size: 2MB
+    remoteip:
+      internal-proxies: '.*'
+
+management:
+  server:
+    port: ${MANAGEMENT_PORT:8081}
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: always
+  metrics:
+    distribution:
+      percentiles-histogram:
+        securepdf.processing: true
+      percentiles:
+        securepdf.processing: 0.5,0.95,0.99
+        http.server.requests: 0.5,0.95,0.99
+    tags:
+      application: securepdf
+  info:
+    java:
+      enabled: true
+
+springdoc:
+  api-docs:
+    path: /api/openapi.json
+  swagger-ui:
+    path: /api/docs
+  paths-to-match: /api/**
+
+securepdf:
+  base-url: ${SECUREPDF_BASE_URL:http://localhost:8080}
+  storage:
+    path: ${SECUREPDF_STORAGE_PATH:./data/files}
+    accel-redirect: ${SECUREPDF_ACCEL_REDIRECT:false}
+  upload:
+    hard-max-size: 100MB
+    processing-timeout: 90s
+    max-concurrent: ${SECUREPDF_MAX_CONCURRENT:4}
+  clamav:
+    enabled: ${SECUREPDF_CLAMAV_ENABLED:false}
+    host: ${SECUREPDF_CLAMAV_HOST:localhost}
+    port: ${SECUREPDF_CLAMAV_PORT:3310}
+    fail-open: ${SECUREPDF_CLAMAV_FAIL_OPEN:false}
+  security:
+    jwt-secret: ${SECUREPDF_JWT_SECRET}
+    link-secret: ${SECUREPDF_LINK_SECRET}
+    secure-cookies: ${SECUREPDF_SECURE_COOKIES:true}
+    bootstrap-username: ${SECUREPDF_ADMIN_USERNAME:}
+    bootstrap-password: ${SECUREPDF_ADMIN_PASSWORD:}
+  rate-limit:
+    enabled: ${SECUREPDF_RATE_LIMIT:true}
+
+logging:
+  level:
+    org.apache.pdfbox: ERROR
+    org.apache.fontbox: ERROR
