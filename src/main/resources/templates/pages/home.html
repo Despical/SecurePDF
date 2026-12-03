@@ -139,31 +139,21 @@
   </section>
 
   <!-- How it works -->
-  <section id="how" class="container-page scroll-mt-20 pt-24">
-    <div class="mx-auto max-w-2xl text-center">
-      <p class="text-sm font-semibold text-brand-600 dark:text-brand-400" th:text="#{home.how.kicker}">How it works</p>
-      <h2 class="mt-2 text-3xl font-bold tracking-tight text-balance sm:text-4xl" th:text="#{home.how.title}">We don't just scan it. We rebuild it.</h2>
-      <p class="mt-4 text-ink-600 dark:text-ink-300" th:text="#{home.how.subtitle}">Antivirus only knows yesterday's threats. Content Disarm &amp; Reconstruction removes everything that could ever execute, known or not.</p>
+  <section id="how" class="container-page pt-20 lg:pt-28">
+    <div class="max-w-3xl">
+      <h2 class="section-title" th:text="#{home.how.title}">Three steps between you and a clean PDF</h2>
+      <p class="mt-5 max-w-2xl text-lg leading-8 text-ink-600 dark:text-ink-300" th:text="#{home.how.subtitle}">The original file is never shown to anyone.</p>
     </div>
 
-    <ol class="mt-14 grid gap-6 md:grid-cols-3">
-      <li class="card relative overflow-hidden p-6">
-        <span class="absolute top-5 right-6 font-mono text-5xl font-bold text-ink-100 dark:text-ink-800">01</span>
-        <span class="grid size-11 place-items-center rounded-xl bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300"><i data-lucide="scan" class="size-5"></i></span>
-        <h3 class="mt-5 font-semibold" th:text="#{home.how.step1.title}">Scan</h3>
-        <p class="mt-2 text-sm leading-6 text-ink-600 dark:text-ink-400" th:text="#{home.how.step1.text}">The upload is checked by ClamAV and against our blocklist before anything else touches it.</p>
-      </li>
-      <li class="card relative overflow-hidden p-6">
-        <span class="absolute top-5 right-6 font-mono text-5xl font-bold text-ink-100 dark:text-ink-800">02</span>
-        <span class="grid size-11 place-items-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"><i data-lucide="wand-sparkles" class="size-5"></i></span>
-        <h3 class="mt-5 font-semibold" th:text="#{home.how.step2.title}">Disarm</h3>
-        <p class="mt-2 text-sm leading-6 text-ink-600 dark:text-ink-400" th:text="#{home.how.step2.text}">Every object is inspected. Scripts, launch actions, attachments and hidden revisions are cut out and the file is written again from scratch.</p>
-      </li>
-      <li class="card relative overflow-hidden p-6">
-        <span class="absolute top-5 right-6 font-mono text-5xl font-bold text-ink-100 dark:text-ink-800">03</span>
-        <span class="grid size-11 place-items-center rounded-xl bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"><i data-lucide="eye" class="size-5"></i></span>
-        <h3 class="mt-5 font-semibold" th:text="#{home.how.step3.title}">Read safely</h3>
-        <p class="mt-2 text-sm leading-6 text-ink-600 dark:text-ink-400" th:text="#{home.how.step3.text}">The clean copy opens in a script-free viewer with a full threat report, metadata inspector and a link you control.</p>
+    <ol class="steps mt-14 grid gap-4 md:grid-cols-3">
+      <li th:each="item : ${ {'1:upload','2:wand-sparkles','3:eye'} }" th:with="parts=${#strings.arraySplit(item, ':')}" class="step"
+          th:style="'--i:' + ${parts[0]}">
+        <div class="step-track"><span></span></div>
+        <div class="mt-7 flex items-center gap-3">
+          <span class="step-icon"><i th:attr="data-lucide=${parts[1]}" class="size-[18px]"></i></span>
+          <h3 class="font-display text-xl font-semibold tracking-tight" th:text="#{'home.how.step' + ${parts[0]} + '.title'}">Step</h3>
+        </div>
+        <p class="mt-4 text-[15px] leading-7 text-ink-600 dark:text-ink-400" th:text="#{'home.how.step' + ${parts[0]} + '.text'}">Text</p>
       </li>
     </ol>
   </section>
