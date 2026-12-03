@@ -2,14 +2,8 @@
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${lang}" class="h-full">
 <head th:replace="~{fragments/layout :: head(#{admin.login.title}, 'SecurePDF admin', 'src/entries/admin.ts')}"></head>
 <body class="relative flex min-h-full items-center justify-center bg-ink-50 px-4 py-12 dark:bg-ink-950">
-<div class="grid-bg pointer-events-none absolute inset-0"></div>
-<div class="glow-orb pointer-events-none absolute top-0 left-1/2 h-[380px] w-[620px] -translate-x-1/2 opacity-60"></div>
+<div class="grid-bg pointer-events-none fixed inset-0 [mask-image:none]"></div>
 <main class="relative w-full max-w-sm animate-pop-in">
-  <div class="mb-8 flex flex-col items-center text-center">
-    <th:block th:replace="~{fragments/layout :: logo('size-12')}"></th:block>
-    <h1 class="mt-4 text-xl font-semibold" th:text="#{admin.login.title}">Sign in to the console</h1>
-    <p class="mt-1 text-sm text-ink-500" th:text="#{admin.login.subtitle}">Moderators and administrators only.</p>
-  </div>
   <div class="card p-6">
     <div th:if="${param.flash != null and #strings.startsWith(param.flash[0], 'admin.flash.')}" class="alert alert-ok mb-5">
       <i data-lucide="circle-check" class="size-4 shrink-0"></i><span th:text="#{${param.flash[0]}}">Signed out.</span>
