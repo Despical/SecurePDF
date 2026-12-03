@@ -505,6 +505,8 @@
     @apply rotate-180 text-ink-900 dark:text-white;
   }
 
+  /* Confirmation anchored to the button that asked for it. */
+
   /* Theme button: one icon for each choice (light, dark, follow the system). */
   .theme-ic {
     display: none;

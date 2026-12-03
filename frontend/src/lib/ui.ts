@@ -199,7 +199,8 @@ function initConfirmations(): void {
     if (!message || form.dataset.confirmed === 'true') return;
 
     event.preventDefault();
-    confirmDialog(message, form.dataset.confirmDanger === 'true').then((ok) => {
+    const submitter = (event as SubmitEvent).submitter ?? form.querySelector('[type=submit]');
+    confirmDialog(message, form.dataset.confirmDanger === 'true', submitter).then((ok) => {
       if (ok) {
         form.dataset.confirmed = 'true';
         form.requestSubmit((event as SubmitEvent).submitter as HTMLElement | null);
@@ -208,10 +209,19 @@ function initConfirmations(): void {
   });
 }
 
-export function confirmDialog(message: string, danger = false): Promise<boolean> {
+/**
+ * Asks for confirmation. With an anchor (the button that was clicked) a small
+ * popover opens right next to it, without covering the page; without one a
+ * centred dialog is used.
+ */
+export function confirmDialog(message: string, danger = false, anchor?: Element | null): Promise<boolean> {
+  if (anchor instanceof HTMLElement && anchor.isConnected) {
+    return confirmPopover(message, danger, anchor);
+  }
+
   return new Promise((resolve) => {
     const dialog = document.createElement('dialog');
-    dialog.className = 'dialog';
+    dialog.className = 'modal';
     dialog.innerHTML = `
       <div class="p-6">
         <div class="flex items-start gap-4">
@@ -243,6 +253,102 @@ export function confirmDialog(message: string, danger = false): Promise<boolean>
     dialog.addEventListener('cancel', () => finish(false));
     dialog.showModal();
     ok.focus();
+  });
+}
+
+let openPopover: (() => void) | null = null;
+
+function confirmPopover(message: string, danger: boolean, anchor: HTMLElement): Promise<boolean> {
+  openPopover?.();
+
+  // "Delete this? The link stops working." becomes a title and a detail line.
+  const split = message.match(/^(.+?[?.!])\s+(.+)$/s);
+  const title = split ? split[1] : message;
+  const detail = split ? split[2] : '';
+
+  const pop = document.createElement('div');
+  pop.className = 'confirm-pop';
+  pop.setAttribute('role', 'alertdialog');
+  pop.setAttribute('aria-modal', 'false');
+  pop.dataset.tone = danger ? 'danger' : 'default';
+  pop.innerHTML = `
+    <div class="min-w-0">
+      <strong class="block text-sm font-semibold text-ink-950 dark:text-white" data-title></strong>
+      <span class="mt-1 block text-[13px] leading-5 text-ink-500 dark:text-ink-400" data-detail></span>
+    </div>
+    <div class="confirm-pop-actions">
+      <button type="button" class="btn btn-secondary btn-sm" data-cancel></button>
+      <button type="button" class="btn btn-sm ${danger ? 'btn-danger' : 'btn-primary'}" data-ok></button>
+    </div>`;
+  pop.querySelector('[data-title]')!.textContent = title;
+  const detailLine = pop.querySelector<HTMLElement>('[data-detail]')!;
+  detailLine.textContent = detail;
+  detailLine.hidden = !detail;
+  const cancel = pop.querySelector<HTMLButtonElement>('[data-cancel]')!;
+  const ok = pop.querySelector<HTMLButtonElement>('[data-ok]')!;
+  cancel.textContent = t('common.cancel');
+  ok.textContent = t('common.confirm');
+  pop.setAttribute('aria-label', title);
+
+  // A popover sits in the top layer, so it also shows above an open modal dialog.
+  // Inside an open modal dialog, so the buttons are not inert behind it.
+  pop.popover = 'manual';
+  (anchor.closest('dialog[open]') ?? document.body).append(pop);
+  renderIcons(pop);
+  pop.showPopover();
+
+  const place = () => {
+    const box = anchor.getBoundingClientRect();
+    const margin = 12;
+    const width = pop.offsetWidth;
+    const height = pop.offsetHeight;
+    // Grow away from the nearer edge: right-aligned buttons open leftwards, left-aligned ones rightwards.
+    const preferred = box.left + box.width / 2 < window.innerWidth / 2 ? box.left : box.right - width;
+    const left = Math.max(margin, Math.min(preferred, window.innerWidth - width - margin));
+    let top = box.bottom + 8;
+    let side = 'bottom';
+
+    if (top + height > window.innerHeight - margin) {
+      top = Math.max(margin, box.top - height - 8);
+      side = 'top';
+    }
+
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
+    pop.dataset.side = side;
+  };
+
+  place();
+
+  return new Promise((resolve) => {
+    const finish = (value: boolean) => {
+      pop.remove();
+      openPopover = null;
+      document.removeEventListener('pointerdown', onPointer, true);
+      document.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+      if (!value) anchor.focus({ preventScroll: true });
+      resolve(value);
+    };
+    const onPointer = (event: Event) => {
+      if (!pop.contains(event.target as Node)) finish(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        finish(false);
+      }
+    };
+
+    openPopover = () => finish(false);
+    cancel.addEventListener('click', () => finish(false));
+    ok.addEventListener('click', () => finish(true));
+    document.addEventListener('pointerdown', onPointer, true);
+    document.addEventListener('keydown', onKey, true);
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    ok.focus({ preventScroll: true });
   });
 }
 
