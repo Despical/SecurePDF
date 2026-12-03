@@ -54,21 +54,33 @@
         <option value="3">300%</option>
         <option data-custom hidden value="custom"></option>
       </select>
-      <button type="button" id="zoom-in" class="icon-btn" th:title="#{viewer.zoom-in}"><i data-lucide="zoom-in" class="size-[18px]"></i></button>
+      <button type="button" id="zoom-in" class="pill-btn grid" th:title="#{viewer.zoom-in}"><i data-lucide="zoom-in" class="size-4"></i></button>
+      <span class="pill-sep"></span>
+      <button type="button" data-present class="pill-btn grid" th:title="#{viewer.present} + ' (F5)'" th:aria-label="#{viewer.present}"><i data-lucide="presentation" class="size-4"></i></button>
     </div>
 
-    <div class="ml-auto flex shrink-0 items-center gap-0.5">
-      <button type="button" id="toggle-search" class="icon-btn" aria-pressed="false" th:title="#{viewer.search} + ' (Ctrl+F)'"><i data-lucide="search" class="size-[18px]"></i></button>
-      <button type="button" id="rotate" class="icon-btn hidden sm:inline-flex" th:title="#{viewer.rotate} + ' (R)'"><i data-lucide="rotate-cw" class="size-[18px]"></i></button>
-      <button type="button" id="invert-pages" class="icon-btn hidden dark:sm:inline-flex" aria-pressed="false" th:title="#{viewer.invert}"><i data-lucide="contrast" class="size-[18px]"></i></button>
-      <button type="button" data-theme-toggle class="icon-btn" th:title="#{nav.theme}">
-        <i data-lucide="sun" class="size-[18px] dark:hidden"></i><i data-lucide="moon" class="hidden size-[18px] dark:block"></i>
-      </button>
-      <button type="button" id="fullscreen" class="icon-btn hidden sm:inline-flex" th:title="#{viewer.fullscreen}"><i data-lucide="maximize" class="size-[18px]"></i></button>
-      <span class="mx-1 hidden h-5 w-px bg-ink-200 sm:block dark:bg-ink-700"></span>
-      <button type="button" data-download class="btn btn-secondary btn-sm hidden sm:inline-flex"><i data-lucide="download" class="size-3.5"></i><span th:text="#{viewer.download}">Download</span></button>
-      <button type="button" data-open-tab="share" class="btn btn-primary btn-sm ml-1"><i data-lucide="share-2" class="size-3.5"></i><span class="hidden sm:inline" th:text="#{viewer.share}">Share</span></button>
-      <button type="button" id="toggle-panel" class="icon-btn ml-0.5" aria-pressed="true" th:title="#{viewer.panel} + ' (I)'"><i data-lucide="panel-right" class="size-[18px]"></i></button>
+    <!-- Actions -->
+    <div class="ml-auto flex shrink-0 items-center justify-end gap-1">
+      <button type="button" class="icon-btn" data-theme-toggle th:title="#{nav.theme}" th:aria-label="#{nav.theme}"><i data-lucide="sun" class="theme-ic theme-ic-light size-[18px]"></i><i data-lucide="moon" class="theme-ic theme-ic-dark size-[18px]"></i><i data-lucide="sun-moon" class="theme-ic theme-ic-system size-[18px]"></i></button>
+      <button type="button" id="toggle-search" class="icon-btn" aria-pressed="false" th:title="#{viewer.search} + ' (Ctrl+F)'" th:aria-label="#{viewer.search}"><i data-lucide="search" class="size-[18px]"></i></button>
+      <div class="relative">
+        <button type="button" id="more-toggle" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu" th:title="#{viewer.more}" th:aria-label="#{viewer.more}"><i data-lucide="ellipsis" class="size-[18px]"></i></button>
+        <div id="more-menu" class="menu-pop absolute top-full right-0 z-50 mt-2 w-60" role="menu" hidden>
+          <button type="button" role="menuitem" class="menu-item" data-download><i data-lucide="download" class="size-4"></i><span th:text="#{viewer.download}">Download</span></button>
+          <button type="button" role="menuitem" class="menu-item" id="rotate"><i data-lucide="rotate-cw" class="size-4"></i><span th:text="#{viewer.rotate}">Rotate</span><kbd class="kbd ml-auto">R</kbd></button>
+          <button type="button" role="menuitem" class="menu-item" data-present><i data-lucide="presentation" class="size-4"></i><span th:text="#{viewer.present}">Presentation</span><kbd class="kbd ml-auto">F5</kbd></button>
+          <button type="button" role="menuitem" class="menu-item" data-snapshot><i data-lucide="camera" class="size-4"></i><span th:text="#{viewer.snapshot}">Save page as image</span></button>
+          <span class="menu-sep"></span>
+          <button type="button" role="menuitemcheckbox" class="menu-item hidden dark:flex" id="invert-pages" aria-checked="false"><i data-lucide="contrast" class="size-4"></i><span th:text="#{viewer.invert}">Dark pages</span><span class="menu-check ml-auto"><i data-lucide="check" class="size-4"></i></span></button>
+          <button type="button" role="menuitem" class="menu-item" data-dialog-open="shortcuts-dialog"><i data-lucide="keyboard" class="size-4"></i><span th:text="#{viewer.shortcuts}">Keyboard shortcuts</span><kbd class="kbd ml-auto">?</kbd></button>
+          <span class="menu-sep"></span>
+          <button type="button" role="menuitem" class="menu-item text-rose-600 dark:text-rose-400" data-dialog-open="report-dialog"><i data-lucide="flag" class="size-4"></i><span th:text="#{viewer.report}">Report this document</span></button>
+        </div>
+      </div>
+      <span class="mx-1 hidden h-6 w-px bg-ink-200 sm:block dark:bg-ink-800"></span>
+      <button type="button" data-download class="icon-btn hidden sm:inline-flex" th:title="#{viewer.download}" th:aria-label="#{viewer.download}"><i data-lucide="download" class="size-[18px]"></i></button>
+      <button type="button" data-open-share class="btn btn-primary btn-sm"><i data-lucide="share-2" class="size-3.5"></i><span class="hidden sm:inline" th:text="#{viewer.share}">Share</span></button>
+      <button type="button" id="toggle-panel" class="icon-btn lg:hidden" aria-pressed="false" th:title="#{viewer.panel}" th:aria-label="#{viewer.panel}"><i data-lucide="panel-right" class="size-[18px]"></i></button>
     </div>
   </header>
 
@@ -119,7 +131,7 @@
       </div>
 
       <!-- Mobile page controls -->
-      <div class="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full border border-ink-200 bg-white/95 p-1 shadow-lg backdrop-blur md:hidden dark:border-ink-700 dark:bg-ink-900/95">
+      <div class="mobile-controls absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full border border-ink-200 bg-white/95 p-1 shadow-lg backdrop-blur md:hidden dark:border-ink-700 dark:bg-ink-900/95">
         <button type="button" class="icon-btn size-8" data-mobile-zoom="-1" th:title="#{viewer.zoom-out}"><i data-lucide="zoom-out" class="size-4"></i></button>
         <button type="button" class="icon-btn size-8" data-download th:title="#{viewer.download}"><i data-lucide="download" class="size-4"></i></button>
         <button type="button" class="icon-btn size-8" data-mobile-zoom="1" th:title="#{viewer.zoom-in}"><i data-lucide="zoom-in" class="size-4"></i></button>

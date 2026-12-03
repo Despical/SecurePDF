@@ -877,6 +877,33 @@
     @apply my-1.5 block h-px bg-ink-200 dark:bg-ink-800;
   }
 
+  /* The page controls sit over the middle of the document, between the side panels. */
+  #app {
+    --thumbs-w: 0px;
+    --panel-w: 0px;
+    transition: --thumbs-w 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  @media (width >= 64rem) {
+    #app { --thumbs-w: 12rem; --panel-w: 22rem; }
+    #app.thumbs-off { --thumbs-w: 0px; }
+  }
+
+  .viewer-center {
+    position: absolute;
+    top: 50%;
+    left: calc(var(--thumbs-w) + (100% - var(--thumbs-w) - var(--panel-w)) / 2);
+    transform: translate(-50%, -50%);
+  }
+
+  .viewer-file {
+    max-width: calc(var(--thumbs-w) + (100% - var(--thumbs-w) - var(--panel-w)) / 2 - 12.5rem);
+  }
+
+  @media (width < 48rem) {
+    .viewer-file { max-width: calc(100% - 11rem); }
+  }
+
   /* What we take out: before / after */
   .cmp {
     @apply grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1fr)] lg:gap-0;
@@ -1055,6 +1082,13 @@
 @keyframes burn {
   from { width: 100%; }
   to { width: 0%; }
+}
+
+/* Registered so the centred page controls glide along with the thumbnail rail. */
+@property --thumbs-w {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
 }
 
 @keyframes eye-blink {
