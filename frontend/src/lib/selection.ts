@@ -5,14 +5,18 @@
  * the PDF.
  */
 
+export type MarkStyle = 'highlight' | 'text' | 'underline' | 'strike';
+
 export interface Mark {
   id: string;
   page: number;
   rects: Array<{ x: number; y: number; w: number; h: number }>;
   color: string;
-  style: 'highlight' | 'underline' | 'strike';
+  style: MarkStyle;
   text: string;
   createdAt: number;
+  /** Hidden for now: not drawn and not downloaded, but kept. */
+  hidden?: boolean;
 }
 
 export class MarkStore {

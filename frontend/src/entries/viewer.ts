@@ -761,10 +761,25 @@ function renderMarksForPage(pageNumber: number): void {
     page.append(layer);
   }
 
+  // Text colour marks blend differently (they tint dark ink only), so they get their own layer.
+  let inkLayer = page.querySelector<HTMLElement>('.spdf-ink-layer');
+
+  if (!inkLayer) {
+    inkLayer = document.createElement('div');
+    inkLayer.className = 'spdf-mark-layer spdf-ink-layer';
+    page.append(inkLayer);
+  }
+
   layer.replaceChildren();
+  inkLayer.replaceChildren();
+
+  page.querySelector('.spdf-spotlight')?.remove();
 
   for (const mark of marks.forPage(pageNumber)) {
-    for (const rect of mark.rects) {
+    if (mark.hidden) continue;
+
+    for (const stored of mark.rects) {
+      const rect = rotateRect(stored, viewer.pagesRotation);
       const element = document.createElement('div');
       element.className = 'spdf-mark';
       element.dataset.style = mark.style;
@@ -774,7 +789,8 @@ function renderMarksForPage(pageNumber: number): void {
       element.style.top = `${rect.y * 100}%`;
       element.style.width = `${rect.w * 100}%`;
       element.style.height = `${rect.h * 100}%`;
-      layer.append(element);
+      if (mark.style === 'text') element.style.background = mark.color;
+      (mark.style === 'text' ? inkLayer : layer).append(element);
     }
   }
 }

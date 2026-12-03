@@ -58,6 +58,15 @@ html.dark .spdf-mark-layer {
   mix-blend-mode: screen;
 }
 
+/* Lighten keeps white paper white and turns dark ink into the mark colour. */
+.spdf-ink-layer {
+  mix-blend-mode: lighten;
+}
+
+html.dark.invert-pages .spdf-ink-layer {
+  mix-blend-mode: darken;
+}
+
 .spdf-mark {
   position: absolute;
   border-radius: 2px;
