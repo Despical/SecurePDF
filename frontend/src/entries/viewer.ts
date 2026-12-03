@@ -298,13 +298,23 @@ container.addEventListener('wheel', (event) => {
 const panel = document.querySelector<HTMLElement>('#side-panel')!;
 const thumbs = document.querySelector<HTMLElement>('#thumbnails')!;
 
+const desktop = matchMedia('(width >= 64rem)');
+
+// On wide screens the panel is part of the layout and always shown; on small
+// screens it slides over the document and can be closed.
 function setPanel(open: boolean): void {
-  panel.hidden = !open;
-  document.querySelector('#toggle-panel')?.setAttribute('aria-pressed', String(open));
+  panel.hidden = !open && !desktop.matches;
+  document.querySelector('#toggle-panel')?.setAttribute('aria-pressed', String(!panel.hidden));
 }
 
+let thumbsOpen = true;
+
+// The rail slides instead of vanishing; it stays in the DOM, inert while closed.
 function setThumbs(open: boolean): void {
-  thumbs.hidden = !open;
+  thumbsOpen = open;
+  thumbs.classList.toggle('is-collapsed', !open);
+  thumbs.inert = !open;
+  app.classList.toggle('thumbs-off', !open);
   document.querySelector('#toggle-thumbs')?.setAttribute('aria-pressed', String(open));
 }
 
@@ -871,10 +881,10 @@ document.addEventListener('keydown', (event) => {
       viewer.pagesRotation = (viewer.pagesRotation + 90) % 360;
       break;
     case 'i':
-      setPanel(panel.hidden !== false);
+      if (!desktop.matches) setPanel(panel.hidden !== false);
       break;
     case 't':
-      setThumbs(thumbs.hidden !== false);
+      setThumbs(!thumbsOpen);
       break;
     case '?':
       document.querySelector<HTMLDialogElement>('#shortcuts-dialog')?.showModal();
