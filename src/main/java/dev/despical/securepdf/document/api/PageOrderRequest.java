@@ -15,6 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
+
 package dev.despical.securepdf.document.api;
 
 import jakarta.validation.constraints.NotEmpty;
