@@ -670,44 +670,16 @@ reportForm?.addEventListener('submit', (event) => {
   });
 });
 
-const ownUpload = findUpload(doc.id);
-const deleteSection = document.querySelector<HTMLElement>('#owner-tools');
+const openShare = initShareDialog({
+  onChange: (_, state) => showExpiry(state.expiresAt),
+  onDelete: () => {
+    window.location.href = '/?deleted=1';
+  },
+});
 
-if (ownUpload && deleteSection) {
-  deleteSection.hidden = false;
-  const deleteLink = `${doc.shareUrl}/delete#${ownUpload.deleteToken}`;
-  deleteSection.querySelector<HTMLInputElement>('[data-delete-link]')!.value = deleteLink;
-
-  deleteSection.querySelector('[data-delete-now]')!.addEventListener('click', async (event) => {
-    if (!(await confirmDialog(t('viewer.delete.confirm'), true))) return;
-
-    void withBusy(event.target as HTMLButtonElement, async () => {
-      await request(`/api/v1/documents/${doc.id}`, {
-        method: 'DELETE',
-        headers: { 'X-Delete-Token': ownUpload.deleteToken, 'Idempotency-Key': `del-${doc.id}` },
-      });
-      forgetUpload(doc.id);
-      window.location.href = '/?deleted=1';
-    });
-  });
-}
-
-/* First visit right after uploading: show the share sheet once. */
-if (new URLSearchParams(window.location.search).has('new')) {
-  history.replaceState(null, '', window.location.pathname + window.location.hash);
-  const dialog = document.querySelector<HTMLDialogElement>('#created-dialog');
-
-  if (dialog) {
-    if (ownUpload) {
-      dialog.querySelector<HTMLInputElement>('[data-delete-link]')!.value =
-        `${doc.shareUrl}/delete#${ownUpload.deleteToken}`;
-    } else {
-      dialog.querySelector<HTMLElement>('[data-delete-row]')!.hidden = true;
-    }
-
-    dialog.showModal();
-  }
-}
+document.querySelectorAll('[data-open-share]').forEach((button) => button.addEventListener('click', () => {
+  void openShare({ id: doc.id, name: doc.name, url: doc.shareUrl });
+}));
 
 /* ------------------------------------------------------------------ */
 /* Keyboard shortcuts                                                  */
