@@ -102,41 +102,43 @@
 
 <!-- Public site footer -->
 <footer th:fragment="footer" class="mt-24 border-t border-ink-200/80 dark:border-ink-800">
-  <div class="container-page grid gap-10 py-12 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
+  <div class="container-page flex flex-col gap-10 py-12 md:flex-row md:justify-between">
     <div>
       <a href="/" class="flex items-center gap-2.5 font-semibold tracking-tight">
         <th:block th:replace="~{fragments/layout :: logo('size-7')}"></th:block>
         <span>Secure<span class="text-brand-600 dark:text-brand-400">PDF</span></span>
       </a>
-      <p class="mt-4 max-w-xs text-sm leading-6 text-ink-500 dark:text-ink-400" th:text="#{footer.tagline}">Open any PDF without the risk.</p>
+      <p class="mt-4 max-w-sm text-sm leading-6 text-ink-500 dark:text-ink-400" th:text="#{footer.tagline}">Open any PDF without the risk.</p>
     </div>
-    <div>
-      <h3 class="text-xs font-semibold tracking-wider text-ink-400 uppercase" th:text="#{footer.product}">Product</h3>
-      <ul class="mt-4 space-y-2.5 text-sm">
-        <li><a href="/#how" class="text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-white" th:text="#{nav.how}">How it works</a></li>
-        <li><a href="/security" class="text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-white" th:text="#{nav.security}">Security</a></li>
-        <li><a href="/api/docs" class="text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-white" th:text="#{footer.api}">API</a></li>
-      </ul>
-    </div>
-    <div>
-      <h3 class="text-xs font-semibold tracking-wider text-ink-400 uppercase" th:text="#{footer.legal}">Legal</h3>
-      <ul class="mt-4 space-y-2.5 text-sm">
-        <li><a href="/privacy" class="text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-white" th:text="#{footer.privacy}">Privacy</a></li>
-        <li><a href="/terms" class="text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-white" th:text="#{footer.terms}">Terms</a></li>
-        <li><a href="/.well-known/security.txt" class="text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-white" th:text="#{footer.disclosure}">Responsible disclosure</a></li>
-      </ul>
-    </div>
-    <div>
-      <h3 class="text-xs font-semibold tracking-wider text-ink-400 uppercase" th:text="#{footer.open-source}">Open source</h3>
-      <ul class="mt-4 space-y-2.5 text-sm">
-        <li><a href="https://github.com/Despical/SecurePDF" rel="noopener" target="_blank" class="text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-white">GitHub</a></li>
-        <li><a href="https://www.gnu.org/licenses/gpl-3.0.html" rel="noopener" target="_blank" class="text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-white">GPL-3.0</a></li>
-      </ul>
+    <div class="flex flex-wrap gap-x-16 gap-y-10 lg:gap-x-24">
+      <div>
+        <h3 class="text-xs font-semibold tracking-wider text-ink-400 uppercase" th:text="#{footer.product}">Product</h3>
+        <ul class="mt-4 space-y-2.5 text-sm">
+          <li><a href="/#how" class="text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-white" th:text="#{nav.how}">How it works</a></li>
+          <li><a href="/security" class="text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-white" th:text="#{nav.security}">Security</a></li>
+          <li><a href="/api/docs" class="text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-white" th:text="#{footer.api}">API</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold tracking-wider text-ink-400 uppercase" th:text="#{footer.legal}">Legal</h3>
+        <ul class="mt-4 space-y-2.5 text-sm">
+          <li><a href="/privacy" class="text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-white" th:text="#{footer.privacy}">Privacy</a></li>
+          <li><a href="/terms" class="text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-white" th:text="#{footer.terms}">Terms</a></li>
+          <li><a href="mailto:contact@despical.dev" class="text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-white" th:text="#{footer.contact}">Contact</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold tracking-wider text-ink-400 uppercase" th:text="#{footer.open-source}">Open source</h3>
+        <ul class="mt-4 space-y-2.5 text-sm">
+          <li><a href="https://github.com/Despical/SecurePDF" rel="noopener" target="_blank" class="text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-white">GitHub</a></li>
+          <li><a href="https://www.gnu.org/licenses/gpl-3.0.html" rel="noopener" target="_blank" class="text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-white" th:text="#{footer.license}">License</a></li>
+        </ul>
+      </div>
     </div>
   </div>
   <div class="divider">
-    <div class="container-page flex flex-col items-center justify-between gap-2 py-6 text-xs text-ink-400 sm:flex-row">
-      <p>© 2026 Berke Akçen · <span th:text="#{footer.rights}">Released under the GNU GPL v3.</span></p>
+    <div class="container-page flex flex-col items-center justify-between gap-2 py-6 text-[13px] text-ink-400 sm:flex-row">
+      <p>© 2026 Berke Akçen</p>
       <p class="flex items-center gap-1.5"><i data-lucide="shield-check" class="size-3.5 text-brand-500"></i><span th:text="#{footer.no-tracking}">No trackers, no ads, no accounts.</span></p>
     </div>
   </div>
