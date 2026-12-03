@@ -23,9 +23,11 @@ import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
+import java.sql.ResultSet;
 import java.sql.Statement;
 
 /**
@@ -45,25 +47,50 @@ public final class TestInfrastructure {
     private TestInfrastructure() {
     }
 
+    /**
+     * Starts throwaway services: a fresh database and storage folder every time.
+     */
     public static synchronized void start() {
+        start(null);
+    }
+
+    /**
+     * Starts the services, keeping the database and the stored files in
+     * {@code dataDirectory} across restarts when it is given.
+     *
+     * @param dataDirectory where to keep data between runs, or {@code null} for throwaway data
+     */
+    public static synchronized void start(Path dataDirectory) {
         if (postgres != null) {
             return;
         }
 
         try {
-            postgres = EmbeddedPostgres.builder()
+            EmbeddedPostgres.Builder builder = EmbeddedPostgres.builder()
                 // initdb rejects non-ASCII system locale names such as Turkish_Türkiye.1254.
                 .setLocaleConfig("locale", "C")
-                .setLocaleConfig("lc-messages", "C")
-                .start();
+                .setLocaleConfig("lc-messages", "C");
+
+            if (dataDirectory != null) {
+                Path database = Files.createDirectories(dataDirectory.resolve("postgres"));
+                stopLeftover(database);
+                builder.setDataDirectory(database).setCleanDataDirectory(false);
+            }
+
+            postgres = builder.start();
 
             try (Connection connection = postgres.getPostgresDatabase().getConnection();
-                 Statement statement = connection.createStatement()) {
-                statement.execute("CREATE DATABASE securepdf");
+                 Statement statement = connection.createStatement();
+                 ResultSet existing = statement.executeQuery("SELECT 1 FROM pg_database WHERE datname = 'securepdf'")) {
+                if (!existing.next()) {
+                    statement.execute("CREATE DATABASE securepdf");
+                }
             }
 
             redis = RedisServer.newRedisServer().start();
-            storage = Files.createTempDirectory("securepdf-files");
+            storage = dataDirectory != null
+                ? Files.createDirectories(dataDirectory.resolve("files"))
+                : Files.createTempDirectory("securepdf-files");
         } catch (Exception exception) {
             throw new IllegalStateException("Could not start test infrastructure", exception);
         }
@@ -80,6 +107,37 @@ public final class TestInfrastructure {
         setDefault("SECUREPDF_CLAMAV_ENABLED", "false");
 
         Runtime.getRuntime().addShutdownHook(new Thread(TestInfrastructure::stop));
+    }
+
+    /**
+     * A run that was killed outright (no shutdown hooks) leaves its postgres
+     * running on the data directory, which would block the next start.
+     */
+    private static void stopLeftover(Path database) throws IOException {
+        Path pidFile = database.resolve("postmaster.pid");
+
+        if (!Files.exists(pidFile)) {
+            return;
+        }
+
+        // The file also holds the data path in the system code page: read it as bytes.
+        String firstLine = Files.readAllLines(pidFile, StandardCharsets.ISO_8859_1).stream().findFirst().orElse("").trim();
+
+        try {
+            // The pid may have been reused since: only stop it if it is still a postgres.
+            ProcessHandle.of(Long.parseLong(firstLine))
+                .filter(handle -> handle.info().command().map(command -> command.toLowerCase().contains("postgres")).orElse(false))
+                .ifPresent(postmaster -> {
+                postmaster.descendants().forEach(ProcessHandle::destroyForcibly);
+                postmaster.destroyForcibly();
+                postmaster.onExit().join();
+            });
+        } catch (NumberFormatException ignored) {
+            // Not a pid file we understand: let postgres report it.
+            return;
+        }
+
+        Files.deleteIfExists(pidFile);
     }
 
     public static Path storage() {

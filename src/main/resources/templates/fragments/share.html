@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<body>
+
+<!--
+  Share dialog, used by the viewer and by the recent uploads on the homepage.
+  It is filled in by frontend/src/lib/share.ts from the document's public state;
+  the uploader (who holds the delete token) also gets the link settings.
+-->
+<dialog th:fragment="dialog" id="share-dialog" class="modal modal-wide" aria-labelledby="share-title">
+  <header class="dialog-head">
+    <div class="min-w-0">
+      <h2 id="share-title" class="dialog-title" th:text="#{share.title}">Share this PDF</h2>
+      <p class="dialog-sub truncate" data-share-name>document.pdf</p>
+    </div>
+    <button type="button" class="dialog-x" data-dialog-close th:aria-label="#{common.close}"><i data-lucide="x" class="size-4"></i></button>
+  </header>
+
+  <div class="dialog-body space-y-5">
+    <div>
+      <label for="share-link" class="label" th:text="#{viewer.share.link}">Share link</label>
+      <div class="field-group">
+        <input id="share-link" class="field-group-input font-mono text-[13px]" readonly>
+        <button type="button" class="field-group-btn" data-copy="#share-link"><i data-lucide="copy" class="size-4"></i><span th:text="#{common.copy}">Copy</span></button>
+      </div>
+      <p class="hint" th:text="#{share.text}">Anyone with the link sees the sanitized copy, never the original.</p>
+    </div>
+
+    <div class="flex items-center gap-4 rounded-xl border border-ink-200 p-3 dark:border-ink-800">
+      <img data-share-qr alt="QR" class="size-16 shrink-0 rounded-md bg-white p-1 ring-1 ring-ink-200 dark:ring-ink-700" width="64" height="64">
+      <div class="min-w-0 flex-1">
+        <p class="text-sm font-medium" th:text="#{viewer.share.qr}">Scan to open on a phone</p>
+        <p class="text-xs text-ink-500 dark:text-ink-400" th:text="#{share.qr-hint}">Or send it with any app on this device.</p>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm shrink-0" data-native-share><i data-lucide="share-2" class="size-3.5"></i><span th:text="#{viewer.share.native}">Share…</span></button>
+    </div>
+
+    <p data-share-burned class="flex gap-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900 dark:bg-amber-500/10 dark:text-amber-100" hidden>
+      <i data-lucide="flame" class="mt-0.5 size-4 shrink-0"></i><span th:text="#{viewer.share.burned}">This was a one-time link.</span>
+    </p>
+
+    <!-- Everyone: the current settings -->
+    <dl data-share-status class="panel-list rounded-xl border border-ink-200 px-4 dark:border-ink-800" hidden>
+      <div><dt th:text="#{viewer.share.expires}">Expires</dt><dd data-status-expires></dd></div>
+      <div><dt th:text="#{viewer.share.password}">Password</dt><dd data-status-password></dd></div>
+      <div><dt th:text="#{viewer.share.one-time}">One-time link</dt><dd data-status-onetime></dd></div>
+    </dl>
+
+    <!-- Uploader: link settings -->
+    <form id="share-settings" class="space-y-4" hidden>
+      <p class="text-sm font-semibold" th:text="#{share.settings}">Link settings</p>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="share-retention" class="label" th:text="#{home.options.retention}">Delete after</label>
+          <select id="share-retention" name="retentionDays" class="input">
+            <option th:each="days : ${retentionChoices}" th:value="${days}"
+                    th:text="${days == 1} ? #{home.options.day} : #{home.options.days(${days})}">7 days</option>
+          </select>
+        </div>
+        <div>
+          <label for="share-password" class="label" th:text="#{home.options.password}">Password</label>
+          <div class="relative">
+            <input id="share-password" name="password" type="password" maxlength="128" autocomplete="new-password" class="input pr-10"
+                   th:attr="data-empty=#{home.options.password-placeholder},data-set=#{share.password-set}">
+            <button type="button" data-toggle-password class="absolute inset-y-0 right-0 grid w-10 place-items-center text-ink-400 hover:text-ink-700 dark:hover:text-ink-200" th:aria-label="#{home.options.show-password}" aria-pressed="false"><svg class="eye-toggle size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="eye-ball"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></g><path class="eye-slash" d="m3 3 18 18" pathLength="1"/></svg></button>
+          </div>
+          <label data-remove-password class="mt-2 flex cursor-pointer items-center gap-2 text-xs text-ink-500" hidden>
+            <input type="checkbox" name="removePassword" class="accent-brand-600"><span th:text="#{share.password-remove}">Remove password</span>
+          </label>
+        </div>
+      </div>
+      <label class="flex cursor-pointer items-center gap-3">
+        <input type="checkbox" name="oneTime" class="peer sr-only">
+        <span class="relative h-5 w-9 shrink-0 rounded-full bg-ink-200 transition after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-brand-600 peer-checked:after:translate-x-4 peer-focus-visible:ring-4 peer-focus-visible:ring-brand-500/20 dark:bg-ink-700"></span>
+        <span>
+          <span class="block text-sm font-medium" th:text="#{home.options.one-time}">One-time link</span>
+          <span class="block text-xs text-ink-500 dark:text-ink-400" th:text="#{share.one-time-hint}">The first person who opens it burns it.</span>
+        </span>
+      </label>
+    </form>
+  </div>
+
+  <footer class="dialog-foot" data-share-owner hidden>
+    <button type="button" class="btn btn-ghost text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10" data-share-delete>
+      <i data-lucide="trash-2" class="size-4"></i><span th:text="#{viewer.delete.now}">Delete now</span>
+    </button>
+    <button type="submit" form="share-settings" class="btn btn-primary"><i data-lucide="save" class="size-4"></i><span th:text="#{share.save}">Save settings</span></button>
+  </footer>
+</dialog>
+
+</body>
+</html>

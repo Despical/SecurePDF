@@ -1,20 +1,9 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
-<div th:fragment="content" class="grid gap-12 lg:grid-cols-[14rem_1fr]">
-  <nav class="hidden lg:block">
-    <ul class="sticky top-24 space-y-1 text-sm">
-      <li><a href="#pipeline" class="toc-link">Processing pipeline</a></li>
-      <li><a href="#removed" class="toc-link">What gets removed</a></li>
-      <li><a href="#viewer" class="toc-link">The viewer</a></li>
-      <li><a href="#links" class="toc-link">Links and access</a></li>
-      <li><a href="#storage" class="toc-link">Storage and retention</a></li>
-      <li><a href="#limits" class="toc-link">Limits</a></li>
-      <li><a href="#disclosure" class="toc-link">Report a vulnerability</a></li>
-    </ul>
-  </nav>
-  <article class="prose-page max-w-3xl">
-    <h2 id="pipeline">Processing pipeline</h2>
+<article th:fragment="content" class="legal-article prose-page" data-numbered>
+  <section id="pipeline">
+    <h2>Processing pipeline</h2>
     <p>Every upload goes through the same steps before anyone can open it. Nothing is shown until all of them pass.</p>
     <ol class="my-6 space-y-3">
       <li class="step-card"><span class="step-num">1</span><div><strong>Gatekeeping.</strong> The size is checked before the file is read, then the header must really be a PDF. Files that are too large, too long, locked with a password or not PDFs at all are rejected without processing.</div></li>
@@ -24,8 +13,10 @@
       <li class="step-card"><span class="step-num">5</span><div><strong>Disarm and rebuild.</strong> The document is parsed, every object reachable from the trailer is walked and anything active is cut out. Then a brand new file is written. Only the rebuilt copy is ever served.</div></li>
     </ol>
     <p>Processing runs in a bounded worker pool with a time limit, so a crafted file cannot tie up the server.</p>
+  </section>
 
-    <h2 id="removed">What gets removed</h2>
+  <section id="removed">
+    <h2>What gets removed</h2>
     <ul>
       <li>JavaScript anywhere in the document, including name trees and form fields</li>
       <li>Open actions and additional actions that fire when a page or field is touched</li>
@@ -37,25 +28,35 @@
       <li>Hidden data before the header or after the end of the file, and earlier revisions</li>
     </ul>
     <p>Ordinary web links are kept so documents stay useful, but the viewer warns you and shows the full address before you leave. Digital signatures are reported as invalidated, because the rebuilt file is by definition different from what was signed.</p>
+  </section>
 
-    <h2 id="viewer">The viewer</h2>
+  <section id="viewer">
+    <h2>The viewer</h2>
     <p>Documents are rendered with PDF.js in your browser with scripting turned off. The page runs under a strict Content Security Policy with a fresh nonce for every request, refuses to be framed and loads nothing from third parties: no analytics, web fonts or CDNs.</p>
     <p>Highlights you add stay in your own browser. They are never sent to us and never written into the PDF.</p>
+  </section>
 
-    <h2 id="links">Links and access</h2>
+  <section id="links">
+    <h2>Links and access</h2>
     <p>Document addresses use random 128-bit identifiers that cannot be guessed. The file itself is only served with a short-lived signed token that the viewer page creates. Optional passwords are stored as Argon2 hashes, and one-time links stop working right after the first view.</p>
     <p>When you upload, you receive a private delete link. Its token lives only in the URL fragment, which browsers never send to servers, so it does not end up in logs.</p>
+  </section>
 
-    <h2 id="storage">Storage and retention</h2>
+  <section id="storage">
+    <h2>Storage and retention</h2>
     <p>Files are deleted from disk when their link expires, at the latest when the retention period you chose ends. We keep a small record with the document identifier so an old link says "expired" instead of pointing to someone else's file. Identifiers are never reused.</p>
     <p>IP addresses are not stored. Rate limiting and abuse reports use a salted hash that cannot be turned back into an address.</p>
+  </section>
 
-    <h2 id="limits">Limits</h2>
+  <section id="limits">
+    <h2>Limits</h2>
     <p>No sanitizer can promise to cover every possible PDF reader bug. Rebuilding the file removes the features attackers rely on most, and rendering in a sandboxed browser adds another layer. Still, be careful with documents from people you do not know, especially when they ask you to sign in somewhere or pay for something.</p>
+  </section>
 
-    <h2 id="disclosure">Report a vulnerability</h2>
-    <p>If you find a security problem, please tell us before making it public. Contact details are in <a class="link" href="/.well-known/security.txt">security.txt</a>. The code is open source on <a class="link" href="https://github.com/Despical/SecurePDF" rel="noopener" target="_blank">GitHub</a>.</p>
-  </article>
-</div>
+  <section id="disclosure">
+    <h2>Report a vulnerability</h2>
+    <p>If you find a security problem, please tell us before making it public. You can report it privately through <a class="link" href="https://github.com/Despical/SecurePDF/security/advisories/new" rel="noopener" target="_blank">GitHub's private report form</a> or by email to <a class="link" href="mailto:contact@despical.dev">contact@despical.dev</a>. We reply to every report. The code is open source on <a class="link" href="https://github.com/Despical/SecurePDF" rel="noopener" target="_blank">GitHub</a>.</p>
+  </section>
+</article>
 </body>
 </html>

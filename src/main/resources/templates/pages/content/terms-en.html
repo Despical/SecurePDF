@@ -1,30 +1,43 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
-<article th:fragment="content" class="prose-page mx-auto max-w-3xl">
-  <h2>The service</h2>
-  <p>SecurePDF lets you upload a PDF, removes active and hidden content from it and gives you a link to view the cleaned copy. It is free, comes with no guarantee of availability and may change at any time.</p>
+<article th:fragment="content" class="legal-article prose-page" data-numbered>
+  <section id="the-service">
+    <h2>The service</h2>
+    <p>SecurePDF lets you upload a PDF, removes active and hidden content from it and gives you a link to view the cleaned copy. It is free, comes with no guarantee of availability and may change at any time.</p>
+  </section>
 
-  <h2>What you may upload</h2>
-  <p>Only upload documents you have the right to share. You must not use SecurePDF to:</p>
-  <ul>
-    <li>distribute malware, phishing pages or content meant to deceive people</li>
-    <li>share material that infringes copyright or other rights</li>
-    <li>publish someone's personal data without their consent</li>
-    <li>share anything illegal, including sexual content involving minors, which we report to the authorities</li>
-    <li>overload, probe or attack the service outside of responsible disclosure</li>
-  </ul>
+  <section id="what-you-may-upload">
+    <h2>What you may upload</h2>
+    <p>Only upload documents you have the right to share. You must not use SecurePDF to:</p>
+    <ul>
+      <li>distribute malware, phishing pages or content meant to deceive people</li>
+      <li>share material that infringes copyright or other rights</li>
+      <li>publish someone's personal data without their consent</li>
+      <li>share anything illegal, including sexual content involving minors, which we report to the authorities</li>
+      <li>overload, probe or attack the service outside of responsible disclosure</li>
+    </ul>
+  </section>
 
-  <h2>Moderation</h2>
-  <p>We may remove any document and block its fingerprint, with or without notice, when it breaks these terms or when we receive a credible report.</p>
+  <section id="moderation">
+    <h2>Moderation</h2>
+    <p>We may remove any document and block its fingerprint, with or without notice, when it breaks these terms or when we receive a credible report.</p>
+  </section>
 
-  <h2>No warranty</h2>
-  <p>The service is provided "as is". Sanitizing reduces risk a lot, but it cannot remove it completely, and the cleaned copy may look slightly different from the original. Keep your own copy of anything important. To the extent the law allows, we are not liable for any loss caused by using the service.</p>
+  <section id="no-warranty">
+    <h2>No warranty</h2>
+    <p>The service is provided "as is". Sanitizing reduces risk a lot, but it cannot remove it completely, and the cleaned copy may look slightly different from the original. Keep your own copy of anything important. To the extent the law allows, we are not liable for any loss caused by using the service.</p>
+  </section>
 
-  <h2>Open source</h2>
-  <p>The software is released under the <a class="link" href="https://www.gnu.org/licenses/gpl-3.0.html" rel="noopener" target="_blank">GNU General Public License v3</a>. You are free to run your own instance.</p>
+  <section id="open-source">
+    <h2>Open source</h2>
+    <p>The software is released under the <a class="link" href="https://www.gnu.org/licenses/gpl-3.0.html" rel="noopener" target="_blank">GNU General Public License v3</a>. You are free to run your own instance.</p>
+  </section>
 
-  <p class="text-sm text-ink-400">Last updated: 2 December 2026</p>
+  <section id="contact">
+    <h2>Contact</h2>
+    <p>Questions about these terms, a document you found on SecurePDF or a removal request can be sent to <a class="link" href="mailto:contact@despical.dev">contact@despical.dev</a>. If you find a security problem, please report it privately through <a class="link" href="https://github.com/Despical/SecurePDF/security/advisories/new" rel="noopener" target="_blank">GitHub's private report form</a>.</p>
+  </section>
 </article>
 </body>
 </html>

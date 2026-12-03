@@ -69,9 +69,31 @@ export interface RecentUpload {
   removedCount: number;
   createdAt: string;
   oneTime: boolean;
+  /** SHA-256 of the original file, to spot the same file being picked again. */
+  sha256?: string;
 }
 
 const RECENT_KEY = 'spdf:recent';
+
+const BASE62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+
+/** The 22 character form of a document id used in links (the server reads both forms). */
+export function shortId(id: string): string {
+  const hex = id.replace(/-/g, '');
+  if (!/^[0-9a-f]{32}$/i.test(hex)) return id;
+  let value = BigInt(`0x${hex}`);
+  let out = '';
+  for (let index = 0; index < 22; index++) {
+    out = BASE62[Number(value % 62n)] + out;
+    value /= 62n;
+  }
+  return out;
+}
+
+/** The viewer address of a document. */
+export function viewerPath(id: string): string {
+  return `/d/${shortId(id)}`;
+}
 
 export function recentUploads(): RecentUpload[] {
   try {

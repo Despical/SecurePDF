@@ -70,7 +70,7 @@
     </section>
   </div>
 
-  <dialog id="remove-dialog" class="dialog">
+  <dialog id="remove-dialog" class="modal">
     <form th:action="@{/admin/documents/{id}/remove(id=${row.id()})}" method="post" class="p-6">
       <h2 class="text-lg font-semibold" th:text="${live} ? #{admin.document.remove} : #{admin.document.block}">Remove document</h2>
       <p class="mt-1.5 text-sm text-ink-500" th:text="#{admin.document.remove.text}">The link stops working and the file is deleted from disk.</p>

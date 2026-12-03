@@ -28,3 +28,11 @@ Feature: Uploading PDFs
     When I upload the "clean" PDF with idempotency key "retry-0001"
     And I upload the "clean" PDF with idempotency key "retry-0001"
     Then both responses point to the same document
+
+  Scenario: The uploader changes how the link is shared
+    When I upload the "clean" PDF
+    And I change the sharing to 3 days, one-time, with password "letmein"
+    Then the response status is 200
+    And the link is one-time and password protected
+    When someone without the delete token changes the sharing
+    Then the response status is 403

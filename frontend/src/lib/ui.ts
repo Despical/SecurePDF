@@ -1,5 +1,6 @@
 import { renderIcons, icon } from './icons';
 import { formatDate, relativeTime, t } from './i18n';
+import { enhanceSelects } from './select';
 
 /* ------------------------------------------------------------------ */
 /* Theme                                                               */
@@ -11,19 +12,30 @@ const THEME_KEY = 'spdf:theme';
 export function themeChoice(): ThemeChoice {
   try {
     const stored = localStorage.getItem(THEME_KEY);
-    return stored === 'light' || stored === 'dark' ? stored : 'system';
+    // The site opens dark until the visitor picks something else.
+    return stored === 'light' || stored === 'system' ? stored : 'dark';
   } catch {
-    return 'system';
+    return 'dark';
   }
 }
 
 export function applyTheme(choice: ThemeChoice): void {
   const dark = choice === 'dark' || (choice === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.documentElement.classList.toggle('dark', dark);
+  const root = document.documentElement;
+
+  // Switch in one step: without this every element with a colour transition fades
+  // separately and the page looks broken for a moment.
+  if (root.classList.contains('dark') !== dark) {
+    root.classList.add('theme-switching');
+    root.classList.toggle('dark', dark);
+    void root.offsetWidth;
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
+  }
+
+  document.documentElement.dataset.theme = choice;
 
   try {
-    if (choice === 'system') localStorage.removeItem(THEME_KEY);
-    else localStorage.setItem(THEME_KEY, choice);
+    localStorage.setItem(THEME_KEY, choice);
   } catch {
     /* private mode */
   }
@@ -40,10 +52,10 @@ function initTheme(): void {
 
   document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((button) => {
     button.addEventListener('click', () => {
-      const order: ThemeChoice[] = ['system', 'light', 'dark'];
+      const order: ThemeChoice[] = ['dark', 'light', 'system'];
       const next = order[(order.indexOf(themeChoice()) + 1) % order.length];
       applyTheme(next);
-      toast(t(`theme.${next}`), next === 'dark' ? 'moon' : next === 'light' ? 'sun' : 'monitor');
+      toast(t(`theme.${next}`), next === 'dark' ? 'moon' : next === 'light' ? 'sun' : 'sun-moon');
     });
   });
 
@@ -54,6 +66,8 @@ function initTheme(): void {
 /* Toasts                                                              */
 /* ------------------------------------------------------------------ */
 
+const MAX_TOASTS = 3;
+
 export function toast(message: string, iconName = 'check', tone: 'ok' | 'error' | 'info' = 'ok'): void {
   let region = document.getElementById('toasts');
 
@@ -62,13 +76,22 @@ export function toast(message: string, iconName = 'check', tone: 'ok' | 'error' 
     region.id = 'toasts';
     region.setAttribute('role', 'status');
     region.setAttribute('aria-live', 'polite');
-    region.className = 'pointer-events-none fixed inset-x-0 bottom-6 z-[100] flex flex-col items-center gap-2 px-4';
+    region.className = 'pointer-events-none fixed inset-x-0 top-auto bottom-6 z-[100] m-0 flex h-auto w-auto flex-col items-center gap-2 overflow-visible border-0 bg-transparent px-4 py-0';
     document.body.append(region);
+  }
+
+  // Toasts live in the top layer, above modal dialogs and popovers. Showing the
+  // region again moves it to the top when a dialog was opened after it.
+  if (typeof region.showPopover === 'function') {
+    region.popover = 'manual';
+    const covered = document.querySelector('dialog[open], .confirm-pop, .select-pop') !== null;
+    if (region.matches(':popover-open') && covered) region.hidePopover();
+    if (!region.matches(':popover-open')) region.showPopover();
   }
 
   const element = document.createElement('div');
   element.className = 'toast';
-  const color = tone === 'error' ? 'text-rose-500' : tone === 'info' ? 'text-sky-500' : 'text-brand-500';
+  const color = tone === 'error' ? 'text-rose-400' : tone === 'info' ? 'text-sky-400' : 'text-brand-400';
   element.append(icon(iconName, `size-4 ${color}`));
   const text = document.createElement('span');
   text.textContent = message;
@@ -76,11 +99,19 @@ export function toast(message: string, iconName = 'check', tone: 'ok' | 'error' 
   region.append(element);
   renderIcons(element);
 
+  // At most a few toasts at once: the oldest ones make room for the new one.
+  const live = Array.from(region.querySelectorAll<HTMLElement>('.toast:not([data-leaving])'));
+  live.slice(0, Math.max(0, live.length - MAX_TOASTS)).forEach((old) => old.remove());
+
   setTimeout(() => {
+    element.dataset.leaving = '';
     element.style.transition = 'opacity .3s, transform .3s';
     element.style.opacity = '0';
     element.style.transform = 'translateY(6px)';
-    setTimeout(() => element.remove(), 320);
+    setTimeout(() => {
+      element.remove();
+      if (region.childElementCount === 0 && region.matches(':popover-open')) region.hidePopover();
+    }, 320);
   }, tone === 'error' ? 5000 : 2600);
 }
 
@@ -169,7 +200,8 @@ function initConfirmations(): void {
     if (!message || form.dataset.confirmed === 'true') return;
 
     event.preventDefault();
-    confirmDialog(message, form.dataset.confirmDanger === 'true').then((ok) => {
+    const submitter = (event as SubmitEvent).submitter ?? form.querySelector('[type=submit]');
+    confirmDialog(message, form.dataset.confirmDanger === 'true', submitter).then((ok) => {
       if (ok) {
         form.dataset.confirmed = 'true';
         form.requestSubmit((event as SubmitEvent).submitter as HTMLElement | null);
@@ -178,10 +210,19 @@ function initConfirmations(): void {
   });
 }
 
-export function confirmDialog(message: string, danger = false): Promise<boolean> {
+/**
+ * Asks for confirmation. With an anchor (the button that was clicked) a small
+ * popover opens right next to it, without covering the page; without one a
+ * centred dialog is used.
+ */
+export function confirmDialog(message: string, danger = false, anchor?: Element | null): Promise<boolean> {
+  if (anchor instanceof HTMLElement && anchor.isConnected) {
+    return confirmPopover(message, danger, anchor);
+  }
+
   return new Promise((resolve) => {
     const dialog = document.createElement('dialog');
-    dialog.className = 'dialog';
+    dialog.className = 'modal';
     dialog.innerHTML = `
       <div class="p-6">
         <div class="flex items-start gap-4">
@@ -216,6 +257,102 @@ export function confirmDialog(message: string, danger = false): Promise<boolean>
   });
 }
 
+let openPopover: (() => void) | null = null;
+
+function confirmPopover(message: string, danger: boolean, anchor: HTMLElement): Promise<boolean> {
+  openPopover?.();
+
+  // "Delete this? The link stops working." becomes a title and a detail line.
+  const split = message.match(/^(.+?[?.!])\s+(.+)$/s);
+  const title = split ? split[1] : message;
+  const detail = split ? split[2] : '';
+
+  const pop = document.createElement('div');
+  pop.className = 'confirm-pop';
+  pop.setAttribute('role', 'alertdialog');
+  pop.setAttribute('aria-modal', 'false');
+  pop.dataset.tone = danger ? 'danger' : 'default';
+  pop.innerHTML = `
+    <div class="min-w-0">
+      <strong class="block text-sm font-semibold text-ink-950 dark:text-white" data-title></strong>
+      <span class="mt-1 block text-[13px] leading-5 text-ink-500 dark:text-ink-400" data-detail></span>
+    </div>
+    <div class="confirm-pop-actions">
+      <button type="button" class="btn btn-secondary btn-sm" data-cancel></button>
+      <button type="button" class="btn btn-sm ${danger ? 'btn-danger' : 'btn-primary'}" data-ok></button>
+    </div>`;
+  pop.querySelector('[data-title]')!.textContent = title;
+  const detailLine = pop.querySelector<HTMLElement>('[data-detail]')!;
+  detailLine.textContent = detail;
+  detailLine.hidden = !detail;
+  const cancel = pop.querySelector<HTMLButtonElement>('[data-cancel]')!;
+  const ok = pop.querySelector<HTMLButtonElement>('[data-ok]')!;
+  cancel.textContent = t('common.cancel');
+  ok.textContent = t('common.confirm');
+  pop.setAttribute('aria-label', title);
+
+  // A popover sits in the top layer, so it also shows above an open modal dialog.
+  // Inside an open modal dialog, so the buttons are not inert behind it.
+  pop.popover = 'manual';
+  (anchor.closest('dialog[open]') ?? document.body).append(pop);
+  renderIcons(pop);
+  pop.showPopover();
+
+  const place = () => {
+    const box = anchor.getBoundingClientRect();
+    const margin = 12;
+    const width = pop.offsetWidth;
+    const height = pop.offsetHeight;
+    // Grow away from the nearer edge: right-aligned buttons open leftwards, left-aligned ones rightwards.
+    const preferred = box.left + box.width / 2 < window.innerWidth / 2 ? box.left : box.right - width;
+    const left = Math.max(margin, Math.min(preferred, window.innerWidth - width - margin));
+    let top = box.bottom + 8;
+    let side = 'bottom';
+
+    if (top + height > window.innerHeight - margin) {
+      top = Math.max(margin, box.top - height - 8);
+      side = 'top';
+    }
+
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
+    pop.dataset.side = side;
+  };
+
+  place();
+
+  return new Promise((resolve) => {
+    const finish = (value: boolean) => {
+      pop.remove();
+      openPopover = null;
+      document.removeEventListener('pointerdown', onPointer, true);
+      document.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+      if (!value) anchor.focus({ preventScroll: true });
+      resolve(value);
+    };
+    const onPointer = (event: Event) => {
+      if (!pop.contains(event.target as Node)) finish(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        finish(false);
+      }
+    };
+
+    openPopover = () => finish(false);
+    cancel.addEventListener('click', () => finish(false));
+    ok.addEventListener('click', () => finish(true));
+    document.addEventListener('pointerdown', onPointer, true);
+    document.addEventListener('keydown', onKey, true);
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    ok.focus({ preventScroll: true });
+  });
+}
+
 /* ------------------------------------------------------------------ */
 /* Relative times rendered by the server                               */
 /* ------------------------------------------------------------------ */
@@ -233,8 +370,100 @@ function initTimes(): void {
   });
 }
 
+/* ------------------------------------------------------------------ */
+/* In-page links                                                      */
+/* ------------------------------------------------------------------ */
+
+function initAnchors(): void {
+  document.addEventListener('click', (event) => {
+    const link = (event.target as Element).closest<HTMLAnchorElement>('a[href*="#"]');
+
+    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+
+    const url = new URL(link.href, location.href);
+
+    if (url.origin !== location.origin || url.pathname !== location.pathname || !url.hash) return;
+
+    const target = document.getElementById(decodeURIComponent(url.hash.slice(1)));
+
+    if (!target) return;
+
+    event.preventDefault();
+    const nav = document.getElementById('mobile-nav');
+    if (nav && !nav.hidden) {
+      nav.hidden = true;
+      document.querySelector('[data-toggle="mobile-nav"]')?.setAttribute('aria-expanded', 'false');
+    }
+
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    history.pushState(null, '', url.hash);
+  });
+}
+
+/**
+ * Fills an "On this page" list from the numbered sections of a legal page
+ * and marks the section currently being read.
+ */
+function initToc(): void {
+  const nav = document.querySelector<HTMLElement>('[data-toc]');
+  const sections = Array.from(document.querySelectorAll<HTMLElement>('.legal-article > section[id]'));
+
+  if (!nav || sections.length === 0) return;
+
+  const numbered = document.querySelector('.legal-article[data-numbered]') !== null;
+  const links = sections.map((section, index) => {
+    const link = document.createElement('a');
+    link.href = `#${section.id}`;
+    const title = section.querySelector('h2')?.textContent?.trim() ?? section.id;
+    link.textContent = numbered ? `${index + 1}. ${title}` : title;
+    nav.append(link);
+    return link;
+  });
+
+  const article = document.querySelector<HTMLElement>('.legal-article')!;
+  let frame = 0;
+
+  // The section whose heading passed a line near the top is the current one;
+  // at the very bottom the last section wins, even when it is short.
+  const update = () => {
+    frame = 0;
+    const line = window.innerHeight * 0.3;
+    const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    let current = 0;
+    sections.forEach((section, index) => {
+      if (section.getBoundingClientRect().top <= line) current = index;
+    });
+    if (atBottom) current = sections.length - 1;
+    links.forEach((link, index) => link.classList.toggle('is-current', index === current));
+  };
+
+  // Stick the menu low enough that, once the page is fully scrolled, its
+  // bottom lines up with the bottom of the article instead of floating above it.
+  const align = () => {
+    const minTop = 96;
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    const articleBottomAtEnd = article.getBoundingClientRect().bottom + window.scrollY - maxScroll;
+    // Never below where the menu sits on its own, or it would jump down on load.
+    const natural = nav.parentElement!.getBoundingClientRect().top + window.scrollY;
+    const top = Math.min(articleBottomAtEnd - nav.offsetHeight, window.innerHeight - nav.offsetHeight - 24, natural);
+    nav.style.top = `${Math.max(minTop, Math.round(top))}px`;
+    update();
+  };
+
+  window.addEventListener('scroll', () => {
+    if (!frame) frame = requestAnimationFrame(update);
+  }, { passive: true });
+  window.addEventListener('resize', align);
+  window.addEventListener('load', align);
+  align();
+}
+
 export function initCommon(): void {
   initTheme();
+  initAnchors();
+  initToc();
+  enhanceSelects();
   initCopyButtons();
   initMenus();
   initConfirmations();

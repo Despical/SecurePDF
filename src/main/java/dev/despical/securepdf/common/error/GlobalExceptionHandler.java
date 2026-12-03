@@ -30,11 +30,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
@@ -80,8 +82,10 @@ public class GlobalExceptionHandler {
         return respond(request, response, HttpStatus.BAD_REQUEST, ErrorCode.EMPTY_FILE);
     }
 
+    // A body that is not JSON, or JSON of the wrong shape, is the caller's mistake, not ours.
     @ExceptionHandler({BindException.class, MissingServletRequestParameterException.class,
-        MissingRequestHeaderException.class, MethodArgumentTypeMismatchException.class})
+        MissingRequestHeaderException.class, MethodArgumentTypeMismatchException.class,
+        HttpMessageNotReadableException.class, HandlerMethodValidationException.class})
     public Object handleValidation(HttpServletRequest request, HttpServletResponse response) {
         return respond(request, response, HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION);
     }

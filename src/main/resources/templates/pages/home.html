@@ -4,38 +4,48 @@
 <body class="min-h-screen">
 <header th:replace="~{fragments/layout :: header}"></header>
 
-<main>
+<main class="overflow-x-clip">
   <!-- Hero -->
-  <section class="relative overflow-hidden">
+  <section class="hero relative">
     <div class="grid-bg pointer-events-none absolute inset-0"></div>
-    <div class="glow-orb pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[820px] -translate-x-1/2"></div>
-
-    <div class="container-page relative grid items-center gap-12 pt-14 pb-20 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:pt-24">
+    <div class="container-page relative grid items-center gap-14 pt-12 pb-20 lg:grid-cols-[1.2fr_1fr] lg:gap-16 xl:gap-20 lg:pt-20 lg:pb-28">
       <div class="animate-fade-in">
-        <a href="/security" class="inline-flex items-center gap-2 rounded-full border border-brand-600/20 bg-brand-50 py-1 pr-3 pl-1 text-xs font-semibold text-brand-800 transition hover:border-brand-600/40 dark:border-brand-400/20 dark:bg-brand-500/10 dark:text-brand-200">
-          <span class="rounded-full bg-brand-600 px-2 py-0.5 text-[10px] tracking-wide text-white uppercase dark:bg-brand-400 dark:text-ink-950">CDR</span>
-          <span th:text="#{home.badge}">Content Disarm &amp; Reconstruction</span>
-          <i data-lucide="arrow-right" class="size-3.5"></i>
-        </a>
-        <h1 class="mt-6 text-4xl font-bold tracking-tight text-balance text-ink-950 sm:text-5xl lg:text-6xl dark:text-white">
-          <span th:text="#{home.hero.title1}">Open any PDF.</span>
-          <span class="block bg-gradient-to-r from-brand-600 via-emerald-500 to-teal-400 bg-clip-text text-transparent dark:from-brand-300 dark:via-emerald-300 dark:to-teal-200" th:text="#{home.hero.title2}">Leave the malware behind.</span>
+        <h1 class="font-display text-[2.75rem] leading-[1.02] font-bold tracking-[-0.035em] text-balance text-ink-950 sm:text-6xl lg:text-[3.75rem] xl:text-[4.25rem] dark:text-white">
+          <span class="block" th:text="#{home.hero.title1}">Open any PDF.</span>
+          <span class="block text-ink-400 dark:text-ink-500" th:text="#{home.hero.title2}">Leave the malware behind.</span>
         </h1>
-        <p class="mt-6 max-w-xl text-lg leading-8 text-pretty text-ink-600 dark:text-ink-300" th:text="#{home.hero.subtitle}">
+        <p class="mt-7 max-w-xl text-lg leading-8 text-pretty text-ink-600 dark:text-ink-300" th:text="#{home.hero.subtitle}">
           SecurePDF strips scripts, hidden attachments and booby-trapped actions out of a PDF, rebuilds it from scratch and lets you read it right in your browser.
         </p>
-        <ul class="mt-8 grid max-w-lg gap-3 text-sm text-ink-700 sm:grid-cols-2 dark:text-ink-300">
-          <li class="flex items-center gap-2.5"><span class="grid size-7 place-items-center rounded-lg bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"><i data-lucide="shield-check" class="size-4"></i></span><span th:text="#{home.hero.point1}">JavaScript &amp; auto actions removed</span></li>
-          <li class="flex items-center gap-2.5"><span class="grid size-7 place-items-center rounded-lg bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"><i data-lucide="scan-search" class="size-4"></i></span><span th:text="#{home.hero.point2}">Antivirus scan on every upload</span></li>
-          <li class="flex items-center gap-2.5"><span class="grid size-7 place-items-center rounded-lg bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"><i data-lucide="timer" class="size-4"></i></span><span th:text="#{home.hero.point3}">Self-destructing share links</span></li>
-          <li class="flex items-center gap-2.5"><span class="grid size-7 place-items-center rounded-lg bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"><i data-lucide="user-x" class="size-4"></i></span><span th:text="#{home.hero.point4}">No account, no tracking</span></li>
+
+        <ul class="mt-8 grid max-w-xl gap-x-6 gap-y-3 text-[15px] text-ink-700 sm:grid-cols-2 dark:text-ink-200">
+          <li th:each="n : ${#numbers.sequence(1, 4)}" class="flex items-start gap-3">
+            <i data-lucide="check" class="mark-ok mt-[3px] size-[18px] shrink-0"></i>
+            <span th:text="#{'home.hero.point' + ${n}}">Point</span>
+          </li>
         </ul>
+
+        <dl class="mt-12 flex max-w-xl divide-x divide-ink-200 border-t border-ink-200 pt-6 dark:divide-ink-800 dark:border-ink-800">
+          <div class="flex flex-1 flex-col justify-between pr-5">
+            <dt class="eyebrow-label" th:text="#{home.stats.documents}">PDFs sanitized</dt>
+            <dd class="mt-1 font-display text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl" th:attr="data-count=${stats.documents()}" th:text="${stats.documents()}">0</dd>
+          </div>
+          <div class="flex flex-1 flex-col justify-between px-5">
+            <dt class="eyebrow-label" th:text="#{home.stats.threats}">threats removed</dt>
+            <dd class="mt-1 font-display text-2xl font-semibold tracking-tight text-brand-600 tabular-nums sm:text-3xl dark:text-brand-400" th:attr="data-count=${stats.threatsRemoved()}" th:text="${stats.threatsRemoved()}">0</dd>
+          </div>
+          <div class="flex flex-1 flex-col justify-between pl-5">
+            <dt class="eyebrow-label" th:text="#{home.stats.views}">safe views</dt>
+            <dd class="mt-1 font-display text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl" th:attr="data-count=${stats.views()}" th:text="${stats.views()}">0</dd>
+          </div>
+        </dl>
       </div>
 
-      <!-- Upload card -->
-      <div class="relative animate-fade-in [animation-delay:80ms]">
-        <div class="absolute -inset-4 rounded-[2rem] bg-gradient-to-br from-brand-400/25 via-transparent to-teal-300/20 blur-2xl dark:from-brand-500/20 dark:to-teal-400/10"></div>
-        <form id="upload-form" class="card group/form relative p-5 sm:p-6" novalidate
+      <!-- Upload panel -->
+      <div class="relative animate-fade-in [animation-delay:90ms]">
+        <div class="sheet sheet-2" aria-hidden="true"></div>
+        <div class="sheet sheet-1" aria-hidden="true"></div>
+        <form id="upload-form" class="upload-panel relative" novalidate
               th:attr="data-max-bytes=${settings.maxFileSizeBytes()},data-max-mb=${settings.maxFileSizeMb()}">
 
           <div th:if="${!settings.uploadsEnabled()}" class="mb-4 flex items-center gap-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
@@ -43,27 +53,28 @@
             <span th:text="#{home.upload.disabled}">Uploads are paused right now.</span>
           </div>
 
-          <div id="dropzone" tabindex="0" role="button" th:aria-label="#{home.upload.choose}"
-               class="group relative flex cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-ink-200 bg-ink-50/60 px-6 py-10 text-center transition
-                      hover:border-brand-400 hover:bg-brand-50/40
-                      [&.is-dragging]:scale-[1.01] [&.is-dragging]:border-brand-500 [&.is-dragging]:bg-brand-50
-                      [&.has-file]:border-solid [&.has-file]:border-brand-500/50 [&.has-file]:bg-brand-50/30
-                      dark:border-ink-700 dark:bg-ink-900/40 dark:hover:border-brand-400/70 dark:hover:bg-brand-500/5
-                      dark:[&.is-dragging]:bg-brand-500/10 dark:[&.has-file]:bg-brand-500/5">
-            <div class="relative grid size-16 place-items-center rounded-2xl bg-white text-brand-600 shadow-(--shadow-glow) ring-1 ring-ink-200/70 transition group-hover:-translate-y-0.5 dark:bg-ink-900 dark:text-brand-300 dark:ring-ink-700">
-              <i data-lucide="cloud-upload" class="size-7"></i>
+          <div id="dropzone" tabindex="0" role="button" th:aria-label="#{home.upload.choose}" class="dropzone group">
+            <div class="doc-glyph" aria-hidden="true">
+              <span class="doc-glyph-fold"></span>
+              <span class="doc-glyph-line w-[70%]"></span>
+              <span class="doc-glyph-line w-[85%]"></span>
+              <span class="doc-glyph-line w-[55%]"></span>
+              <span class="doc-glyph-line w-[78%]"></span>
+              <span class="doc-glyph-line w-[40%]"></span>
+              <span class="doc-glyph-scan"></span>
+              <span class="doc-glyph-done"><i data-lucide="check" class="size-5"></i></span>
             </div>
-            <p class="mt-5 text-base font-semibold text-ink-900 dark:text-white">
-              <span th:text="#{home.upload.drop}">Drop a PDF here</span>
-              <span class="font-normal text-ink-500 dark:text-ink-400" th:text="#{home.upload.or}">or</span>
-              <span class="text-brand-700 underline decoration-brand-600/30 underline-offset-4 dark:text-brand-300" th:text="#{home.upload.browse}">browse</span>
+            <p class="mt-6 text-base font-semibold text-ink-900 dark:text-white" th:text="#{home.upload.drop}">Drop a PDF here</p>
+            <p class="mt-1 text-sm text-ink-500 dark:text-ink-400">
+              <span th:text="#{home.upload.or}">or</span>
+              <span class="font-medium text-ink-900 underline decoration-ink-300 underline-offset-4 transition group-hover:decoration-brand-500 dark:text-white dark:decoration-ink-600" th:text="#{home.upload.browse}">browse</span>
             </p>
-            <p class="mt-1.5 text-xs text-ink-500 dark:text-ink-400" th:text="#{home.upload.limits(${settings.maxFileSizeMb()}, ${settings.maxPages()})}">Up to 50 MB · 2000 pages · Ctrl+V works too</p>
+            <p class="mt-4 font-mono text-xs text-ink-400" th:text="#{home.upload.limits(${settings.maxFileSizeMb()}, ${settings.maxPages()})}">Up to 50 MB · 2000 pages</p>
             <input id="file-input" type="file" accept="application/pdf,.pdf" class="sr-only" tabindex="-1">
           </div>
 
-          <div id="selected-file" class="mt-4 flex items-center gap-3 rounded-xl border border-ink-200 bg-white px-3.5 py-3 animate-pop-in dark:border-ink-700 dark:bg-ink-900" hidden>
-            <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300"><i data-lucide="file-text" class="size-5"></i></span>
+          <div id="selected-file" class="mt-3 flex items-center gap-3 rounded-xl bg-ink-50 px-3.5 py-3 animate-pop-in dark:bg-ink-800/60" hidden>
+            <span class="file-tile" aria-hidden="true"><i data-lucide="file-text" class="size-5"></i></span>
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm font-semibold" data-name></p>
               <p class="text-xs text-ink-500" data-size></p>
@@ -71,43 +82,10 @@
             <button type="button" id="clear-file" class="icon-btn" th:aria-label="#{home.upload.remove}"><i data-lucide="x" class="size-4"></i></button>
           </div>
 
-          <details class="group/opts mt-4 rounded-xl border border-ink-200 dark:border-ink-800">
-            <summary class="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium text-ink-700 select-none dark:text-ink-200 [&::-webkit-details-marker]:hidden">
-              <i data-lucide="sliders-horizontal" class="size-4 text-ink-400"></i>
-              <span th:text="#{home.options.title}">Link options</span>
-              <span class="ml-auto text-xs font-normal text-ink-400" th:text="#{home.options.hint}">expiry, password, one-time</span>
-              <i data-lucide="chevron-down" class="size-4 text-ink-400 transition group-open/opts:rotate-180"></i>
-            </summary>
-            <div class="grid gap-4 border-t border-ink-200 px-4 py-4 sm:grid-cols-2 dark:border-ink-800">
-              <div>
-                <label for="retention" class="label" th:text="#{home.options.retention}">Delete after</label>
-                <select id="retention" name="retentionDays" class="input">
-                  <option th:each="days : ${retentionChoices}" th:value="${days}"
-                          th:selected="${days == settings.defaultRetentionDays()}"
-                          th:text="${days == 1} ? #{home.options.day} : #{home.options.days(${days})}">7 days</option>
-                </select>
-              </div>
-              <div>
-                <label for="password" class="label" th:text="#{home.options.password}">Password</label>
-                <div class="relative">
-                  <input id="password" name="password" type="password" maxlength="128" autocomplete="new-password" class="input pr-10" th:placeholder="#{home.options.password-placeholder}">
-                  <button type="button" id="toggle-password" class="absolute inset-y-0 right-0 grid w-10 place-items-center text-ink-400 hover:text-ink-700 dark:hover:text-ink-200" th:aria-label="#{home.options.show-password}"><i data-lucide="eye" class="size-4"></i></button>
-                </div>
-              </div>
-              <label class="flex cursor-pointer items-start gap-3 sm:col-span-2">
-                <input type="checkbox" name="oneTime" class="peer sr-only">
-                <span class="relative mt-0.5 h-5 w-9 shrink-0 rounded-full bg-ink-200 transition after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-brand-600 peer-checked:after:translate-x-4 peer-focus-visible:ring-4 peer-focus-visible:ring-brand-500/20 dark:bg-ink-700"></span>
-                <span>
-                  <span class="block text-sm font-medium" th:text="#{home.options.one-time}">Burn after reading</span>
-                  <span class="block text-xs text-ink-500 dark:text-ink-400" th:text="#{home.options.one-time-hint}">The link stops working after it is opened once.</span>
-                </span>
-              </label>
-            </div>
-          </details>
-
-          <div id="upload-error" class="mt-4 flex items-start gap-3 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800 animate-pop-in dark:bg-rose-500/10 dark:text-rose-200" role="alert" hidden>
+          <div id="upload-error" class="mt-3 flex items-start gap-3 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800 animate-pop-in dark:bg-rose-500/10 dark:text-rose-200" role="alert" hidden>
             <i data-lucide="circle-x" class="mt-0.5 size-4 shrink-0"></i>
-            <span data-message></span>
+            <span class="min-w-0 flex-1" data-message></span>
+            <a data-action hidden class="shrink-0 font-semibold underline underline-offset-2 hover:no-underline"></a>
           </div>
 
           <div id="upload-progress" class="mt-4" hidden>
@@ -115,171 +93,288 @@
               <span class="flex items-center gap-2 text-ink-700 dark:text-ink-200"><i data-lucide="loader-circle" class="size-3.5 animate-spin text-brand-500"></i><span data-label></span></span>
               <span class="tabular-nums text-ink-500" data-percent></span>
             </div>
-            <div class="h-2 overflow-hidden rounded-full bg-ink-100 dark:bg-ink-800">
-              <div data-bar class="h-full rounded-full bg-gradient-to-r from-brand-500 to-teal-400 transition-[width] duration-300" style="width:0"></div>
+            <div class="h-1.5 overflow-hidden rounded-full bg-ink-100 dark:bg-ink-800">
+              <div data-bar class="h-full rounded-full bg-brand-500 transition-[width] duration-300" style="width:0"></div>
             </div>
           </div>
 
-          <button id="upload-submit" type="submit" class="btn btn-primary mt-5 w-full py-3 text-[15px]" disabled>
-            <i data-lucide="shield-check" class="size-[18px]"></i>
-            <span th:text="#{home.upload.submit}">Sanitize &amp; open</span>
-          </button>
-          <p class="mt-3 text-center text-[11px] text-ink-400">
+          <p class="mt-4 text-center text-xs text-ink-400">
             <span th:text="#{home.upload.terms1}">By uploading you agree to the</span>
-            <a href="/terms" class="underline underline-offset-2 hover:text-ink-600" th:text="#{footer.terms}">Terms</a>.
+            <a href="/terms" class="underline underline-offset-2 hover:text-ink-600 dark:hover:text-ink-200" th:text="#{footer.terms}">Terms</a>.
           </p>
         </form>
       </div>
     </div>
   </section>
 
-  <!-- Stats -->
-  <section class="border-y border-ink-200/70 bg-ink-50/50 dark:border-ink-800 dark:bg-ink-900/30">
-    <div class="container-page grid grid-cols-3 divide-x divide-ink-200/80 py-8 text-center dark:divide-ink-800">
-      <div>
-        <p class="text-2xl font-bold tracking-tight tabular-nums sm:text-3xl" th:attr="data-count=${stats.documents()}" th:text="${stats.documents()}">0</p>
-        <p class="mt-1 text-xs font-medium text-ink-500 sm:text-sm" th:text="#{home.stats.documents}">PDFs sanitized</p>
-      </div>
-      <div>
-        <p class="text-2xl font-bold tracking-tight text-brand-600 tabular-nums sm:text-3xl dark:text-brand-400" th:attr="data-count=${stats.threatsRemoved()}" th:text="${stats.threatsRemoved()}">0</p>
-        <p class="mt-1 text-xs font-medium text-ink-500 sm:text-sm" th:text="#{home.stats.threats}">threats removed</p>
-      </div>
-      <div>
-        <p class="text-2xl font-bold tracking-tight tabular-nums sm:text-3xl" th:attr="data-count=${stats.views()}" th:text="${stats.views()}">0</p>
-        <p class="mt-1 text-xs font-medium text-ink-500 sm:text-sm" th:text="#{home.stats.views}">safe views</p>
-      </div>
-    </div>
-  </section>
-
   <!-- Recent uploads from this browser -->
-  <section id="recent" class="container-page pt-16" hidden>
-    <div class="flex items-end justify-between gap-4">
-      <div>
-        <h2 class="text-lg font-semibold tracking-tight" th:text="#{recent.title}">Your recent uploads</h2>
-        <p class="mt-1 text-sm text-ink-500" th:text="#{recent.subtitle}">Only stored in this browser, together with their delete keys.</p>
-      </div>
+  <section id="recent" class="container-page pb-8" hidden>
+    <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-ink-200 pb-4 dark:border-ink-800">
+      <h2 class="font-display text-2xl font-semibold tracking-tight" th:text="#{recent.title}">Your recent uploads</h2>
+      <p class="flex items-center gap-1.5 text-sm text-ink-500 dark:text-ink-400"><i data-lucide="lock" class="size-3.5"></i><span th:text="#{recent.subtitle}">Only stored in this browser.</span></p>
     </div>
-    <ul id="recent-list" class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></ul>
+    <ul id="recent-list" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></ul>
     <template id="recent-item">
-      <li class="card flex items-center gap-3 p-4">
-        <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-ink-100 text-ink-500 dark:bg-ink-800 dark:text-ink-300"><i data-lucide="file-text" class="size-5"></i></span>
-        <div class="min-w-0 flex-1">
-          <a data-link class="block truncate text-sm font-semibold hover:text-brand-700 dark:hover:text-brand-300"></a>
-          <div class="mt-1 flex items-center gap-2 text-xs text-ink-500"><span data-risk></span><span data-expires></span></div>
+      <li class="recent-card group">
+        <div class="flex items-start gap-3.5">
+          <span class="file-tile" aria-hidden="true"><i data-lucide="file-text" class="size-5"></i></span>
+          <div class="min-w-0 flex-1">
+            <a data-link class="block truncate font-semibold text-ink-950 transition after:absolute after:inset-0 after:rounded-2xl hover:text-brand-700 dark:text-white dark:hover:text-brand-300"></a>
+            <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
+              <span data-risk></span>
+              <span data-onetime class="chip chip-neutral" hidden><i data-lucide="flame" class="size-3 text-orange-500"></i><span th:text="#{home.options.one-time}">One-time link</span></span>
+            </div>
+          </div>
+          <div class="relative z-10 -mt-1 -mr-1.5 flex items-center">
+            <button type="button" class="icon-btn" data-share th:title="#{viewer.share}" th:aria-label="#{viewer.share}"><i data-lucide="share-2" class="size-4"></i></button>
+            <button type="button" class="icon-btn hover:!bg-rose-50 hover:!text-rose-600 dark:hover:!bg-rose-500/10 dark:hover:!text-rose-300" data-delete th:title="#{common.delete}" th:aria-label="#{common.delete}"><i data-lucide="trash-2" class="size-4"></i></button>
+          </div>
         </div>
-        <button type="button" class="icon-btn" data-copy-link th:title="#{common.copy-link}"><i data-lucide="link" class="size-4"></i></button>
-        <button type="button" class="icon-btn hover:!text-rose-600" data-delete th:title="#{common.delete}"><i data-lucide="trash-2" class="size-4"></i></button>
+        <div class="mt-5">
+          <div class="flex items-center gap-1.5 text-[13px] text-ink-500 dark:text-ink-400"><i data-lucide="hourglass" class="size-3.5"></i><span data-expires></span></div>
+          <div class="mt-2 h-1 overflow-hidden rounded-full bg-ink-100 dark:bg-ink-800"><div data-life class="h-full rounded-full bg-brand-500 transition-[width] duration-700"></div></div>
+        </div>
       </li>
     </template>
   </section>
 
   <!-- How it works -->
-  <section id="how" class="container-page scroll-mt-20 pt-24">
-    <div class="mx-auto max-w-2xl text-center">
-      <p class="text-sm font-semibold text-brand-600 dark:text-brand-400" th:text="#{home.how.kicker}">How it works</p>
-      <h2 class="mt-2 text-3xl font-bold tracking-tight text-balance sm:text-4xl" th:text="#{home.how.title}">We don't just scan it. We rebuild it.</h2>
-      <p class="mt-4 text-ink-600 dark:text-ink-300" th:text="#{home.how.subtitle}">Antivirus only knows yesterday's threats. Content Disarm &amp; Reconstruction removes everything that could ever execute, known or not.</p>
+  <section id="how" class="container-page pt-20 lg:pt-28">
+    <div class="max-w-3xl">
+      <h2 class="section-title" th:text="#{home.how.title}">Three steps between you and a clean PDF</h2>
+      <p class="mt-5 max-w-2xl text-lg leading-8 text-ink-600 dark:text-ink-300" th:text="#{home.how.subtitle}">The original file is never shown to anyone.</p>
     </div>
 
-    <ol class="mt-14 grid gap-6 md:grid-cols-3">
-      <li class="card relative overflow-hidden p-6">
-        <span class="absolute top-5 right-6 font-mono text-5xl font-bold text-ink-100 dark:text-ink-800">01</span>
-        <span class="grid size-11 place-items-center rounded-xl bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300"><i data-lucide="scan" class="size-5"></i></span>
-        <h3 class="mt-5 font-semibold" th:text="#{home.how.step1.title}">Scan</h3>
-        <p class="mt-2 text-sm leading-6 text-ink-600 dark:text-ink-400" th:text="#{home.how.step1.text}">The upload is checked by ClamAV and against our blocklist before anything else touches it.</p>
-      </li>
-      <li class="card relative overflow-hidden p-6">
-        <span class="absolute top-5 right-6 font-mono text-5xl font-bold text-ink-100 dark:text-ink-800">02</span>
-        <span class="grid size-11 place-items-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"><i data-lucide="wand-sparkles" class="size-5"></i></span>
-        <h3 class="mt-5 font-semibold" th:text="#{home.how.step2.title}">Disarm</h3>
-        <p class="mt-2 text-sm leading-6 text-ink-600 dark:text-ink-400" th:text="#{home.how.step2.text}">Every object is inspected. Scripts, launch actions, attachments and hidden revisions are cut out and the file is written again from scratch.</p>
-      </li>
-      <li class="card relative overflow-hidden p-6">
-        <span class="absolute top-5 right-6 font-mono text-5xl font-bold text-ink-100 dark:text-ink-800">03</span>
-        <span class="grid size-11 place-items-center rounded-xl bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"><i data-lucide="eye" class="size-5"></i></span>
-        <h3 class="mt-5 font-semibold" th:text="#{home.how.step3.title}">Read safely</h3>
-        <p class="mt-2 text-sm leading-6 text-ink-600 dark:text-ink-400" th:text="#{home.how.step3.text}">The clean copy opens in a script-free viewer with a full threat report, metadata inspector and a link you control.</p>
+    <ol class="steps mt-14 grid gap-4 md:grid-cols-3">
+      <li th:each="item : ${ {'1:upload','2:wand-sparkles','3:eye'} }" th:with="parts=${#strings.arraySplit(item, ':')}" class="step"
+          th:style="'--i:' + ${parts[0]}">
+        <div class="step-track"><span></span></div>
+        <div class="mt-7 flex items-center gap-3">
+          <span class="step-icon"><i th:attr="data-lucide=${parts[1]}" class="size-[18px]"></i></span>
+          <h3 class="font-display text-xl font-semibold tracking-tight" th:text="#{'home.how.step' + ${parts[0]} + '.title'}">Step</h3>
+        </div>
+        <p class="mt-4 text-[15px] leading-7 text-ink-600 dark:text-ink-400" th:text="#{'home.how.step' + ${parts[0]} + '.text'}">Text</p>
       </li>
     </ol>
   </section>
 
   <!-- What gets removed -->
-  <section class="container-page pt-24">
-    <div class="card overflow-hidden">
-      <div class="grid lg:grid-cols-[1fr_1.3fr]">
-        <div class="relative overflow-hidden bg-ink-950 p-8 text-white sm:p-10">
-          <div class="glow-orb pointer-events-none absolute -bottom-24 -left-24 size-80"></div>
-          <div class="relative">
-            <span class="grid size-11 place-items-center rounded-xl bg-white/10 ring-1 ring-white/15"><i data-lucide="shield-ban" class="size-5 text-brand-300"></i></span>
-            <h2 class="mt-6 text-2xl font-bold tracking-tight sm:text-3xl" th:text="#{home.removed.title}">What never reaches your screen</h2>
-            <p class="mt-4 text-sm leading-7 text-ink-300" th:text="#{home.removed.text}">These are the tricks real-world PDF malware uses. Each one is detected, reported and stripped before you see a single page.</p>
-            <a href="/security" class="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-brand-300 hover:text-brand-200">
-              <span th:text="#{home.removed.more}">Read the security model</span><i data-lucide="arrow-right" class="size-4"></i>
-            </a>
+  <section class="container-page pt-24 lg:pt-32">
+    <div class="mx-auto max-w-2xl text-center">
+      <h2 class="section-title" th:text="#{home.removed.title}">What we take out</h2>
+      <p class="mt-5 text-lg leading-8 text-ink-600 dark:text-ink-300" th:text="#{home.removed.text}">These are the parts attackers use most.</p>
+    </div>
+
+    <div class="cmp mt-14">
+      <!-- Before -->
+      <article class="cmp-card cmp-before">
+        <header class="cmp-head">
+          <span class="cmp-pill"><span class="cmp-dot"></span><span th:text="#{home.compare.before.label}">Before</span></span>
+          <h3 class="cmp-title" th:text="#{home.compare.before.title}">The PDF you received</h3>
+          <p class="cmp-text" th:text="#{home.compare.before.text}">Looks like an ordinary document. Underneath, it can carry these.</p>
+        </header>
+
+        <div class="cmp-stage" aria-hidden="true">
+          <div class="cmp-page">
+            <span class="cmp-line w-[55%] !bg-ink-300 dark:!bg-ink-500"></span>
+            <span class="cmp-line w-[88%]"></span>
+            <span class="cmp-line w-[76%]"></span>
+            <span class="cmp-block"></span>
+            <span class="cmp-line w-[82%]"></span>
+            <span class="cmp-line w-[64%]"></span>
           </div>
+          <span class="cmp-tag cmp-tag-a"><i data-lucide="code" class="size-3.5"></i>/JavaScript</span>
+          <span class="cmp-tag cmp-tag-b"><i data-lucide="paperclip" class="size-3.5"></i>invoice.exe</span>
+          <span class="cmp-tag cmp-tag-c"><i data-lucide="zap" class="size-3.5"></i>/OpenAction</span>
+          <span class="cmp-tag cmp-tag-d"><i data-lucide="link" class="size-3.5"></i>file://</span>
         </div>
-        <ul class="grid gap-px bg-ink-200/70 sm:grid-cols-2 dark:bg-ink-800">
-          <li th:each="item : ${ {'braces:javascript','power:launch','paperclip:attachments','zap:auto-actions','link-2:uris','layers:revisions','file-warning:polyglot','image:media'} }"
-              th:with="parts=${#strings.arraySplit(item, ':')}"
-              class="flex gap-4 bg-white p-6 dark:bg-ink-900">
-            <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300"><i th:attr="data-lucide=${parts[0]}" class="size-4"></i></span>
-            <div>
-              <h3 class="text-sm font-semibold" th:text="#{'home.removed.' + ${parts[1]} + '.title'}">JavaScript</h3>
-              <p class="mt-1 text-xs leading-5 text-ink-500 dark:text-ink-400" th:text="#{'home.removed.' + ${parts[1]} + '.text'}">Description</p>
-            </div>
+
+        <ul class="cmp-list">
+          <li th:each="row : ${ {'javascript@@code','uris@@link','media@@image','auto-actions@@mouse-pointer-click','launch@@monitor','attachments@@paperclip','revisions@@history','polyglot@@layers'} }" th:with="key=${#strings.substringBefore(row, '@@')}, glyph=${#strings.substringAfter(row, '@@')}"
+              class="cmp-item" th:title="#{'home.removed.' + ${key} + '.text'}">
+            <span class="cmp-icon"><i th:attr="data-lucide=${glyph}" class="size-4"></i></span>
+            <span th:text="#{'home.removed.' + ${key} + '.title'}">JavaScript</span>
           </li>
         </ul>
+      </article>
+
+      <!-- The step in between -->
+      <div class="cmp-bridge" aria-hidden="true">
+        <span class="cmp-bridge-line"></span>
+        <span class="cmp-bridge-mark">
+          <th:block th:replace="~{fragments/layout :: logo('size-7')}"></th:block>
+        </span>
+        <span class="cmp-bridge-label" th:text="#{home.compare.step}">Rebuilt from scratch</span>
+        <span class="cmp-bridge-line"></span>
       </div>
+
+      <!-- After -->
+      <article class="cmp-card cmp-after">
+        <header class="cmp-head">
+          <span class="cmp-pill"><span class="cmp-dot"></span><span th:text="#{home.compare.after.label}">After</span></span>
+          <h3 class="cmp-title" th:text="#{home.compare.after.title}">The copy you open</h3>
+          <p class="cmp-text" th:text="#{home.compare.after.text}">Same pages, same text. Nothing hidden, nothing that runs.</p>
+        </header>
+
+        <div class="cmp-stage" aria-hidden="true">
+          <div class="cmp-page">
+            <span class="cmp-line w-[55%] !bg-ink-300 dark:!bg-ink-500"></span>
+            <span class="cmp-line w-[88%]"></span>
+            <span class="cmp-line w-[76%]"></span>
+            <span class="cmp-block"></span>
+            <span class="cmp-line w-[82%]"></span>
+            <span class="cmp-line w-[64%]"></span>
+          </div>
+          <span class="cmp-seal"><i data-lucide="shield-check" class="size-4"></i><span th:text="#{risk.clean}">Clean</span></span>
+        </div>
+
+        <ul class="cmp-list">
+          <li th:each="row : ${ {'javascript@@code','uris@@link','media@@image','auto-actions@@mouse-pointer-click','launch@@monitor','attachments@@paperclip','revisions@@history','polyglot@@layers'} }" th:with="key=${#strings.substringBefore(row, '@@')}, glyph=${#strings.substringAfter(row, '@@')}" class="cmp-item">
+            <span class="cmp-icon"><i th:attr="data-lucide=${glyph}" class="size-4"></i></span>
+            <span th:text="#{'home.compare.' + ${key} + '.kept'}">Text and fonts</span>
+          </li>
+        </ul>
+      </article>
+    </div>
+
+    <div class="mt-10 flex justify-center">
+      <a href="/security" class="arrow-link">
+        <span th:text="#{home.removed.more}">Read the full security overview</span><i data-lucide="arrow-right" class="size-4"></i>
+      </a>
     </div>
   </section>
 
   <!-- Features -->
-  <section class="container-page pt-24">
-    <div class="mx-auto max-w-2xl text-center">
-      <p class="text-sm font-semibold text-brand-600 dark:text-brand-400" th:text="#{home.features.kicker}">More than a viewer</p>
-      <h2 class="mt-2 text-3xl font-bold tracking-tight text-balance sm:text-4xl" th:text="#{home.features.title}">Everything you need to trust a PDF</h2>
-    </div>
-    <div class="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      <div th:each="item : ${ {'radar:report','tags:metadata','highlighter:menu','lock:password','qr-code:share','code:api'} }"
-           th:with="parts=${#strings.arraySplit(item, ':')}" class="card p-6 transition hover:-translate-y-0.5 hover:shadow-lg">
-        <span class="grid size-10 place-items-center rounded-xl bg-ink-100 text-ink-700 dark:bg-ink-800 dark:text-ink-200"><i th:attr="data-lucide=${parts[0]}" class="size-5"></i></span>
-        <h3 class="mt-5 font-semibold" th:text="#{'home.features.' + ${parts[1]} + '.title'}">Feature</h3>
-        <p class="mt-2 text-sm leading-6 text-ink-600 dark:text-ink-400" th:text="#{'home.features.' + ${parts[1]} + '.text'}">Description</p>
-      </div>
+  <section class="container-page pt-24 lg:pt-32">
+    <h2 class="section-title max-w-2xl" th:text="#{home.features.title}">Everything you need to handle a PDF you don’t trust</h2>
+
+    <div class="mt-14 grid gap-4 md:grid-cols-6">
+      <!-- Report -->
+      <article class="bento md:col-span-4">
+        <div class="bento-art" aria-hidden="true">
+          <div class="flex w-full max-w-sm flex-col gap-2.5">
+            <div class="flex items-center gap-3">
+              <span class="grid size-9 place-items-center rounded-full bg-brand-500/15 text-brand-600 dark:text-brand-300"><i data-lucide="shield-check" class="size-4"></i></span>
+              <div class="flex flex-1 gap-1">
+                <span class="h-2 flex-1 rounded-full bg-brand-500"></span><span class="h-2 flex-1 rounded-full bg-brand-500/60"></span><span class="h-2 flex-1 rounded-full bg-ink-200 dark:bg-ink-700"></span><span class="h-2 flex-1 rounded-full bg-ink-200 dark:bg-ink-700"></span>
+              </div>
+            </div>
+            <div class="mt-1 flex flex-wrap gap-1.5 font-mono text-[11px]">
+              <span class="rounded-md bg-rose-500/10 px-2 py-1 text-rose-600 line-through dark:text-rose-300">/JS</span>
+              <span class="rounded-md bg-rose-500/10 px-2 py-1 text-rose-600 line-through dark:text-rose-300">/OpenAction</span>
+              <span class="rounded-md bg-rose-500/10 px-2 py-1 text-rose-600 line-through dark:text-rose-300">/EmbeddedFile</span>
+              <span class="rounded-md bg-ink-100 px-2 py-1 text-ink-500 dark:bg-ink-800 dark:text-ink-400">ClamAV ✓</span>
+            </div>
+          </div>
+        </div>
+        <h3 class="bento-title" th:text="#{home.features.report.title}">Clear security report</h3>
+        <p class="bento-text" th:text="#{home.features.report.text}">Text</p>
+      </article>
+
+      <!-- Metadata -->
+      <article class="bento md:col-span-2">
+        <div class="bento-art" aria-hidden="true">
+          <dl class="w-full max-w-[15rem] space-y-1.5 font-mono text-[11px]">
+            <div class="flex justify-between gap-3 rounded-md bg-ink-100 px-2.5 py-1.5 dark:bg-ink-800"><dt class="text-ink-400">Author</dt><dd class="text-ink-500 line-through">j.doe</dd></div>
+            <div class="flex justify-between gap-3 rounded-md bg-ink-100 px-2.5 py-1.5 dark:bg-ink-800"><dt class="text-ink-400">Producer</dt><dd class="text-ink-500 line-through">Word 16</dd></div>
+            <div class="flex justify-between gap-3 rounded-md bg-ink-100 px-2.5 py-1.5 dark:bg-ink-800"><dt class="text-ink-400">Created</dt><dd class="text-ink-500 line-through">2024-03-11</dd></div>
+          </dl>
+        </div>
+        <h3 class="bento-title" th:text="#{home.features.metadata.title}">Metadata</h3>
+        <p class="bento-text" th:text="#{home.features.metadata.text}">Text</p>
+      </article>
+
+      <!-- Selection menu -->
+      <article class="bento md:col-span-2">
+        <div class="bento-art" aria-hidden="true">
+          <div class="relative w-full max-w-[15rem] pt-11">
+            <div class="absolute top-0 left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-xl border border-ink-200 bg-white p-1 shadow-lg dark:border-ink-700 dark:bg-ink-900">
+              <span class="grid size-7 place-items-center rounded-lg text-ink-500"><i data-lucide="copy" class="size-3.5"></i></span>
+              <span class="grid size-7 place-items-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300"><i data-lucide="highlighter" class="size-3.5"></i></span>
+              <span class="grid size-7 place-items-center rounded-lg text-ink-500"><i data-lucide="search" class="size-3.5"></i></span>
+              <span class="grid size-7 place-items-center rounded-lg text-ink-500"><i data-lucide="link-2" class="size-3.5"></i></span>
+            </div>
+            <div class="space-y-2">
+              <span class="block h-2 w-full rounded-full bg-ink-200 dark:bg-ink-700"></span>
+              <span class="block h-2 w-[80%] rounded-full bg-amber-300/80 dark:bg-amber-400/50"></span>
+              <span class="block h-2 w-[60%] rounded-full bg-ink-200 dark:bg-ink-700"></span>
+            </div>
+          </div>
+        </div>
+        <h3 class="bento-title" th:text="#{home.features.menu.title}">Smart selection menu</h3>
+        <p class="bento-text" th:text="#{home.features.menu.text}">Text</p>
+      </article>
+
+      <!-- Password -->
+      <article class="bento md:col-span-2">
+        <div class="bento-art" aria-hidden="true">
+          <div class="flex w-full max-w-[15rem] items-center gap-2.5 rounded-xl border border-ink-200 bg-white px-3 py-2.5 dark:border-ink-700 dark:bg-ink-900">
+            <i data-lucide="lock-keyhole" class="size-4 text-ink-400"></i>
+            <span class="flex gap-1">
+              <span class="size-1.5 rounded-full bg-ink-700 dark:bg-ink-300"></span><span class="size-1.5 rounded-full bg-ink-700 dark:bg-ink-300"></span><span class="size-1.5 rounded-full bg-ink-700 dark:bg-ink-300"></span><span class="size-1.5 rounded-full bg-ink-700 dark:bg-ink-300"></span><span class="size-1.5 rounded-full bg-ink-700 dark:bg-ink-300"></span><span class="size-1.5 rounded-full bg-ink-700 dark:bg-ink-300"></span>
+            </span>
+            <span class="ml-auto font-mono text-[10px] text-brand-600 dark:text-brand-400">argon2id</span>
+          </div>
+        </div>
+        <h3 class="bento-title" th:text="#{home.features.password.title}">Password protection</h3>
+        <p class="bento-text" th:text="#{home.features.password.text}">Text</p>
+      </article>
+
+      <!-- Share -->
+      <article class="bento md:col-span-2">
+        <div class="bento-art" aria-hidden="true">
+          <div class="w-full max-w-[15rem] space-y-2">
+            <div class="flex items-center gap-2 rounded-xl border border-ink-200 bg-white px-3 py-2.5 font-mono text-[11px] text-ink-500 dark:border-ink-700 dark:bg-ink-900">
+              <i data-lucide="link" class="size-3.5"></i><span class="truncate">/d/x7Kp2q…</span>
+              <i data-lucide="flame" class="ml-auto size-3.5 text-orange-500"></i>
+            </div>
+            <div class="h-1.5 overflow-hidden rounded-full bg-ink-200 dark:bg-ink-700"><div class="burn-bar h-full rounded-full bg-orange-400"></div></div>
+          </div>
+        </div>
+        <h3 class="bento-title" th:text="#{home.features.share.title}">Links that clean up</h3>
+        <p class="bento-text" th:text="#{home.features.share.text}">Text</p>
+      </article>
+
+      <!-- API -->
+      <article class="bento md:col-span-6 md:grid md:grid-cols-[1fr_1.4fr] md:items-center md:gap-10">
+        <div class="md:order-2">
+          <pre class="overflow-x-auto rounded-xl bg-ink-950 p-4 font-mono text-[12px] leading-6 text-ink-300 ring-1 ring-white/5" aria-hidden="true"><span class="text-brand-300">curl</span> -X POST <span class="text-sky-300" th:text="${baseUrl} + '/api/v1/documents'">https://pdf.despical.dev/api/v1/documents</span> \
+  -H <span class="text-amber-200">"Idempotency-Key: $(uuidgen)"</span> \
+  -F <span class="text-amber-200">file=@report.pdf</span> -F <span class="text-amber-200">retentionDays=7</span></pre>
+        </div>
+        <div class="mt-6 md:order-1 md:mt-0">
+          <h3 class="bento-title mt-0" th:text="#{home.features.api.title}">Open API</h3>
+          <p class="bento-text" th:text="#{home.features.api.text}">Text</p>
+          <a href="/api/docs" class="arrow-link mt-5"><span th:text="#{nav.api}">API</span><i data-lucide="arrow-right" class="size-4"></i></a>
+        </div>
+      </article>
     </div>
   </section>
 
   <!-- FAQ -->
-  <section class="container-page pt-24">
-    <div class="mx-auto max-w-3xl">
-      <h2 class="text-center text-3xl font-bold tracking-tight" th:text="#{home.faq.title}">Questions</h2>
-      <div class="mt-10 divide-y divide-ink-200 rounded-2xl border border-ink-200 dark:divide-ink-800 dark:border-ink-800">
-        <details th:each="n : ${#numbers.sequence(1, 6)}" class="group px-6 py-5">
-          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-medium [&::-webkit-details-marker]:hidden">
+  <section class="container-page pt-24 lg:pt-32">
+    <div class="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+      <div class="lg:sticky lg:top-28 lg:self-start">
+        <h2 class="section-title" th:text="#{home.faq.title}">Frequently asked questions</h2>
+        <p class="mt-5 text-lg leading-8 text-ink-600 dark:text-ink-300" th:text="#{home.faq.subtitle}">Short answers about how your files are handled.</p>
+        <a href="/security" class="arrow-link mt-8">
+          <span th:text="#{home.removed.more}">Read the full security overview</span><i data-lucide="arrow-right" class="size-4"></i>
+        </a>
+      </div>
+      <div class="space-y-2">
+        <details th:each="n : ${#numbers.sequence(1, 6)}" class="disclosure faq-item">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-6 px-5 py-4.5 text-[17px] font-medium select-none [&::-webkit-details-marker]:hidden">
             <span th:text="#{'home.faq.q' + ${n}}">Question</span>
-            <i data-lucide="plus" class="size-4 shrink-0 text-ink-400 transition group-open:rotate-45"></i>
+            <i data-lucide="chevron-down" class="faq-chevron"></i>
           </summary>
-          <p class="mt-3 text-sm leading-7 text-ink-600 dark:text-ink-400" th:text="#{'home.faq.a' + ${n}}">Answer</p>
+          <p class="max-w-2xl px-5 pb-5 leading-7 text-ink-600 dark:text-ink-300" th:text="#{'home.faq.a' + ${n}}">Answer</p>
         </details>
       </div>
     </div>
   </section>
 </main>
 
-<!-- One time link created -->
-<dialog id="onetime-dialog" class="dialog">
-  <div class="p-6">
-    <span class="grid size-11 place-items-center rounded-xl bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"><i data-lucide="flame" class="size-5"></i></span>
-    <h2 class="mt-4 text-lg font-semibold" th:text="#{onetime.title}">Your one-time link is ready</h2>
-    <p class="mt-1.5 text-sm text-ink-600 dark:text-ink-400" th:text="#{onetime.text}">It works exactly once. We did not open it for you, so the first view is still yours to give away.</p>
-    <div class="mt-5 flex gap-2">
-      <input id="onetime-link" class="input font-mono text-xs" readonly data-share>
-      <button type="button" class="btn btn-primary shrink-0" data-copy="#onetime-link"><i data-lucide="copy" class="size-4"></i><span th:text="#{common.copy}">Copy</span></button>
-    </div>
-    <div class="mt-6 flex justify-end"><button type="button" class="btn btn-secondary" data-dialog-close th:text="#{common.close}">Close</button></div>
-  </div>
-</dialog>
-
+<dialog th:replace="~{fragments/share :: dialog}"></dialog>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, content)" th:lang="${lang}" class="h-full">
-<head th:replace="~{fragments/layout :: head(${title} + ' · Admin', 'SecurePDF admin', 'src/entries/admin.ts')}"></head>
+<head th:replace="~{fragments/layout :: head(${title} + ' - Admin', 'SecurePDF admin', 'src/entries/admin.ts')}"></head>
 <body class="h-full bg-ink-50 dark:bg-ink-950">
 <div class="flex min-h-full">
   <!-- Sidebar -->
@@ -38,7 +38,7 @@
         <i th:if="${!me.totpEnabled()}" data-lucide="shield-alert" class="size-4 text-amber-500" th:title="#{admin.account.no-2fa}"></i>
       </a>
       <div class="mt-2 flex items-center gap-1">
-        <button type="button" class="icon-btn" data-theme-toggle th:title="#{nav.theme}"><i data-lucide="sun" class="size-4 dark:hidden"></i><i data-lucide="moon" class="hidden size-4 dark:block"></i></button>
+        <button type="button" class="icon-btn" data-theme-toggle th:title="#{nav.theme}"><i data-lucide="sun" class="theme-ic theme-ic-light size-4"></i><i data-lucide="moon" class="theme-ic theme-ic-dark size-4"></i><i data-lucide="sun-moon" class="theme-ic theme-ic-system size-4"></i></button>
         <a th:href="@{${currentPath}(lang=${lang == 'tr'} ? 'en' : 'tr')}" class="icon-btn text-[11px] font-bold" th:text="${lang == 'tr'} ? 'EN' : 'TR'">TR</a>
         <a href="/" class="icon-btn" target="_blank" th:title="#{admin.nav.site}"><i data-lucide="external-link" class="size-4"></i></a>
         <form th:action="@{/admin/logout}" method="post" class="ml-auto">

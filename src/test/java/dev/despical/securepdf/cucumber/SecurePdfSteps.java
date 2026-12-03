@@ -18,6 +18,7 @@
 
 package dev.despical.securepdf.cucumber;
 
+import dev.despical.securepdf.common.ShortId;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import dev.despical.securepdf.admin.auth.LoginService;
@@ -50,6 +51,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 
 /**
  * @author Despical
@@ -151,8 +153,10 @@ public class SecurePdfSteps {
 
     @And("the share link opens the viewer")
     public void shareLinkOpens() throws Exception {
-        String id = json(last()).get("id").asString();
-        MockHttpServletResponse page = mvc.perform(get("/d/" + id)).andReturn().getResponse();
+        // The link the uploader gets, in its short form.
+        String path = java.net.URI.create(json(last()).get("url").asString()).getPath();
+        assertThat(path).matches("/d/[0-9A-Za-z]{22}");
+        MockHttpServletResponse page = mvc.perform(get(path)).andReturn().getResponse();
 
         assertThat(page.getStatus()).isEqualTo(200);
         assertThat(page.getContentAsString(StandardCharsets.UTF_8)).contains("id=\"viewerContainer\"");
@@ -164,6 +168,34 @@ public class SecurePdfSteps {
         assertThat(responses.get(0).getStatus()).isEqualTo(201);
         assertThat(responses.get(1).getStatus()).isEqualTo(201);
         assertThat(json(responses.get(1)).get("id").asString()).isEqualTo(json(responses.get(0)).get("id").asString());
+    }
+
+    // Sharing
+
+    @And("I change the sharing to {int} days, one-time, with password {string}")
+    public void changeSharing(int days, String password) throws Exception {
+        JsonNode uploaded = json(responses.getFirst());
+        changeSharing(uploaded.get("id").asString(), uploaded.get("deleteToken").asString(),
+            "{\"retentionDays\":" + days + ",\"oneTime\":true,\"password\":\"" + password + "\"}");
+    }
+
+    @Then("the link is one-time and password protected")
+    public void oneTimeAndProtected() throws Exception {
+        JsonNode state = json(last());
+        assertThat(state.get("oneTime").asBoolean()).isTrue();
+        assertThat(state.get("passwordProtected").asBoolean()).isTrue();
+    }
+
+    @When("someone without the delete token changes the sharing")
+    public void changeSharingWithoutToken() throws Exception {
+        changeSharing(json(responses.getFirst()).get("id").asString(), "not-the-token", "{\"oneTime\":false}");
+    }
+
+    private void changeSharing(String id, String deleteToken, String body) throws Exception {
+        responses.add(mvc.perform(patch("/api/v1/documents/" + id + "/sharing")
+            .header("X-Delete-Token", deleteToken)
+            .contentType("application/json")
+            .content(body)).andReturn().getResponse());
     }
 
     // Retention
@@ -200,7 +232,7 @@ public class SecurePdfSteps {
 
     @And("the share link answers with status {int}")
     public void shareLinkStatus(int status) throws Exception {
-        assertThat(mvc.perform(get("/d/" + documentId)).andReturn().getResponse().getStatus()).isEqualTo(status);
+        assertThat(mvc.perform(get("/d/" + ShortId.encode(documentId))).andReturn().getResponse().getStatus()).isEqualTo(status);
     }
 
     // Admin

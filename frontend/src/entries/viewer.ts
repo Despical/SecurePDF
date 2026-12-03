@@ -1,11 +1,12 @@
 import '../styles/app.css';
 import '../styles/viewer.css';
-import * as pdfjs from 'pdfjs-dist';
-import { EventBus, LinkTarget, PDFFindController, PDFLinkService, PDFViewer } from 'pdfjs-dist/web/pdf_viewer.mjs';
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { EventBus, LinkTarget, PDFFindController, PDFLinkService, PDFViewer, ScrollMode } from 'pdfjs-dist/legacy/web/pdf_viewer.mjs';
+import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import { initCommon, toast, copyText, confirmDialog } from '../lib/ui';
-import { t } from '../lib/i18n';
-import { request, saveResponse, ApiError, findUpload, forgetUpload } from '../lib/api';
+import { relativeTime, t } from '../lib/i18n';
+import { request, saveResponse, ApiError } from '../lib/api';
+import { initShareDialog } from '../lib/share';
 import { renderIcons } from '../lib/icons';
 import { SelectionMenu, MarkStore, type Mark } from '../lib/selection';
 
@@ -75,11 +76,15 @@ loading.onProgress = ({ loaded, total }: { loaded: number; total: number }) => {
   if (total) progress.style.width = `${Math.min(100, (loaded / total) * 100)}%`;
 };
 
+let pdfDocument: pdfjs.PDFDocumentProxy | null = null;
+
 loading.promise.then((pdf) => {
+  pdfDocument = pdf;
   viewer.setDocument(pdf);
   linkService.setDocument(pdf, null);
   pageCount.textContent = String(pdf.numPages);
   pageInput.max = String(pdf.numPages);
+  document.querySelector('#thumb-count')!.textContent = String(pdf.numPages);
   document.querySelector('#viewer-loading')?.remove();
   progress.parentElement?.classList.add('opacity-0');
   buildThumbnails(pdf);
@@ -150,9 +155,32 @@ zoomSelect.addEventListener('change', () => {
 
 document.querySelector('#prev-page')!.addEventListener('click', () => viewer.previousPage());
 document.querySelector('#next-page')!.addEventListener('click', () => viewer.nextPage());
-pageInput.addEventListener('change', () => {
-  const page = Math.min(Math.max(1, Number(pageInput.value) || 1), viewer.pagesCount);
+function clampPage(value: number): number {
+  return Math.min(Math.max(1, Math.round(value) || 1), Math.max(1, viewer.pagesCount));
+}
+
+function goToTypedPage(): void {
+  const page = clampPage(Number(pageInput.value));
+  pageInput.value = String(page);
   viewer.currentPageNumber = page;
+}
+
+pageInput.addEventListener('change', goToTypedPage);
+pageInput.addEventListener('blur', goToTypedPage);
+pageInput.addEventListener('keydown', (event) => {
+  if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+    // Step from the nearest valid page, so 0 or 99 on a 5 page file lands on 1 or 5.
+    event.preventDefault();
+    const typed = Number(pageInput.value);
+    const inRange = typed >= 1 && typed <= viewer.pagesCount;
+    const step = event.key === 'ArrowUp' ? 1 : -1;
+    pageInput.value = String(clampPage(inRange ? typed + step : typed));
+    goToTypedPage();
+  } else if (event.key === 'Enter') {
+    event.preventDefault();
+    goToTypedPage();
+    pageInput.select();
+  }
 });
 
 document.querySelector('#rotate')?.addEventListener('click', () => {
@@ -161,12 +189,100 @@ document.querySelector('#rotate')?.addEventListener('click', () => {
 
 document.querySelector('#invert-pages')?.addEventListener('click', (event) => {
   const enabled = document.documentElement.classList.toggle('invert-pages');
-  (event.currentTarget as HTMLElement).setAttribute('aria-pressed', String(enabled));
+  (event.currentTarget as HTMLElement).setAttribute('aria-checked', String(enabled));
 });
 
-document.querySelector('#fullscreen')?.addEventListener('click', () => {
-  if (document.fullscreenElement) void document.exitFullscreen();
-  else void document.documentElement.requestFullscreen();
+/* "More" menu */
+const moreToggle = document.querySelector<HTMLButtonElement>('#more-toggle')!;
+const moreMenu = document.querySelector<HTMLElement>('#more-menu')!;
+
+function setMore(open: boolean): void {
+  moreMenu.hidden = !open;
+  moreToggle.setAttribute('aria-expanded', String(open));
+  if (open) moreMenu.querySelector<HTMLElement>('.menu-item')?.focus({ preventScroll: true });
+}
+
+moreToggle.addEventListener('click', () => setMore(moreMenu.hidden !== false));
+moreMenu.addEventListener('click', (event) => {
+  // Toggles stay open so their state change is visible.
+  if ((event.target as Element).closest('.menu-item:not([role=menuitemcheckbox]):not([data-theme-toggle]):not(#rotate)')) setMore(false);
+});
+document.addEventListener('pointerdown', (event) => {
+  if (!moreMenu.hidden && !(event.target as Element).closest('#more-menu, #more-toggle')) setMore(false);
+});
+moreMenu.addEventListener('keydown', (event) => {
+  const items = Array.from(moreMenu.querySelectorAll<HTMLElement>('.menu-item')).filter((item) => item.offsetParent);
+  const index = items.indexOf(document.activeElement as HTMLElement);
+
+  if (event.key === 'Escape') {
+    setMore(false);
+    moreToggle.focus();
+  } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    items[(index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+  }
+});
+
+/* Presentation: the document alone, full screen, one page at a time */
+const stage = container.parentElement!;
+let beforePresenting: { scale: string; scroll: number } | null = null;
+
+function present(): void {
+  if (!document.fullscreenElement) void stage.requestFullscreen().catch(() => undefined);
+}
+
+document.querySelectorAll('[data-present]').forEach((button) => button.addEventListener('click', present));
+
+document.addEventListener('fullscreenchange', () => {
+  const presenting = document.fullscreenElement === stage;
+  stage.classList.toggle('presenting', presenting);
+
+  if (presenting) {
+    beforePresenting = { scale: viewer.currentScaleValue, scroll: viewer.scrollMode };
+    const page = viewer.currentPageNumber;
+    viewer.scrollMode = ScrollMode.PAGE;
+    viewer.currentScaleValue = 'page-fit';
+    viewer.currentPageNumber = page;
+  } else if (beforePresenting) {
+    const page = viewer.currentPageNumber;
+    viewer.scrollMode = beforePresenting.scroll;
+    viewer.currentScaleValue = beforePresenting.scale;
+    viewer.currentPageNumber = page;
+    beforePresenting = null;
+  }
+});
+
+window.addEventListener('resize', () => {
+  if (stage.classList.contains('presenting')) viewer.currentScaleValue = 'page-fit';
+});
+
+container.addEventListener('click', (event) => {
+  if (!stage.classList.contains('presenting') || (event.target as Element).closest('a')) return;
+  if (event.clientX < window.innerWidth / 3) viewer.previousPage(); else viewer.nextPage();
+});
+
+/* Save the current page as an image */
+document.querySelector('[data-snapshot]')?.addEventListener('click', async () => {
+  if (!pdfDocument) return;
+
+  const number = viewer.currentPageNumber;
+  const page = await pdfDocument.getPage(number);
+  const viewport = page.getViewport({ scale: 2, rotation: (page.rotate + viewer.pagesRotation) % 360 });
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.floor(viewport.width);
+  canvas.height = Math.floor(viewport.height);
+  await page.render({ canvas, viewport }).promise;
+
+  canvas.toBlob((blob) => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `${doc.name.replace(/\.pdf$/i, '')}-${number}.png`;
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast(t('viewer.snapshot.saved', number), 'camera');
+  }, 'image/png');
 });
 
 container.addEventListener('wheel', (event) => {
@@ -182,18 +298,37 @@ container.addEventListener('wheel', (event) => {
 const panel = document.querySelector<HTMLElement>('#side-panel')!;
 const thumbs = document.querySelector<HTMLElement>('#thumbnails')!;
 
+const desktop = matchMedia('(width >= 64rem)');
+
+// On wide screens the panel is part of the layout and always shown; on small
+// screens it slides over the document and can be closed.
 function setPanel(open: boolean): void {
-  panel.hidden = !open;
-  document.querySelector('#toggle-panel')?.setAttribute('aria-pressed', String(open));
+  panel.hidden = !open && !desktop.matches;
+  document.querySelector('#toggle-panel')?.setAttribute('aria-pressed', String(!panel.hidden));
 }
 
+let thumbsOpen = true;
+
+// The rail slides instead of vanishing; it stays in the DOM, inert while closed.
 function setThumbs(open: boolean): void {
-  thumbs.hidden = !open;
+  thumbsOpen = open;
+  thumbs.classList.toggle('is-collapsed', !open);
+  thumbs.inert = !open;
+  app.classList.toggle('thumbs-off', !open);
   document.querySelector('#toggle-thumbs')?.setAttribute('aria-pressed', String(open));
 }
 
+// The document area changed width: let fitted zoom levels fit again.
+thumbs.addEventListener('transitionend', (event) => {
+  if (event.target !== thumbs || event.propertyName !== 'width') return;
+  const value = viewer.currentScaleValue;
+  if (pdfDocument && Number.isNaN(Number(value))) viewer.currentScaleValue = value;
+});
+
+desktop.addEventListener('change', () => setPanel(desktop.matches));
+
 document.querySelector('#toggle-panel')!.addEventListener('click', () => setPanel(panel.hidden !== false));
-document.querySelector('#toggle-thumbs')?.addEventListener('click', () => setThumbs(thumbs.hidden !== false));
+document.querySelector('#toggle-thumbs')?.addEventListener('click', () => setThumbs(!thumbsOpen));
 document.querySelectorAll('[data-close-panel]').forEach((button) => button.addEventListener('click', () => setPanel(false)));
 
 if (window.innerWidth < 1024) {
@@ -220,6 +355,18 @@ document.querySelectorAll<HTMLElement>('[data-open-tab]').forEach((button) => {
   button.addEventListener('click', () => showTab(button.dataset.openTab!));
 });
 
+const expiryLine = document.querySelector<HTMLElement>('[data-expiry-line]');
+
+function showExpiry(iso: string): void {
+  if (expiryLine) expiryLine.textContent = t('viewer.expires-line', relativeTime(iso));
+  document.querySelectorAll<HTMLTimeElement>('time[data-relative][data-expires]').forEach((time) => {
+    time.dateTime = iso;
+    time.textContent = relativeTime(iso);
+  });
+}
+
+showExpiry(document.querySelector<HTMLTimeElement>('time[data-expires]')!.dateTime);
+
 /* ------------------------------------------------------------------ */
 /* Thumbnails                                                          */
 /* ------------------------------------------------------------------ */
@@ -227,18 +374,43 @@ document.querySelectorAll<HTMLElement>('[data-open-tab]').forEach((button) => {
 function buildThumbnails(pdf: pdfjs.PDFDocumentProxy): void {
   const list = document.querySelector<HTMLElement>('#thumbnail-list')!;
   const count = Math.min(pdf.numPages, 500);
+  // Rearranging needs every page in the rail.
+  const editable = pdf.numPages <= count;
   const fragment = document.createDocumentFragment();
 
   for (let number = 1; number <= count; number++) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'spdf-thumb group block w-full rounded-lg p-1.5 text-center transition hover:bg-ink-100 dark:hover:bg-ink-800';
+    const button = document.createElement('div');
+    button.className = 'spdf-thumb';
     button.dataset.page = String(number);
-    button.innerHTML = `<div class="aspect-[3/4] overflow-hidden rounded-md bg-white shadow-sm ring-1 ring-ink-200 dark:ring-ink-700"></div>
-      <span class="mt-1 block text-[11px] font-medium text-ink-500">${number}</span>`;
-    button.addEventListener('click', () => {
+    button.tabIndex = 0;
+    if (editable) button.dataset.sortable = 'true';
+    button.setAttribute('role', 'button');
+    button.setAttribute('aria-label', t('viewer.page-label', number));
+    button.innerHTML = `<div class="aspect-[3/4]"></div><span>${number}</span>`;
+    button.addEventListener('click', (event) => {
+      // The click that ends a drag does not jump to the page.
+      if (justDragged) {
+        event.preventDefault();
+        return;
+      }
       viewer.currentPageNumber = number;
     });
+    button.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        viewer.currentPageNumber = number;
+      } else if (editable && (event.key === 'Delete' || event.key === 'Backspace')) {
+        event.preventDefault();
+        event.stopPropagation();
+        setRemoved(button, !button.classList.contains('is-removed'));
+      }
+    });
+    if (editable) {
+      button.addEventListener('contextmenu', (event) => {
+        event.preventDefault();
+        openThumbMenu(button, event.clientX, event.clientY);
+      });
+    }
     fragment.append(button);
   }
 
@@ -266,15 +438,232 @@ function buildThumbnails(pdf: pdfjs.PDFDocumentProxy): void {
   }, { root: list, rootMargin: '200px' });
 
   list.querySelectorAll('.spdf-thumb').forEach((thumb) => observer.observe(thumb));
+  highlightThumbnail(viewer.currentPageNumber || 1);
 }
+
+/* ------------------------------------------------------------------ */
+/* Rearranging pages (into a downloaded copy)                          */
+/* ------------------------------------------------------------------ */
+
+// Pages are dragged straight in the rail and removed from the right click
+// menu. Once anything differs from the document, a bar offers the copy.
+const thumbList = document.querySelector<HTMLElement>('#thumbnail-list')!;
+const pagesBar = thumbs.querySelector<HTMLElement>('[data-pages-bar]')!;
+const thumbMenu = document.querySelector<HTMLElement>('#thumb-menu')!;
+let menuTarget: HTMLElement | null = null;
+
+function thumbItems(): HTMLElement[] {
+  return Array.from(thumbList.querySelectorAll<HTMLElement>('.spdf-thumb'));
+}
+
+function updatePagesBar(): void {
+  const changed = thumbItems().some((item, index) => item.classList.contains('is-removed') || Number(item.dataset.page) !== index + 1);
+  pagesBar.hidden = !changed;
+}
+
+function setRemoved(item: HTMLElement, removed: boolean): void {
+  item.classList.toggle('is-removed', removed);
+  updatePagesBar();
+}
+
+function resetPages(): void {
+  const items = thumbItems();
+  slide(items, () => {
+    [...items].sort((a, b) => Number(a.dataset.page) - Number(b.dataset.page)).forEach((item) => {
+      item.classList.remove('is-removed');
+      thumbList.append(item);
+    });
+  });
+  updatePagesBar();
+}
+
+function closeThumbMenu(): void {
+  thumbMenu.hidden = true;
+  menuTarget?.classList.remove('is-menu-target');
+  menuTarget = null;
+}
+
+function openThumbMenu(item: HTMLElement, x: number, y: number): void {
+  closeThumbMenu();
+  menuTarget = item;
+  item.classList.add('is-menu-target');
+  const removed = item.classList.contains('is-removed');
+  thumbMenu.querySelector<HTMLElement>('[data-thumb-action="remove"]')!.hidden = removed;
+  thumbMenu.querySelector<HTMLElement>('[data-thumb-action="restore"]')!.hidden = !removed;
+  thumbMenu.hidden = false;
+  const margin = 8;
+  thumbMenu.style.left = `${Math.min(x, window.innerWidth - thumbMenu.offsetWidth - margin)}px`;
+  thumbMenu.style.top = `${Math.min(y, window.innerHeight - thumbMenu.offsetHeight - margin)}px`;
+  thumbMenu.querySelector<HTMLElement>('.menu-item:not([hidden])')?.focus({ preventScroll: true });
+}
+
+thumbMenu.addEventListener('click', (event) => {
+  const action = (event.target as Element).closest<HTMLElement>('[data-thumb-action]')?.dataset.thumbAction;
+  const item = menuTarget;
+  closeThumbMenu();
+  if (!action || !item) return;
+  setRemoved(item, action === 'remove');
+  item.focus({ preventScroll: true });
+});
+
+document.addEventListener('pointerdown', (event) => {
+  if (!thumbMenu.hidden && !thumbMenu.contains(event.target as Node)) closeThumbMenu();
+}, true);
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !thumbMenu.hidden) {
+    event.preventDefault();
+    event.stopPropagation();
+    const item = menuTarget;
+    closeThumbMenu();
+    item?.focus({ preventScroll: true });
+  }
+}, true);
+thumbList.addEventListener('scroll', closeThumbMenu);
+window.addEventListener('resize', closeThumbMenu);
+
+thumbs.querySelector('[data-pages-reset]')!.addEventListener('click', resetPages);
+
+/*
+ * Sorting with the pointer: the page lifts off and follows the cursor while the
+ * other pages slide out of its way, like moving a real sheet.
+ */
+interface Drag {
+  item: HTMLElement;
+  pointerId: number;
+  startX: number;
+  startY: number;
+  grabY: number;
+  active: boolean;
+  lastY: number;
+  scrollTimer: number;
+}
+
+let drag: Drag | null = null;
+let justDragged = false;
+
+function slide(items: HTMLElement[], change: () => void): void {
+  const before = new Map(items.map((item) => [item, item.getBoundingClientRect().top]));
+  change();
+  for (const item of items) {
+    const delta = before.get(item)! - item.getBoundingClientRect().top;
+    if (!delta) continue;
+    item.animate([{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0)' }], {
+      duration: 200,
+      easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+    });
+  }
+}
+
+function followPointer(state: Drag): void {
+  const { item } = state;
+  // Where the page would sit without a transform, so it stays under the cursor.
+  item.style.transform = 'none';
+  const top = item.getBoundingClientRect().top;
+  item.style.transform = `translateY(${state.lastY - state.grabY - top}px) scale(1.04)`;
+}
+
+function reorderTo(state: Drag): void {
+  const others = thumbItems().filter((item) => item !== state.item);
+  const centre = state.lastY - state.grabY + state.item.offsetHeight / 2;
+  const next = others.find((item) => {
+    const box = item.getBoundingClientRect();
+    return centre < box.top + box.height / 2;
+  });
+  const current = state.item.nextElementSibling;
+
+  if ((next ?? null) === current) return;
+
+  slide(others, () => {
+    if (next) next.before(state.item); else thumbList.append(state.item);
+  });
+}
+
+function autoScroll(state: Drag): void {
+  const box = thumbList.getBoundingClientRect();
+  const edge = 48;
+  const speed = state.lastY < box.top + edge
+    ? -Math.ceil((box.top + edge - state.lastY) / 4)
+    : state.lastY > box.bottom - edge ? Math.ceil((state.lastY - box.bottom + edge) / 4) : 0;
+
+  if (speed) {
+    thumbList.scrollTop += speed;
+    reorderTo(state);
+    followPointer(state);
+  }
+
+  state.scrollTimer = requestAnimationFrame(() => autoScroll(state));
+}
+
+function endDrag(cancelled = false): void {
+  const state = drag;
+  drag = null;
+
+  if (!state) return;
+  cancelAnimationFrame(state.scrollTimer);
+
+  if (!state.active) return;
+
+  justDragged = true;
+  setTimeout(() => { justDragged = false; });
+  const { item } = state;
+  const from = item.style.transform;
+  item.style.transform = '';
+  item.classList.remove('is-lifted');
+  thumbList.classList.remove('is-sorting');
+  item.animate([{ transform: from }, { transform: 'none' }], { duration: 180, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+  if (!cancelled) updatePagesBar();
+}
+
+thumbList.addEventListener('pointerdown', (event) => {
+  const item = (event.target as Element).closest<HTMLElement>('.spdf-thumb[data-sortable]');
+  if (!item || event.button !== 0 || event.pointerType === 'touch') return;
+  drag = { item, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, grabY: 0, active: false, lastY: event.clientY, scrollTimer: 0 };
+});
+
+window.addEventListener('pointermove', (event) => {
+  const state = drag;
+  if (!state || event.pointerId !== state.pointerId) return;
+  state.lastY = event.clientY;
+
+  if (!state.active) {
+    if (Math.hypot(event.clientX - state.startX, event.clientY - state.startY) < 6) return;
+    state.active = true;
+    state.grabY = state.startY - state.item.getBoundingClientRect().top;
+    closeThumbMenu();
+    state.item.classList.add('is-lifted');
+    thumbList.classList.add('is-sorting');
+    state.scrollTimer = requestAnimationFrame(() => autoScroll(state));
+  }
+
+  event.preventDefault();
+  reorderTo(state);
+  followPointer(state);
+});
+
+window.addEventListener('pointerup', (event) => {
+  if (drag && event.pointerId === drag.pointerId) endDrag();
+});
+window.addEventListener('pointercancel', () => endDrag(true));
+window.addEventListener('blur', () => endDrag(true));
+
+thumbs.querySelector<HTMLButtonElement>('[data-pages-download]')!.addEventListener('click', (event) => {
+  const pages = Array.from(thumbList.querySelectorAll<HTMLElement>('.spdf-thumb:not(.is-removed)')).map((item) => Number(item.dataset.page));
+
+  if (pages.length === 0) {
+    toast(t('viewer.pages.empty'), 'circle-x', 'error');
+    return;
+  }
+
+  void downloadCopy(event.currentTarget as HTMLButtonElement, pages);
+});
 
 function highlightThumbnail(number: number): void {
   document.querySelectorAll<HTMLElement>('.spdf-thumb').forEach((thumb) => {
     const active = Number(thumb.dataset.page) === number;
-    thumb.classList.toggle('bg-brand-50', active);
-    thumb.classList.toggle('dark:bg-brand-500/10', active);
+    thumb.classList.toggle('is-current', active);
+    if (active) thumb.setAttribute('aria-current', 'page'); else thumb.removeAttribute('aria-current');
 
-    if (active && !thumbs.hidden) {
+    if (active && thumbsOpen) {
       thumb.scrollIntoView({ block: 'nearest' });
     }
   });
@@ -347,7 +736,7 @@ eventBus.on('updatefindmatchescount', ({ matchesCount }: { matchesCount: { curre
 
 eventBus.on('updatefindcontrolstate', ({ state, matchesCount }: { state: number; matchesCount: { current: number; total: number } }) => {
   const notFound = state === 1;
-  searchInput.classList.toggle('!border-rose-400', notFound && searchInput.value.length > 0);
+  searchInput.classList.toggle('not-found', notFound && searchInput.value.length > 0);
   searchCount.textContent = notFound && searchInput.value
     ? t('viewer.search.none')
     : matchesCount.total ? t('viewer.search.count', matchesCount.current, matchesCount.total) : '';
@@ -372,10 +761,25 @@ function renderMarksForPage(pageNumber: number): void {
     page.append(layer);
   }
 
+  // Text colour marks blend differently (they tint dark ink only), so they get their own layer.
+  let inkLayer = page.querySelector<HTMLElement>('.spdf-ink-layer');
+
+  if (!inkLayer) {
+    inkLayer = document.createElement('div');
+    inkLayer.className = 'spdf-mark-layer spdf-ink-layer';
+    page.append(inkLayer);
+  }
+
   layer.replaceChildren();
+  inkLayer.replaceChildren();
+
+  page.querySelector('.spdf-spotlight')?.remove();
 
   for (const mark of marks.forPage(pageNumber)) {
-    for (const rect of mark.rects) {
+    if (mark.hidden) continue;
+
+    for (const stored of mark.rects) {
+      const rect = rotateRect(stored, viewer.pagesRotation);
       const element = document.createElement('div');
       element.className = 'spdf-mark';
       element.dataset.style = mark.style;
@@ -385,10 +789,79 @@ function renderMarksForPage(pageNumber: number): void {
       element.style.top = `${rect.y * 100}%`;
       element.style.width = `${rect.w * 100}%`;
       element.style.height = `${rect.h * 100}%`;
-      layer.append(element);
+      if (mark.style === 'text') element.style.background = mark.color;
+      (mark.style === 'text' ? inkLayer : layer).append(element);
     }
   }
 }
+
+type Rect = Mark['rects'][number];
+
+/**
+ * Marks are stored on the page as it looks without the viewer's rotation, so
+ * they stay on their words when the pages are turned (and in downloads).
+ * Turns a rectangle by {@code degrees} clockwise, in page fractions.
+ */
+function rotateRect({ x, y, w, h }: Rect, degrees: number): Rect {
+  switch (((degrees % 360) + 360) % 360) {
+    case 90: return { x: 1 - y - h, y: x, w: h, h: w };
+    case 180: return { x: 1 - x - w, y: 1 - y - h, w, h };
+    case 270: return { x: y, y: 1 - x - w, w: h, h: w };
+    default: return { x, y, w, h };
+  }
+}
+
+/* Spotlight: a mark picked in the list stays bright, everything else dims. */
+let spotlight: string | null = null;
+
+function setSpotlight(id: string | null): void {
+  spotlight = id;
+  viewerElement.querySelectorAll('.spdf-spotlight').forEach((element) => element.remove());
+  viewerElement.querySelectorAll('.page.is-spotlit').forEach((page) => page.classList.remove('is-spotlit'));
+  viewerElement.classList.toggle('has-spotlight', id !== null);
+  document.querySelectorAll<HTMLElement>('#mark-list .mark-item').forEach((item) => {
+    item.classList.toggle('is-spotlit', item.dataset.id === id);
+  });
+
+  const mark = id ? marks.all().find((candidate) => candidate.id === id) : undefined;
+  if (!mark) {
+    spotlight = null;
+    viewerElement.classList.remove('has-spotlight');
+    return;
+  }
+
+  const page = viewerElement.querySelector<HTMLElement>(`.page[data-page-number="${mark.page}"]`);
+  if (!page) return;
+  page.classList.add('is-spotlit');
+
+  // One dark sheet over the page with holes cut where the mark is.
+  const pad = 0.004;
+  const holes = mark.rects.map((stored) => {
+    const r = rotateRect(stored, viewer.pagesRotation);
+    const x = Math.max(0, r.x - pad);
+    const y = Math.max(0, r.y - pad);
+    const w = Math.min(1 - x, r.w + pad * 2);
+    const hh = Math.min(1 - y, r.h + pad * 2);
+    return `M${x} ${y}h${w}v${hh}h${-w}z`;
+  }).join('');
+  const overlay = document.createElement('div');
+  overlay.className = 'spdf-spotlight';
+  overlay.innerHTML = `<svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path fill-rule="evenodd" d="M0 0h1v1h-1z${holes}"/></svg>`;
+  page.append(overlay);
+}
+
+// Clicking anywhere else turns the spotlight off.
+document.addEventListener('pointerdown', (event) => {
+  if (!spotlight) return;
+  const item = (event.target as Element).closest<HTMLElement>('#mark-list .mark-item');
+  if (item?.dataset.id === spotlight) return;
+  setSpotlight(null);
+}, true);
+
+eventBus.on('rotationchanging', () => requestAnimationFrame(() => {
+  renderAllMarks();
+  if (spotlight) setSpotlight(spotlight);
+}));
 
 function renderAllMarks(): void {
   viewerElement.querySelectorAll<HTMLElement>('.page[data-page-number]').forEach((page) => {
@@ -397,48 +870,118 @@ function renderAllMarks(): void {
   renderMarkList();
 }
 
-eventBus.on('pagerendered', ({ pageNumber }: { pageNumber: number }) => renderMarksForPage(pageNumber));
+eventBus.on('pagerendered', ({ pageNumber }: { pageNumber: number }) => {
+  renderMarksForPage(pageNumber);
+  if (spotlight) setSpotlight(spotlight);
+});
+
+// One icon per mark style, the same in the toolbar, the list and the toasts.
+const markIcon: Record<Mark['style'], string> = {
+  highlight: 'highlighter',
+  text: 'baseline',
+  underline: 'underline',
+  strike: 'strikethrough',
+};
 
 function renderMarkList(): void {
   const list = document.querySelector<HTMLElement>('#mark-list');
   const empty = document.querySelector<HTMLElement>('#mark-empty');
-  const clear = document.querySelector<HTMLElement>('#mark-clear');
+  const actions = document.querySelector<HTMLElement>('#mark-actions');
 
   if (!list) return;
 
   const all = marks.all();
   list.replaceChildren();
   if (empty) empty.hidden = all.length > 0;
-  if (clear) clear.hidden = all.length === 0;
+  if (actions) actions.hidden = all.length === 0;
 
-  for (const mark of all) {
-    const item = document.createElement('li');
-    item.className = 'group flex items-start gap-2 rounded-lg p-2 hover:bg-ink-50 dark:hover:bg-ink-800/60';
-    item.innerHTML = `
-      <span class="mt-1 size-2.5 shrink-0 rounded-full"></span>
-      <button type="button" class="min-w-0 flex-1 text-left">
-        <span class="line-clamp-2 text-xs text-ink-700 dark:text-ink-200"></span>
-        <span class="mt-0.5 block text-[11px] text-ink-400"></span>
-      </button>
-      <button type="button" class="icon-btn size-7 opacity-0 group-hover:opacity-100" data-remove><i data-lucide="x" class="size-3.5"></i></button>`;
-    (item.firstElementChild as HTMLElement).style.background = mark.color;
-    item.querySelector('button span')!.textContent = mark.text;
-    item.querySelectorAll('button span')[1].textContent = t('viewer.marks.page', mark.page);
-    item.querySelector('button')!.addEventListener('click', () => {
-      viewer.currentPageNumber = mark.page;
-    });
-    item.querySelector('[data-remove]')!.addEventListener('click', () => {
-      marks.remove(mark.id);
-      renderAllMarks();
-    });
-    list.append(item);
+  // Grouped by page, in page order; within a page, in the order they were made.
+  const pages = new Map<number, Mark[]>();
+  for (const mark of all) pages.set(mark.page, [...(pages.get(mark.page) ?? []), mark]);
+
+  for (const page of [...pages.keys()].sort((a, b) => a - b)) {
+    const group = document.createElement('section');
+    group.className = 'mark-group';
+    const heading = document.createElement('h4');
+    heading.textContent = t('viewer.marks.page', page);
+    const items = document.createElement('ul');
+    items.className = 'space-y-2';
+    group.append(heading, items);
+
+    for (const mark of pages.get(page)!) {
+      const item = document.createElement('li');
+      item.className = 'mark-item group';
+      item.dataset.id = mark.id;
+      item.classList.toggle('is-hidden', Boolean(mark.hidden));
+      item.classList.toggle('is-spotlit', mark.id === spotlight);
+      item.style.setProperty('--c', mark.color);
+      item.innerHTML = `
+        <button type="button" class="min-w-0 flex-1 cursor-pointer py-0.5 text-left" data-focus>
+          <span class="line-clamp-3 text-[13px] leading-5 text-ink-800 dark:text-ink-100"><span class="rounded-sm px-0.5 box-decoration-clone" data-text></span></span>
+        </button>
+        <button type="button" class="mark-eye" data-eye aria-pressed="true">
+          <svg class="eye-toggle size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="eye-ball"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></g><path class="eye-slash" d="m3 3 18 18" pathLength="1"/></svg>
+        </button>
+        <button type="button" class="mark-remove" data-remove title="${t('viewer.marks.remove')}" aria-label="${t('viewer.marks.remove')}"><i data-lucide="x" class="size-3.5"></i></button>`;
+      const text = item.querySelector<HTMLElement>('[data-text]')!;
+      text.textContent = mark.text;
+      if (mark.style === 'highlight') text.style.background = `color-mix(in oklab, ${mark.color} 28%, transparent)`;
+      if (mark.style === 'underline') text.style.textDecoration = `underline 2px ${mark.color}`;
+      if (mark.style === 'strike') text.style.textDecoration = `line-through 2px ${mark.color}`;
+      if (mark.style === 'text') text.style.color = mark.color;
+      const eye = item.querySelector<HTMLButtonElement>('[data-eye]')!;
+      const syncEye = () => {
+        // The slash is drawn in while the mark is hidden.
+        eye.toggleAttribute('data-revealed', Boolean(mark.hidden));
+        eye.setAttribute('aria-pressed', String(!mark.hidden));
+        eye.title = t(mark.hidden ? 'viewer.marks.show' : 'viewer.marks.hide');
+        eye.setAttribute('aria-label', eye.title);
+      };
+      syncEye();
+      eye.addEventListener('animationend', () => eye.classList.remove('is-blinking'));
+      eye.addEventListener('click', () => {
+        mark.hidden = !marks.toggle(mark.id);
+        syncEye();
+        eye.classList.remove('is-blinking');
+        void eye.offsetWidth;
+        eye.classList.add('is-blinking');
+        item.classList.toggle('is-hidden', Boolean(mark.hidden));
+        if (mark.hidden && spotlight === mark.id) setSpotlight(null);
+        renderMarksForPage(mark.page);
+      });
+      item.querySelector('[data-focus]')!.addEventListener('click', () => {
+        if (spotlight === mark.id) {
+          setSpotlight(null);
+          return;
+        }
+        // Bring the mark itself into view, a third of the way down.
+        const page = viewerElement.querySelector<HTMLElement>(`.page[data-page-number="${mark.page}"]`);
+        const first = rotateRect(mark.rects[0], viewer.pagesRotation);
+        if (page) {
+          const top = page.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
+          container.scrollTo({ top: top + first.y * page.clientHeight - container.clientHeight / 3, behavior: 'smooth' });
+        } else {
+          viewer.currentPageNumber = mark.page;
+        }
+        if (!mark.hidden) setSpotlight(mark.id);
+      });
+      item.querySelector('[data-remove]')!.addEventListener('click', () => {
+        if (spotlight === mark.id) setSpotlight(null);
+        marks.remove(mark.id);
+        renderAllMarks();
+      });
+      items.append(item);
+    }
+
+    list.append(group);
   }
 
   renderIcons(list);
 }
 
-document.querySelector('#mark-clear')?.addEventListener('click', async () => {
-  if (await confirmDialog(t('viewer.marks.clear-confirm'))) {
+
+document.querySelector('#mark-clear')?.addEventListener('click', async (event) => {
+  if (await confirmDialog(t('viewer.marks.clear-confirm'), true, event.currentTarget as Element)) {
     marks.clear();
     renderAllMarks();
   }
@@ -478,12 +1021,13 @@ function addMark(style: Mark['style'], color: string): void {
   }
 
   for (const [page, rects] of byPage) {
-    marks.add({ page, rects: mergeRects(rects), color, style, text: text.slice(0, 280) });
+    const upright = mergeRects(rects).map((rect) => rotateRect(rect, 360 - viewer.pagesRotation));
+    marks.add({ page, rects: upright, color, style, text: text.slice(0, 280) });
   }
 
   selection.removeAllRanges();
   renderAllMarks();
-  toast(t(`viewer.marks.added.${style}`), style === 'highlight' ? 'highlighter' : style);
+  toast(t(`viewer.marks.added.${style}`), markIcon[style]);
 }
 
 /**
@@ -513,15 +1057,13 @@ function mergeRects(rects: Mark['rects']): Mark['rects'] {
 
 const selectionMenu = new SelectionMenu(document.querySelector<HTMLElement>('#selection-menu')!, container, {
   copy: (text) => void copyText(text),
-  highlight: (color) => addMark('highlight', color),
-  underline: (color) => addMark('underline', color),
-  strike: (color) => addMark('strike', color),
+  mark: (style, color) => addMark(style, color),
   find: (text) => openSearch(text),
-  web: (text) => window.open(`https://duckduckgo.com/?q=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer'),
+  web: (text) => window.open(`https://www.google.com/search?q=${encodeURIComponent(text.slice(0, 500))}`, '_blank', 'noopener,noreferrer'),
   quote: (text) => void copyText(`${doc.shareUrl}#q=${encodeURIComponent(text.slice(0, 200))}`, t('viewer.quote-copied')),
   count: (text) => {
     const words = text.trim().split(/\s+/).filter(Boolean).length;
-    toast(t('viewer.count', words, text.length), 'type', 'info');
+    toast(t('viewer.count', words, text.length), 'hash', 'info');
   },
 });
 void selectionMenu;
@@ -575,22 +1117,154 @@ linkDialog.querySelector('[data-open]')!.addEventListener('click', () => {
 /* Downloads and metadata                                              */
 /* ------------------------------------------------------------------ */
 
-document.querySelectorAll('[data-download]').forEach((button) => button.addEventListener('click', () => {
-  window.location.href = doc.downloadUrl;
+/*
+ * The reader's own changes (highlights, edited or removed metadata, a new page
+ * order) stay in this browser and are applied to every download.
+ */
+interface MetadataEdit {
+  strip?: boolean;
+  fields?: Record<string, string>;
+}
+
+const META_FIELDS = ['title', 'author', 'subject', 'keywords', 'creator', 'producer', 'language'];
+const metaKey = `spdf:meta:${doc.id}`;
+
+function savedMetadata(): MetadataEdit | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(metaKey) ?? 'null') as MetadataEdit | null;
+    return value && (value.strip || value.fields) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveMetadata(value: MetadataEdit | null): void {
+  try {
+    if (value) localStorage.setItem(metaKey, JSON.stringify(value));
+    else localStorage.removeItem(metaKey);
+  } catch {
+    /* storage disabled */
+  }
+}
+
+async function downloadCopy(button: HTMLButtonElement | null, pages?: number[]): Promise<void> {
+  const visible = marks.all().filter((mark) => !mark.hidden);
+  const metadata = savedMetadata();
+
+  // Nothing changed: the stored copy as it is.
+  if (!pages && visible.length === 0 && !metadata) {
+    window.location.href = doc.downloadUrl;
+    return;
+  }
+
+  const created = document.querySelector<HTMLElement>('#metadata-view')?.dataset.created;
+
+  await withBusy(button, async () => {
+    const response = await request(`/api/v1/documents/${doc.id}/export`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Access-Token': doc.token },
+      body: JSON.stringify({
+        marks: visible.map(({ page, style, color, rects }) => ({ page, style, color, rects })),
+        pages,
+        stripMetadata: Boolean(metadata?.strip),
+        metadata: metadata?.fields ? { ...metadata.fields, creationDate: created || undefined } : undefined,
+      }),
+    });
+    await saveResponse(response, doc.name);
+    toast(t(pages ? 'viewer.pages.downloaded' : 'viewer.download.edited'), 'download');
+  });
+}
+
+document.querySelectorAll<HTMLButtonElement>('[data-download]').forEach((button) => button.addEventListener('click', () => {
+  void downloadCopy(button);
 }));
 
 const metadataForm = document.querySelector<HTMLFormElement>('#metadata-form');
+const metadataView = document.querySelector<HTMLElement>('#metadata-view');
+
+/** Shows the saved metadata (or the file's own) in the Details tab. */
+function renderMetadata(): void {
+  if (!metadataView) return;
+  const edit = savedMetadata();
+  const rows = metadataView.querySelectorAll<HTMLElement>('[data-meta-field]');
+  let shown = 0;
+
+  rows.forEach((row) => {
+    const field = row.dataset.metaField!;
+    const value = row.querySelector('dd')!;
+    value.dataset.original ??= value.textContent ?? '';
+    const text = edit?.strip ? '' : edit?.fields ? (edit.fields[field] ?? '').trim() : value.dataset.original;
+    value.textContent = text;
+    row.hidden = !text;
+    if (text) shown++;
+  });
+
+  metadataView.querySelectorAll<HTMLElement>('[data-meta-extra]').forEach((row) => {
+    // A new information dictionary has no custom keys; removing it drops the dates too.
+    const keep = !edit || (!edit.strip && row.querySelector('time') !== null);
+    row.hidden = !keep;
+    if (keep) shown++;
+  });
+
+  document.querySelector<HTMLElement>('#metadata-list')!.classList.toggle('hidden', shown === 0);
+  document.querySelector<HTMLElement>('#metadata-empty')!.classList.toggle('hidden', shown > 0);
+  document.querySelector<HTMLElement>('#metadata-edited')!.hidden = !edit;
+}
+
+function closeMetadataForm(): void {
+  metadataView!.hidden = false;
+  metadataForm!.hidden = true;
+}
 
 document.querySelector('#metadata-edit')?.addEventListener('click', () => {
-  document.querySelector<HTMLElement>('#metadata-view')!.hidden = true;
+  // The form starts from what downloads would carry now.
+  const edit = savedMetadata();
+  metadataView!.querySelectorAll<HTMLElement>('[data-meta-field]').forEach((row) => {
+    const input = metadataForm!.querySelector<HTMLInputElement>(`[name="${row.dataset.metaField}"]`);
+    if (input) input.value = row.hidden ? '' : row.querySelector('dd')!.textContent ?? '';
+  });
+  if (edit?.strip) metadataForm!.querySelectorAll('input').forEach((input) => { input.value = ''; });
+  metadataView!.hidden = true;
   metadataForm!.hidden = false;
   metadataForm!.querySelector('input')?.focus();
 });
 
-document.querySelector('#metadata-cancel')?.addEventListener('click', () => {
-  document.querySelector<HTMLElement>('#metadata-view')!.hidden = false;
-  metadataForm!.hidden = true;
+document.querySelectorAll('#metadata-cancel, #metadata-back').forEach((button) => button.addEventListener('click', closeMetadataForm));
+
+metadataForm?.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const fields: Record<string, string> = {};
+  META_FIELDS.forEach((field) => {
+    fields[field] = (metadataForm.querySelector<HTMLInputElement>(`[name="${field}"]`)?.value ?? '').trim();
+  });
+
+  // Saving the file's own values is no change at all.
+  const unchanged = META_FIELDS.every((field) => {
+    const row = metadataView!.querySelector<HTMLElement>(`[data-meta-field="${field}"] dd`);
+    return (row?.dataset.original ?? row?.textContent ?? '').trim() === fields[field];
+  });
+
+  saveMetadata(unchanged ? null : { fields });
+  renderMetadata();
+  closeMetadataForm();
+  toast(t('viewer.metadata.saved'), 'check');
 });
+
+document.querySelector('#metadata-clear')?.addEventListener('click', async (event) => {
+  if (!await confirmDialog(t('viewer.metadata.clear-confirm'), true, event.currentTarget as Element)) return;
+  saveMetadata({ strip: true });
+  renderMetadata();
+  closeMetadataForm();
+  toast(t('viewer.metadata.cleared'), 'eraser');
+});
+
+document.querySelector('#metadata-reset')?.addEventListener('click', () => {
+  saveMetadata(null);
+  renderMetadata();
+  toast(t('viewer.metadata.reset'), 'undo-2');
+});
+
+renderMetadata();
 
 async function withBusy(button: HTMLButtonElement | null, task: () => Promise<void>): Promise<void> {
   const original = button?.innerHTML;
@@ -614,45 +1288,20 @@ async function withBusy(button: HTMLButtonElement | null, task: () => Promise<vo
   }
 }
 
-metadataForm?.addEventListener('submit', (event) => {
-  event.preventDefault();
-  const data = Object.fromEntries(new FormData(metadataForm).entries());
-
-  void withBusy(metadataForm.querySelector('button[type=submit]'), async () => {
-    const response = await request(`/api/v1/documents/${doc.id}/metadata`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Access-Token': doc.token },
-      body: JSON.stringify(data),
-    });
-    await saveResponse(response, doc.name);
-    toast(t('viewer.metadata.downloaded'), 'download');
-  });
-});
-
-document.querySelector<HTMLButtonElement>('#metadata-strip')?.addEventListener('click', (event) => {
-  void withBusy(event.currentTarget as HTMLButtonElement, async () => {
-    const response = await request(`/api/v1/documents/${doc.id}/metadata/strip`, {
-      method: 'POST',
-      headers: { 'X-Access-Token': doc.token },
-    });
-    await saveResponse(response, doc.name);
-    toast(t('viewer.metadata.stripped'), 'eraser');
-  });
-});
-
 /* ------------------------------------------------------------------ */
 /* Share, report, delete                                               */
 /* ------------------------------------------------------------------ */
 
-document.querySelector('#native-share')?.addEventListener('click', () => {
-  if (navigator.share) {
-    void navigator.share({ title: doc.name, url: doc.shareUrl }).catch(() => undefined);
-  } else {
-    void copyText(doc.shareUrl);
-  }
-});
-
 const reportForm = document.querySelector<HTMLFormElement>('#report-form');
+
+const reportDetails = reportForm?.querySelector<HTMLTextAreaElement>('#report-details');
+const reportCount = reportForm?.querySelector<HTMLElement>('[data-report-count]');
+
+function updateReportCount(): void {
+  if (reportDetails && reportCount) reportCount.textContent = `${reportDetails.value.length} / ${reportDetails.maxLength}`;
+}
+
+reportDetails?.addEventListener('input', updateReportCount);
 
 reportForm?.addEventListener('submit', (event) => {
   event.preventDefault();
@@ -666,48 +1315,21 @@ reportForm?.addEventListener('submit', (event) => {
     });
     reportForm.closest('dialog')?.close();
     reportForm.reset();
-    toast(t('viewer.report.sent'), 'flag');
+    toast(t('viewer.report.sent'), 'check');
+    updateReportCount();
   });
 });
 
-const ownUpload = findUpload(doc.id);
-const deleteSection = document.querySelector<HTMLElement>('#owner-tools');
+const openShare = initShareDialog({
+  onChange: (_, state) => showExpiry(state.expiresAt),
+  onDelete: () => {
+    window.location.href = '/?deleted=1';
+  },
+});
 
-if (ownUpload && deleteSection) {
-  deleteSection.hidden = false;
-  const deleteLink = `${doc.shareUrl}/delete#${ownUpload.deleteToken}`;
-  deleteSection.querySelector<HTMLInputElement>('[data-delete-link]')!.value = deleteLink;
-
-  deleteSection.querySelector('[data-delete-now]')!.addEventListener('click', async (event) => {
-    if (!(await confirmDialog(t('viewer.delete.confirm'), true))) return;
-
-    void withBusy(event.target as HTMLButtonElement, async () => {
-      await request(`/api/v1/documents/${doc.id}`, {
-        method: 'DELETE',
-        headers: { 'X-Delete-Token': ownUpload.deleteToken, 'Idempotency-Key': `del-${doc.id}` },
-      });
-      forgetUpload(doc.id);
-      window.location.href = '/?deleted=1';
-    });
-  });
-}
-
-/* First visit right after uploading: show the share sheet once. */
-if (new URLSearchParams(window.location.search).has('new')) {
-  history.replaceState(null, '', window.location.pathname + window.location.hash);
-  const dialog = document.querySelector<HTMLDialogElement>('#created-dialog');
-
-  if (dialog) {
-    if (ownUpload) {
-      dialog.querySelector<HTMLInputElement>('[data-delete-link]')!.value =
-        `${doc.shareUrl}/delete#${ownUpload.deleteToken}`;
-    } else {
-      dialog.querySelector<HTMLElement>('[data-delete-row]')!.hidden = true;
-    }
-
-    dialog.showModal();
-  }
-}
+document.querySelectorAll('[data-open-share]').forEach((button) => button.addEventListener('click', () => {
+  void openShare({ id: doc.id, name: doc.name, url: doc.shareUrl });
+}));
 
 /* ------------------------------------------------------------------ */
 /* Keyboard shortcuts                                                  */
@@ -742,6 +1364,26 @@ document.addEventListener('keydown', (event) => {
     return;
   }
 
+  if (event.key === 'F5' && !mod) {
+    event.preventDefault();
+    present();
+    return;
+  }
+
+  if (stage.classList.contains('presenting') && !typing) {
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(event.key)) {
+      event.preventDefault();
+      viewer.nextPage();
+      return;
+    }
+
+    if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(event.key)) {
+      event.preventDefault();
+      viewer.previousPage();
+      return;
+    }
+  }
+
   if (typing || mod || event.altKey) return;
 
   switch (event.key) {
@@ -763,10 +1405,10 @@ document.addEventListener('keydown', (event) => {
       viewer.pagesRotation = (viewer.pagesRotation + 90) % 360;
       break;
     case 'i':
-      setPanel(panel.hidden !== false);
+      if (!desktop.matches) setPanel(panel.hidden !== false);
       break;
     case 't':
-      setThumbs(thumbs.hidden !== false);
+      setThumbs(!thumbsOpen);
       break;
     case '?':
       document.querySelector<HTMLDialogElement>('#shortcuts-dialog')?.showModal();

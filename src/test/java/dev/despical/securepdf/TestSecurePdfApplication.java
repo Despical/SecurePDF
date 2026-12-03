@@ -21,9 +21,12 @@ package dev.despical.securepdf;
 import dev.despical.securepdf.support.TestInfrastructure;
 import org.springframework.boot.SpringApplication;
 
+import java.nio.file.Path;
+
 /**
  * Runs the full application locally against embedded PostgreSQL and an
- * in-memory Redis. Start it with {@code ./gradlew bootTestRun}.
+ * in-memory Redis. Start it with {@code ./gradlew bootTestRun}. The database
+ * and the stored files are kept in {@code data/dev}; delete it to start over.
  *
  * <p>A bootstrap owner {@code admin} with the password
  * {@code change-me-please-now} is created on the first start.
@@ -38,7 +41,8 @@ public final class TestSecurePdfApplication {
     }
 
     static void main(String[] args) {
-        TestInfrastructure.start();
+        // Uploads survive restarts: the data lives in data/dev (ignored by git).
+        TestInfrastructure.start(Path.of("data", "dev").toAbsolutePath());
         System.setProperty("SECUREPDF_ADMIN_USERNAME", "admin");
         System.setProperty("SECUREPDF_ADMIN_PASSWORD", "change-me-please-now");
         System.setProperty("spring.thymeleaf.cache", "false");

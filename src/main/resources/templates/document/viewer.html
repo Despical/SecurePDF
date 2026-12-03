@@ -8,34 +8,40 @@
      th:attr="data-id=${doc.id()},data-file-url=${doc.fileUrl()},data-download-url=${doc.downloadUrl()},data-token=${doc.accessToken()},data-name=${doc.filename()},data-share-url=${doc.shareUrl()}">
 
   <!-- Top bar -->
-  <header class="relative z-30 flex h-14 shrink-0 items-center gap-2 border-b border-ink-200 bg-white/90 px-2 backdrop-blur-xl sm:px-3 dark:border-ink-800 dark:bg-ink-900/90">
+  <header class="relative z-30 flex h-14 shrink-0 items-center gap-3 border-b border-ink-200 bg-white/90 px-2.5 backdrop-blur-xl sm:px-3 dark:border-ink-800 dark:bg-ink-900/90"
+          th:with="riskColor=${level == 'clean'} ? 'text-brand-600 dark:text-brand-400' : (${level == 'low'} ? 'text-sky-600 dark:text-sky-400' : (${level == 'suspicious'} ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'))">
     <div class="absolute inset-x-0 bottom-0 h-0.5 transition-opacity duration-500"><div id="load-progress" class="h-full w-0 bg-gradient-to-r from-brand-500 to-teal-400 transition-[width]"></div></div>
 
-    <a href="/" class="flex shrink-0 items-center rounded-lg p-1" aria-label="SecurePDF">
-      <th:block th:replace="~{fragments/layout :: logo('size-8')}"></th:block>
-    </a>
-    <button type="button" id="toggle-thumbs" class="icon-btn hidden lg:inline-flex" aria-pressed="true" th:title="#{viewer.thumbnails} + ' (T)'"><i data-lucide="panel-left" class="size-[18px]"></i></button>
-
-    <div class="flex min-w-0 items-center gap-2">
-      <h1 class="truncate text-sm font-semibold" th:text="${doc.filename()}">document.pdf</h1>
-      <button type="button" data-open-tab="security" class="shrink-0" th:classappend="'chip chip-' + ${level}">
-        <i th:attr="data-lucide=${report.level().name() == 'CLEAN'} ? 'shield-check' : (${report.level().name() == 'DANGEROUS'} ? 'shield-x' : 'shield-alert')" class="size-3"></i>
-        <span class="hidden sm:inline" th:text="#{'risk.' + ${level}}">Clean</span>
-      </button>
+    <!-- File -->
+    <div class="viewer-file flex min-w-0 items-center gap-3">
+      <a href="/" class="shrink-0 rounded-lg p-0.5 transition hover:opacity-80" aria-label="SecurePDF" th:title="#{viewer.home}">
+        <th:block th:replace="~{fragments/layout :: logo('size-8')}"></th:block>
+      </a>
+      <span class="hidden h-6 w-px shrink-0 bg-ink-200 sm:block dark:bg-ink-800"></span>
+      <div class="min-w-0">
+        <h1 class="truncate text-sm leading-5 font-semibold text-ink-900 dark:text-white" th:text="${doc.filename()}" th:title="${doc.filename()}">document.pdf</h1>
+        <button type="button" data-open-tab="security" class="flex max-w-full items-center gap-1 text-xs leading-4 font-medium" th:classappend="${riskColor}">
+          <i th:attr="data-lucide=${report.level().name() == 'CLEAN'} ? 'shield-check' : (${report.level().name() == 'DANGEROUS'} ? 'shield-x' : 'shield-alert')" class="size-3.5 shrink-0"></i>
+          <span th:text="#{'risk.' + ${level}}">Clean</span>
+          <span class="hidden truncate font-normal text-ink-400 sm:inline">· <span data-expiry-line th:text="#{viewer.expires-line('')}">deletes</span></span>
+        </button>
+      </div>
     </div>
 
-    <!-- Page navigation and zoom -->
-    <div class="mx-auto hidden items-center gap-1 md:flex">
-      <button type="button" id="prev-page" class="icon-btn" th:title="#{viewer.prev}"><i data-lucide="chevron-up" class="size-[18px]"></i></button>
-      <div class="flex items-center gap-1.5 text-sm">
-        <input id="page-number" type="number" min="1" value="1" class="w-12 rounded-md border border-ink-200 bg-transparent px-1.5 py-1 text-center text-sm tabular-nums [appearance:textfield] focus:border-brand-500 focus:outline-none dark:border-ink-700 [&::-webkit-inner-spin-button]:appearance-none" th:aria-label="#{viewer.page}">
+    <!-- Pages and zoom -->
+    <div class="viewer-pill viewer-center hidden md:flex">
+      <button type="button" id="toggle-thumbs" class="pill-btn hidden lg:grid" aria-pressed="true" th:title="#{viewer.thumbnails} + ' (T)'"><i data-lucide="panel-left" class="size-4"></i></button>
+      <span class="pill-sep hidden lg:block"></span>
+      <button type="button" id="prev-page" class="pill-btn grid" th:title="#{viewer.prev}"><i data-lucide="chevron-up" class="size-4"></i></button>
+      <div class="flex items-center gap-1 px-0.5 text-sm">
+        <input id="page-number" type="number" min="1" value="1" class="h-7 w-10 rounded-md bg-white text-center text-sm font-medium tabular-nums shadow-sm ring-1 ring-ink-200 [appearance:textfield] focus:ring-2 focus:ring-brand-500 focus:outline-none dark:bg-ink-800 dark:ring-ink-700 [&::-webkit-inner-spin-button]:appearance-none" th:aria-label="#{viewer.page}">
         <span class="text-ink-400">/</span>
-        <span id="page-count" class="min-w-6 tabular-nums text-ink-500">–</span>
+        <span id="page-count" class="min-w-5 text-ink-500 tabular-nums">–</span>
       </div>
-      <button type="button" id="next-page" class="icon-btn" th:title="#{viewer.next}"><i data-lucide="chevron-down" class="size-[18px]"></i></button>
-      <span class="mx-1.5 h-5 w-px bg-ink-200 dark:bg-ink-700"></span>
-      <button type="button" id="zoom-out" class="icon-btn" th:title="#{viewer.zoom-out}"><i data-lucide="zoom-out" class="size-[18px]"></i></button>
-      <select id="zoom-select" class="rounded-md border border-ink-200 bg-transparent py-1 pr-7 pl-2 text-sm focus:border-brand-500 focus:outline-none dark:border-ink-700 dark:bg-ink-900" th:aria-label="#{viewer.zoom}">
+      <button type="button" id="next-page" class="pill-btn grid" th:title="#{viewer.next}"><i data-lucide="chevron-down" class="size-4"></i></button>
+      <span class="pill-sep"></span>
+      <button type="button" id="zoom-out" class="pill-btn grid" th:title="#{viewer.zoom-out}"><i data-lucide="zoom-out" class="size-4"></i></button>
+      <select id="zoom-select" class="zoom-select" th:aria-label="#{viewer.zoom}">
         <option value="auto" th:text="#{viewer.zoom.auto}">Automatic</option>
         <option value="page-width" th:text="#{viewer.zoom.width}">Page width</option>
         <option value="page-fit" th:text="#{viewer.zoom.fit}">Whole page</option>
@@ -48,42 +54,58 @@
         <option value="3">300%</option>
         <option data-custom hidden value="custom"></option>
       </select>
-      <button type="button" id="zoom-in" class="icon-btn" th:title="#{viewer.zoom-in}"><i data-lucide="zoom-in" class="size-[18px]"></i></button>
+      <button type="button" id="zoom-in" class="pill-btn grid" th:title="#{viewer.zoom-in}"><i data-lucide="zoom-in" class="size-4"></i></button>
+      <span class="pill-sep"></span>
+      <button type="button" data-present class="pill-btn grid" th:title="#{viewer.present} + ' (F5)'" th:aria-label="#{viewer.present}"><i data-lucide="presentation" class="size-4"></i></button>
     </div>
 
-    <div class="ml-auto flex shrink-0 items-center gap-0.5">
-      <button type="button" id="toggle-search" class="icon-btn" aria-pressed="false" th:title="#{viewer.search} + ' (Ctrl+F)'"><i data-lucide="search" class="size-[18px]"></i></button>
-      <button type="button" id="rotate" class="icon-btn hidden sm:inline-flex" th:title="#{viewer.rotate} + ' (R)'"><i data-lucide="rotate-cw" class="size-[18px]"></i></button>
-      <button type="button" id="invert-pages" class="icon-btn hidden dark:sm:inline-flex" aria-pressed="false" th:title="#{viewer.invert}"><i data-lucide="contrast" class="size-[18px]"></i></button>
-      <button type="button" data-theme-toggle class="icon-btn" th:title="#{nav.theme}">
-        <i data-lucide="sun" class="size-[18px] dark:hidden"></i><i data-lucide="moon" class="hidden size-[18px] dark:block"></i>
-      </button>
-      <button type="button" id="fullscreen" class="icon-btn hidden sm:inline-flex" th:title="#{viewer.fullscreen}"><i data-lucide="maximize" class="size-[18px]"></i></button>
-      <span class="mx-1 hidden h-5 w-px bg-ink-200 sm:block dark:bg-ink-700"></span>
-      <button type="button" data-download class="btn btn-secondary btn-sm hidden sm:inline-flex"><i data-lucide="download" class="size-3.5"></i><span th:text="#{viewer.download}">Download</span></button>
-      <button type="button" data-open-tab="share" class="btn btn-primary btn-sm ml-1"><i data-lucide="share-2" class="size-3.5"></i><span class="hidden sm:inline" th:text="#{viewer.share}">Share</span></button>
-      <button type="button" id="toggle-panel" class="icon-btn ml-0.5" aria-pressed="true" th:title="#{viewer.panel} + ' (I)'"><i data-lucide="panel-right" class="size-[18px]"></i></button>
+    <!-- Actions -->
+    <div class="ml-auto flex shrink-0 items-center justify-end gap-1">
+      <button type="button" class="icon-btn" data-theme-toggle th:title="#{nav.theme}" th:aria-label="#{nav.theme}"><i data-lucide="sun" class="theme-ic theme-ic-light size-[18px]"></i><i data-lucide="moon" class="theme-ic theme-ic-dark size-[18px]"></i><i data-lucide="sun-moon" class="theme-ic theme-ic-system size-[18px]"></i></button>
+      <button type="button" id="toggle-search" class="icon-btn" aria-pressed="false" th:title="#{viewer.search} + ' (Ctrl+F)'" th:aria-label="#{viewer.search}"><i data-lucide="search" class="size-[18px]"></i></button>
+      <div class="relative">
+        <button type="button" id="more-toggle" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu" th:title="#{viewer.more}" th:aria-label="#{viewer.more}"><i data-lucide="ellipsis" class="size-[18px]"></i></button>
+        <div id="more-menu" class="menu-pop absolute top-full right-0 z-50 mt-2 w-60" role="menu" hidden>
+          <button type="button" role="menuitem" class="menu-item" data-download><i data-lucide="download" class="size-4"></i><span th:text="#{viewer.download}">Download</span></button>
+          <button type="button" role="menuitem" class="menu-item" id="rotate"><i data-lucide="rotate-cw" class="size-4"></i><span th:text="#{viewer.rotate}">Rotate</span><kbd class="kbd ml-auto">R</kbd></button>
+          <button type="button" role="menuitem" class="menu-item" data-present><i data-lucide="presentation" class="size-4"></i><span th:text="#{viewer.present}">Presentation</span><kbd class="kbd ml-auto">F5</kbd></button>
+          <button type="button" role="menuitem" class="menu-item" data-snapshot><i data-lucide="camera" class="size-4"></i><span th:text="#{viewer.snapshot}">Save page as image</span></button>
+          <span class="menu-sep"></span>
+          <button type="button" role="menuitemcheckbox" class="menu-item hidden dark:flex" id="invert-pages" aria-checked="false"><i data-lucide="contrast" class="size-4"></i><span th:text="#{viewer.invert}">Dark pages</span><span class="menu-check ml-auto"><i data-lucide="check" class="size-4"></i></span></button>
+          <button type="button" role="menuitem" class="menu-item" data-dialog-open="shortcuts-dialog"><i data-lucide="keyboard" class="size-4"></i><span th:text="#{viewer.shortcuts}">Keyboard shortcuts</span><kbd class="kbd ml-auto">?</kbd></button>
+          <span class="menu-sep"></span>
+          <button type="button" role="menuitem" class="menu-item text-rose-600 dark:text-rose-400" data-dialog-open="report-dialog"><i data-lucide="flag" class="size-4"></i><span th:text="#{viewer.report}">Report this document</span></button>
+        </div>
+      </div>
+      <span class="mx-1 hidden h-6 w-px bg-ink-200 sm:block dark:bg-ink-800"></span>
+      <button type="button" data-download class="icon-btn hidden sm:inline-flex" th:title="#{viewer.download}" th:aria-label="#{viewer.download}"><i data-lucide="download" class="size-[18px]"></i></button>
+      <button type="button" data-open-share class="btn btn-primary btn-sm"><i data-lucide="share-2" class="size-3.5"></i><span class="hidden sm:inline" th:text="#{viewer.share}">Share</span></button>
+      <button type="button" id="toggle-panel" class="icon-btn lg:hidden" aria-pressed="false" th:title="#{viewer.panel}" th:aria-label="#{viewer.panel}"><i data-lucide="panel-right" class="size-[18px]"></i></button>
     </div>
   </header>
 
-  <!-- Search bar -->
-  <div id="search-bar" class="relative z-20 flex shrink-0 items-center gap-2 border-b border-ink-200 bg-white px-3 py-2 animate-fade-in dark:border-ink-800 dark:bg-ink-900" hidden>
-    <div class="relative w-full max-w-md">
-      <i data-lucide="search" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-400"></i>
-      <input id="search-input" type="search" class="input py-1.5 pl-9" th:placeholder="#{viewer.search.placeholder}" autocomplete="off">
-    </div>
-    <span id="search-count" class="min-w-20 text-xs text-ink-500 tabular-nums"></span>
-    <button type="button" id="search-case" class="icon-btn size-8 font-mono text-xs font-bold" aria-pressed="false" th:title="#{viewer.search.case}">Aa</button>
-    <button type="button" id="search-prev" class="icon-btn size-8" th:title="#{viewer.search.prev}"><i data-lucide="chevron-up" class="size-4"></i></button>
-    <button type="button" id="search-next" class="icon-btn size-8" th:title="#{viewer.search.next}"><i data-lucide="chevron-down" class="size-4"></i></button>
-    <button type="button" id="search-close" class="icon-btn ml-auto size-8" th:title="#{common.close}"><i data-lucide="x" class="size-4"></i></button>
-  </div>
-
   <div class="relative flex min-h-0 flex-1">
     <!-- Thumbnails -->
-    <aside id="thumbnails" class="hidden w-40 shrink-0 overflow-y-auto border-r border-ink-200 bg-white/60 p-2 lg:block dark:border-ink-800 dark:bg-ink-900/40" th:aria-label="#{viewer.thumbnails}">
-      <div id="thumbnail-list" class="space-y-1"></div>
+    <aside id="thumbnails" class="thumb-rail hidden lg:flex" th:aria-label="#{viewer.thumbnails}">
+      <div class="thumb-rail-inner">
+        <div class="thumb-rail-head">
+          <span th:text="#{viewer.pages}">Pages</span>
+          <span id="thumb-count" class="ml-auto tabular-nums text-ink-300 dark:text-ink-600"></span>
+        </div>
+        <div id="thumbnail-list" class="min-h-0 flex-1 space-y-1 overflow-y-auto px-2.5 pb-4"></div>
+        <div class="thumb-edit-bar" data-pages-bar hidden>
+          <p class="text-xs leading-5 text-ink-500 dark:text-ink-400" th:text="#{viewer.pages.hint}">Your changes go into a downloaded copy.</p>
+          <button type="button" class="btn btn-primary btn-sm w-full" data-pages-download><i data-lucide="download" class="size-3.5"></i><span th:text="#{viewer.pages.download}">Download copy</span></button>
+          <button type="button" class="btn btn-secondary btn-sm w-full" data-pages-reset th:text="#{viewer.pages.reset}">Reset</button>
+        </div>
+      </div>
     </aside>
+
+    <!-- Page actions (right click on a thumbnail) -->
+    <div id="thumb-menu" class="menu-pop fixed z-50 w-48" role="menu" hidden>
+      <button type="button" role="menuitem" class="menu-item text-rose-600 dark:text-rose-400" data-thumb-action="remove"><i data-lucide="trash-2" class="size-4"></i><span th:text="#{viewer.pages.delete}">Delete page</span><kbd class="kbd ml-auto">Del</kbd></button>
+      <button type="button" role="menuitem" class="menu-item" data-thumb-action="restore"><i data-lucide="undo-2" class="size-4"></i><span th:text="#{viewer.pages.restore}">Put page back</span></button>
+    </div>
 
     <!-- Document -->
     <main class="relative min-w-0 flex-1">
@@ -91,6 +113,18 @@
         <i data-lucide="shield-check" class="size-4 shrink-0 text-amber-600 dark:text-amber-300"></i>
         <span th:text="#{viewer.banner(${report.removedCount()})}">We removed 3 risky elements.</span>
         <button type="button" data-open-tab="security" class="rounded-full bg-amber-600 px-2.5 py-1 font-semibold text-white hover:bg-amber-700 dark:bg-amber-400 dark:text-amber-950" th:text="#{viewer.banner.details}">Details</button>
+      </div>
+
+      <!-- Find bar -->
+      <div id="search-bar" class="find-bar" role="search" hidden>
+        <i data-lucide="search" class="size-4 shrink-0 text-ink-400"></i>
+        <input id="search-input" type="search" class="find-input" th:placeholder="#{viewer.search.placeholder}" th:aria-label="#{viewer.search}" autocomplete="off">
+        <span id="search-count" class="shrink-0 text-xs text-ink-400 tabular-nums"></span>
+        <span class="h-5 w-px shrink-0 bg-ink-200 dark:bg-ink-700"></span>
+        <button type="button" id="search-case" class="find-btn font-mono text-[11px] font-bold" aria-pressed="false" th:title="#{viewer.search.case}">Aa</button>
+        <button type="button" id="search-prev" class="find-btn" th:title="#{viewer.search.prev}"><i data-lucide="chevron-up" class="size-4"></i></button>
+        <button type="button" id="search-next" class="find-btn" th:title="#{viewer.search.next}"><i data-lucide="chevron-down" class="size-4"></i></button>
+        <button type="button" id="search-close" class="find-btn" th:title="#{common.close}"><i data-lucide="x" class="size-4"></i></button>
       </div>
 
       <div id="viewerContainer" tabindex="0">
@@ -113,7 +147,7 @@
       </div>
 
       <!-- Mobile page controls -->
-      <div class="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full border border-ink-200 bg-white/95 p-1 shadow-lg backdrop-blur md:hidden dark:border-ink-700 dark:bg-ink-900/95">
+      <div class="mobile-controls absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full border border-ink-200 bg-white/95 p-1 shadow-lg backdrop-blur md:hidden dark:border-ink-700 dark:bg-ink-900/95">
         <button type="button" class="icon-btn size-8" data-mobile-zoom="-1" th:title="#{viewer.zoom-out}"><i data-lucide="zoom-out" class="size-4"></i></button>
         <button type="button" class="icon-btn size-8" data-download th:title="#{viewer.download}"><i data-lucide="download" class="size-4"></i></button>
         <button type="button" class="icon-btn size-8" data-mobile-zoom="1" th:title="#{viewer.zoom-in}"><i data-lucide="zoom-in" class="size-4"></i></button>
@@ -122,52 +156,78 @@
 
     <!-- Side panel -->
     <aside id="side-panel" class="absolute inset-y-0 right-0 z-20 flex w-full max-w-sm shrink-0 flex-col border-l border-ink-200 bg-white shadow-2xl sm:w-[22rem] lg:static lg:shadow-none dark:border-ink-800 dark:bg-ink-900">
-      <div class="flex items-center gap-1 border-b border-ink-200 px-2 pt-2 dark:border-ink-800" role="tablist">
-        <button type="button" role="tab" data-tab="security" aria-selected="true" class="tab"><i data-lucide="shield" class="size-4"></i><span th:text="#{viewer.tab.security}">Security</span></button>
-        <button type="button" role="tab" data-tab="metadata" aria-selected="false" class="tab"><i data-lucide="tags" class="size-4"></i><span th:text="#{viewer.tab.metadata}">Metadata</span></button>
-        <button type="button" role="tab" data-tab="share" aria-selected="false" class="tab"><i data-lucide="share-2" class="size-4"></i><span th:text="#{viewer.tab.share}">Share</span></button>
-        <button type="button" role="tab" data-tab="info" aria-selected="false" class="tab"><i data-lucide="info" class="size-4"></i><span th:text="#{viewer.tab.info}">Info</span></button>
-        <button type="button" class="icon-btn ml-auto size-8 lg:hidden" data-close-panel th:title="#{common.close}"><i data-lucide="x" class="size-4"></i></button>
+      <div class="flex items-center gap-2 border-b border-ink-200 p-2 dark:border-ink-800">
+        <div class="segmented flex-1" role="tablist">
+          <button type="button" role="tab" data-tab="security" aria-selected="true" class="segment"><i data-lucide="shield" class="size-4"></i><span th:text="#{viewer.tab.security}">Security</span></button>
+          <button type="button" role="tab" data-tab="details" aria-selected="false" class="segment"><i data-lucide="file-text" class="size-4"></i><span th:text="#{viewer.tab.details}">Details</span></button>
+          <button type="button" role="tab" data-tab="notes" aria-selected="false" class="segment"><i data-lucide="highlighter" class="size-4"></i><span th:text="#{viewer.tab.notes}">Highlights</span></button>
+        </div>
+        <button type="button" class="icon-btn size-8 lg:hidden" data-close-panel th:title="#{common.close}"><i data-lucide="x" class="size-4"></i></button>
       </div>
 
       <div class="min-h-0 flex-1 overflow-y-auto">
         <!-- Security -->
-        <section data-tab-panel="security" class="p-5">
-          <div class="flex items-center gap-4">
-            <div class="relative size-[72px] shrink-0"
-                 th:with="ring=${level == 'clean'} ? 'text-brand-500' : (${level == 'low'} ? 'text-sky-500' : (${level == 'suspicious'} ? 'text-amber-500' : 'text-rose-500'))">
-              <svg viewBox="0 0 36 36" class="size-full -rotate-90">
-                <circle cx="18" cy="18" r="15.9" fill="none" class="stroke-ink-100 dark:stroke-ink-800" stroke-width="3.2"></circle>
-                <circle cx="18" cy="18" r="15.9" fill="none" stroke="currentColor" th:class="${ring}" stroke-width="3.2" stroke-linecap="round"
-                        th:attr="stroke-dasharray=${(report.score() == 0 ? 100 : report.score()) + ' 100'}"></circle>
-              </svg>
-              <div class="absolute inset-0 grid place-items-center">
-                <span th:if="${report.score() == 0}" class="text-brand-600 dark:text-brand-400"><i data-lucide="check" class="size-7"></i></span>
-                <span th:unless="${report.score() == 0}" class="text-lg font-bold tabular-nums" th:text="${report.score()}">42</span>
+        <section data-tab-panel="security" class="space-y-6 p-5"
+                 th:with="tone=${level == 'clean'} ? 'brand' : (${level == 'low'} ? 'sky' : (${level == 'suspicious'} ? 'amber' : 'rose'))">
+          <!-- Verdict -->
+          <div class="verdict" th:attr="data-tone=${tone}">
+            <div class="flex items-center gap-4">
+              <div class="relative size-[68px] shrink-0">
+                <svg viewBox="0 0 36 36" class="size-full -rotate-90">
+                  <circle cx="18" cy="18" r="15.9" fill="none" class="verdict-track" stroke-width="3.2"></circle>
+                  <circle cx="18" cy="18" r="15.9" fill="none" class="verdict-ring" stroke-width="3.2" stroke-linecap="round"
+                          th:attr="stroke-dasharray=${(report.score() == 0 ? 100 : report.score()) + ' 100'}"></circle>
+                </svg>
+                <div class="absolute inset-0 grid place-items-center">
+                  <span th:if="${report.score() == 0}" class="verdict-ic"><i data-lucide="check" class="size-7"></i></span>
+                  <span th:unless="${report.score() == 0}" class="text-lg font-bold tabular-nums" th:text="${report.score()}">42</span>
+                </div>
+              </div>
+              <div class="min-w-0">
+                <p class="verdict-title" th:text="#{'risk.' + ${level} + '.title'}">Clean</p>
+                <p class="mt-1 text-xs leading-5 text-ink-600 dark:text-ink-300" th:text="#{'risk.' + ${level} + '.text'}">Nothing risky was found.</p>
               </div>
             </div>
-            <div>
-              <p class="text-xs font-medium text-ink-500" th:text="#{viewer.security.verdict}">Verdict</p>
-              <p class="text-lg font-semibold" th:text="#{'risk.' + ${level} + '.title'}">Clean</p>
-              <p class="mt-0.5 text-xs leading-5 text-ink-500 dark:text-ink-400" th:text="#{'risk.' + ${level} + '.text'}">Nothing risky was found.</p>
-            </div>
           </div>
 
-          <div class="mt-5 grid grid-cols-2 gap-2 text-center">
-            <div class="rounded-xl bg-ink-50 py-3 dark:bg-ink-800/60">
-              <p class="text-xl font-bold tabular-nums" th:text="${report.removedCount()}">0</p>
-              <p class="text-[11px] font-medium text-ink-500" th:text="#{viewer.security.removed}">elements removed</p>
-            </div>
-            <div class="rounded-xl bg-ink-50 py-3 dark:bg-ink-800/60">
-              <p class="flex items-center justify-center gap-1.5 text-sm font-semibold" th:if="${report.scanEngine() != null}"><i data-lucide="badge-check" class="size-4 text-brand-500"></i><span th:text="${report.scanEngine()}">ClamAV</span></p>
-              <p class="text-sm font-semibold text-ink-400" th:if="${report.scanEngine() == null}">—</p>
-              <p class="mt-1 text-[11px] font-medium text-ink-500" th:text="#{viewer.security.scan}">antivirus</p>
-            </div>
+          <!-- Checklist -->
+          <div>
+            <h3 class="panel-heading" th:text="#{viewer.checks}">What was checked</h3>
+            <ul class="check-list">
+              <li th:each="check : ${report.checks()}"
+                  th:with="state=${check.found() == 0} ? 'clear' : (${check.kept()} ? 'kept' : 'removed')"
+                  th:attr="data-state=${state}">
+                <span class="check-ic">
+                  <i th:attr="data-lucide=${check.key() == 'scripts'} ? 'code' : (${check.key() == 'files'} ? 'paperclip' : (${check.key() == 'forms'} ? 'text-cursor-input' : (${check.key() == 'links'} ? 'link' : (${check.key() == 'media'} ? 'clapperboard' : 'layers'))))" class="size-4"></i>
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="text-[13px] font-medium" th:text="#{'viewer.check.' + ${check.key()}}">Scripts</p>
+                  <p class="mt-0.5 text-[11px] leading-4 text-ink-500 dark:text-ink-400" th:text="#{'viewer.check.' + ${check.key()} + '.hint'}">JavaScript</p>
+                </div>
+                <span class="check-state">
+                  <i th:attr="data-lucide=${state == 'clear'} ? 'check' : (${state == 'kept'} ? 'eye' : 'eraser')" class="size-3"></i>
+                  <span th:if="${state == 'clear'}" th:text="#{viewer.check.clear}">None</span>
+                  <span th:if="${state == 'removed'}" th:text="#{viewer.check.removed} + ' · ' + ${check.found()}">Removed · 2</span>
+                  <span th:if="${state == 'kept'}" th:text="#{viewer.check.kept} + ' · ' + ${check.found()}">Kept · 2</span>
+                </span>
+              </li>
+              <li th:with="scanned=${report.scanEngine() != null}" th:attr="data-state=${scanned} ? 'clear' : 'off'">
+                <span class="check-ic"><i data-lucide="bug" class="size-4"></i></span>
+                <div class="min-w-0 flex-1">
+                  <p class="text-[13px] font-medium" th:text="#{viewer.check.antivirus}">Antivirus</p>
+                  <p class="mt-0.5 text-[11px] leading-4 text-ink-500 dark:text-ink-400" th:text="${scanned} ? ${report.scanEngine()} : #{viewer.check.antivirus.off}">ClamAV</p>
+                </div>
+                <span class="check-state">
+                  <i th:attr="data-lucide=${scanned} ? 'check' : 'minus'" class="size-3"></i>
+                  <span th:text="${scanned} ? #{viewer.check.clean} : #{viewer.security.not-scanned}">Clean</span>
+                </span>
+              </li>
+            </ul>
           </div>
 
-          <h3 class="mt-6 mb-2 text-xs font-semibold tracking-wider text-ink-400 uppercase" th:text="#{viewer.security.findings}">Findings</h3>
-          <p th:if="${report.findings().isEmpty()}" class="rounded-xl border border-dashed border-ink-200 p-4 text-center text-sm text-ink-500 dark:border-ink-700" th:text="#{viewer.security.none}">No active content, attachments or hidden data were found.</p>
-
+          <!-- Findings -->
+          <div th:unless="${report.findings().isEmpty()}">
+          <h3 class="panel-heading" th:text="#{viewer.security.findings}">Findings</h3>
           <ul class="space-y-2">
             <li th:each="finding : ${report.findings()}" class="rounded-xl border border-ink-200 p-3 dark:border-ink-800"
                 th:with="sev=${@formats.lower(finding.severity().name())}">
@@ -197,161 +257,179 @@
               </details>
             </li>
           </ul>
-
-          <button type="button" class="btn btn-ghost btn-sm mt-6 w-full text-ink-500" data-dialog-open="report-dialog"><i data-lucide="flag" class="size-3.5"></i><span th:text="#{viewer.report}">Report this document</span></button>
-        </section>
-
-        <!-- Metadata -->
-        <section data-tab-panel="metadata" class="p-5" hidden>
-          <div id="metadata-view">
-            <dl class="divide-y divide-ink-100 text-sm dark:divide-ink-800">
-              <div th:each="field : ${ {'title','author','subject','keywords','creator','producer','language'} }" class="grid grid-cols-[6.5rem_1fr] gap-3 py-2.5"
-                   th:with="value=${field == 'title'} ? ${meta.title()} : (${field == 'author'} ? ${meta.author()} : (${field == 'subject'} ? ${meta.subject()} : (${field == 'keywords'} ? ${meta.keywords()} : (${field == 'creator'} ? ${meta.creator()} : (${field == 'producer'} ? ${meta.producer()} : ${meta.language()})))))">
-                <dt class="text-ink-500" th:text="#{'meta.' + ${field}}">Title</dt>
-                <dd class="break-words" th:classappend="${value == null} ? 'text-ink-300 dark:text-ink-600'" th:text="${value ?: '—'}">Value</dd>
-              </div>
-              <div class="grid grid-cols-[6.5rem_1fr] gap-3 py-2.5">
-                <dt class="text-ink-500" th:text="#{meta.created}">Created</dt>
-                <dd><time th:if="${meta.creationDate() != null}" data-local th:datetime="${meta.creationDate()}" th:text="${meta.creationDate()}"></time><span th:unless="${meta.creationDate() != null}" class="text-ink-300 dark:text-ink-600">—</span></dd>
-              </div>
-              <div class="grid grid-cols-[6.5rem_1fr] gap-3 py-2.5">
-                <dt class="text-ink-500" th:text="#{meta.modified}">Modified</dt>
-                <dd><time th:if="${meta.modificationDate() != null}" data-local th:datetime="${meta.modificationDate()}" th:text="${meta.modificationDate()}"></time><span th:unless="${meta.modificationDate() != null}" class="text-ink-300 dark:text-ink-600">—</span></dd>
-              </div>
-              <div th:each="entry : ${meta.custom()}" class="grid grid-cols-[6.5rem_1fr] gap-3 py-2.5">
-                <dt class="truncate font-mono text-xs text-ink-500" th:text="${entry.key}" th:title="${entry.key}">Custom</dt>
-                <dd class="break-words" th:text="${entry.value}">Value</dd>
-              </div>
-            </dl>
-
-            <div class="mt-4 grid grid-cols-2 gap-2 text-xs">
-              <div class="rounded-lg bg-ink-50 px-3 py-2 dark:bg-ink-800/60"><span class="text-ink-500" th:text="#{meta.version}">PDF version</span><p class="font-semibold" th:text="${meta.pdfVersion()}">1.7</p></div>
-              <div class="rounded-lg bg-ink-50 px-3 py-2 dark:bg-ink-800/60"><span class="text-ink-500" th:text="#{meta.pages}">Pages</span><p class="font-semibold tabular-nums" th:text="${meta.pageCount()}">1</p></div>
-              <div class="rounded-lg bg-ink-50 px-3 py-2 dark:bg-ink-800/60"><span class="text-ink-500" th:text="#{meta.page-size}">Page size</span><p class="font-semibold tabular-nums" th:text="${#numbers.formatDecimal(meta.pageWidthMm(), 1, 0)} + ' × ' + ${#numbers.formatDecimal(meta.pageHeightMm(), 1, 0)} + ' mm'">210 × 297 mm</p></div>
-              <div class="rounded-lg bg-ink-50 px-3 py-2 dark:bg-ink-800/60"><span class="text-ink-500">XMP</span><p class="font-semibold" th:text="${meta.hasXmp()} ? #{meta.xmp-yes(${meta.xmpBytes()})} : #{common.no}">No</p></div>
-              <div class="rounded-lg bg-ink-50 px-3 py-2 dark:bg-ink-800/60"><span class="text-ink-500" th:text="#{meta.tagged}">Tagged</span><p class="font-semibold" th:text="${meta.tagged()} ? #{common.yes} : #{common.no}">No</p></div>
-              <div class="rounded-lg bg-ink-50 px-3 py-2 dark:bg-ink-800/60"><span class="text-ink-500" th:text="#{meta.encrypted}">Encrypted</span><p class="font-semibold" th:text="${meta.encrypted()} ? #{common.yes} : #{common.no}">No</p></div>
-            </div>
-
-            <div class="mt-5 grid gap-2">
-              <button type="button" id="metadata-edit" class="btn btn-secondary"><i data-lucide="pencil" class="size-4"></i><span th:text="#{viewer.metadata.edit}">Edit &amp; download</span></button>
-              <button type="button" id="metadata-strip" class="btn btn-secondary"><i data-lucide="eraser" class="size-4"></i><span th:text="#{viewer.metadata.strip}">Download without metadata</span></button>
-            </div>
-            <p class="hint text-center" th:text="#{viewer.metadata.note}">Edits create a new download. The shared copy stays unchanged.</p>
           </div>
 
-          <form id="metadata-form" class="space-y-3" hidden>
-            <div th:each="field : ${ {'title','author','subject','keywords','creator','producer','language'} }"
-                 th:with="value=${field == 'title'} ? ${meta.title()} : (${field == 'author'} ? ${meta.author()} : (${field == 'subject'} ? ${meta.subject()} : (${field == 'keywords'} ? ${meta.keywords()} : (${field == 'creator'} ? ${meta.creator()} : (${field == 'producer'} ? ${meta.producer()} : ${meta.language()})))))">
-              <label class="label" th:for="'meta-' + ${field}" th:text="#{'meta.' + ${field}}">Title</label>
-              <input class="input" th:id="'meta-' + ${field}" th:name="${field}" th:value="${value}" th:maxlength="${field == 'language'} ? 35 : 500">
+        </section>
+
+        <!-- Details -->
+        <section data-tab-panel="details" class="p-5" hidden>
+          <div id="metadata-view" class="space-y-6"
+               th:attr="data-created=${meta.creationDate()}"
+               th:with="hasMeta=${meta.title() != null or meta.author() != null or meta.subject() != null or meta.keywords() != null or meta.creator() != null or meta.producer() != null or meta.language() != null or meta.creationDate() != null or meta.modificationDate() != null or !meta.custom().isEmpty()}">
+            <!-- Metadata -->
+            <div>
+              <div class="panel-head">
+                <h3 class="panel-heading mb-0" th:text="#{viewer.tab.metadata}">Metadata</h3>
+                <button type="button" id="metadata-edit" class="panel-action"><i data-lucide="pencil" class="size-3.5"></i><span th:text="#{viewer.metadata.edit-short}">Edit</span></button>
+              </div>
+              <p id="metadata-edited" class="mb-2 flex items-center gap-2 rounded-lg bg-brand-500/10 px-3 py-2 text-xs leading-5 text-brand-800 dark:text-brand-200" hidden>
+                <i data-lucide="info" class="size-3.5 shrink-0"></i>
+                <span class="flex-1" th:text="#{viewer.metadata.edited}">Your changes apply to your downloads only.</span>
+                <button type="button" id="metadata-reset" class="shrink-0 font-semibold underline-offset-2 hover:underline" th:text="#{viewer.metadata.reset}">Undo</button>
+              </p>
+              <dl id="metadata-list" class="info-list" th:classappend="${hasMeta} ? '' : 'hidden'">
+                <th:block th:each="field : ${ {'title','author','subject','keywords','creator','producer','language'} }" th:with="value=${field == 'title'} ? ${meta.title()} : (${field == 'author'} ? ${meta.author()} : (${field == 'subject'} ? ${meta.subject()} : (${field == 'keywords'} ? ${meta.keywords()} : (${field == 'creator'} ? ${meta.creator()} : (${field == 'producer'} ? ${meta.producer()} : ${meta.language()})))))">
+                  <div th:attr="data-meta-field=${field}" th:hidden="${value == null}">
+                    <dt th:text="#{'meta.' + ${field}}">Title</dt>
+                    <dd th:text="${value}">Value</dd>
+                  </div>
+                </th:block>
+                <div th:if="${meta.creationDate() != null}" data-meta-extra>
+                  <dt th:text="#{meta.created}">Created</dt>
+                  <dd><time data-local th:datetime="${meta.creationDate()}" th:text="${meta.creationDate()}"></time></dd>
+                </div>
+                <div th:if="${meta.modificationDate() != null}" data-meta-extra>
+                  <dt th:text="#{meta.modified}">Modified</dt>
+                  <dd><time data-local th:datetime="${meta.modificationDate()}" th:text="${meta.modificationDate()}"></time></dd>
+                </div>
+                <div th:each="entry : ${meta.custom()}" data-meta-extra>
+                  <dt class="truncate font-mono text-xs" th:text="${entry.key}" th:title="${entry.key}">Custom</dt>
+                  <dd th:text="${entry.value}">Value</dd>
+                </div>
+              </dl>
+              <p id="metadata-empty" class="info-empty" th:classappend="${hasMeta} ? 'hidden' : ''" th:text="#{viewer.metadata.empty}">This document has no metadata.</p>
             </div>
-            <div class="flex gap-2 pt-2">
-              <button type="button" id="metadata-cancel" class="btn btn-secondary flex-1" th:text="#{common.cancel}">Cancel</button>
-              <button type="submit" class="btn btn-primary flex-1"><i data-lucide="download" class="size-4"></i><span th:text="#{viewer.metadata.download}">Download</span></button>
+
+            <!-- Document -->
+            <div>
+              <h3 class="panel-heading" th:text="#{viewer.document}">Document</h3>
+              <dl class="info-list">
+                <div><dt th:text="#{meta.pages}">Pages</dt><dd class="tabular-nums" th:text="${meta.pageCount()}">1</dd></div>
+                <div><dt th:text="#{meta.page-size}">Page size</dt><dd class="tabular-nums" th:text="${#numbers.formatDecimal(meta.pageWidthMm(), 1, 0)} + ' × ' + ${#numbers.formatDecimal(meta.pageHeightMm(), 1, 0)} + ' mm'">210 × 297 mm</dd></div>
+                <div><dt th:text="#{meta.version}">PDF version</dt><dd th:text="${meta.pdfVersion()}">1.7</dd></div>
+                <div><dt th:text="#{meta.tagged}">Tagged</dt><dd th:text="${meta.tagged()} ? #{common.yes} : #{common.no}">No</dd></div>
+                <div><dt th:text="#{meta.encrypted}">Encrypted</dt><dd th:text="${meta.encrypted()} ? #{common.yes} : #{common.no}">No</dd></div>
+                <div><dt>XMP</dt><dd th:text="${meta.hasXmp()} ? #{meta.xmp-yes(${meta.xmpBytes()})} : #{common.no}">No</dd></div>
+              </dl>
+            </div>
+
+            <!-- File -->
+            <div>
+              <h3 class="panel-heading" th:text="#{viewer.file}">File</h3>
+              <dl class="info-list">
+                <div><dt th:text="#{info.uploaded}">Uploaded</dt><dd><time data-relative th:datetime="${doc.createdAt()}" th:text="${doc.createdAt()}"></time></dd></div>
+                <div><dt th:text="#{viewer.share.expires}">Expires</dt><dd><time data-relative data-expires th:datetime="${doc.expiresAt()}" th:text="${doc.expiresAt()}"></time></dd></div>
+                <div><dt th:text="#{info.views}">Views</dt><dd class="tabular-nums" th:text="${doc.viewCount()}">1</dd></div>
+                <div><dt th:text="#{viewer.size}">Size</dt>
+                  <dd class="tabular-nums" th:title="#{info.original-size} + ' → ' + #{info.sanitized-size}">
+                    <span class="text-ink-400" th:text="${@formats.bytes(doc.originalSize())}">1.6 KB</span>
+                    <i data-lucide="arrow-right" class="mx-0.5 inline size-3 text-ink-400"></i>
+                    <span th:text="${@formats.bytes(doc.sanitizedSize())}">1.2 KB</span>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            <!-- Fingerprints -->
+            <div>
+              <h3 class="panel-heading" th:text="#{viewer.hashes}">Fingerprints (SHA-256)</h3>
+              <div class="space-y-2">
+                <button type="button" class="hash-row" th:attr="data-copy=${doc.originalSha256()}" th:title="#{common.copy}">
+                  <span class="min-w-0 flex-1">
+                    <span class="block text-[11px] font-medium text-ink-500 dark:text-ink-400" th:text="#{info.original-hash}">Original</span>
+                    <span class="mt-0.5 block truncate font-mono text-xs text-ink-800 dark:text-ink-200" th:text="${doc.originalSha256()}"></span>
+                  </span>
+                  <i data-lucide="copy" class="size-3.5 shrink-0 text-ink-400"></i>
+                </button>
+                <button type="button" class="hash-row" th:attr="data-copy=${doc.sanitizedSha256()}" th:title="#{common.copy}">
+                  <span class="min-w-0 flex-1">
+                    <span class="block text-[11px] font-medium text-ink-500 dark:text-ink-400" th:text="#{info.sanitized-hash}">Sanitized</span>
+                    <span class="mt-0.5 block truncate font-mono text-xs text-ink-800 dark:text-ink-200" th:text="${doc.sanitizedSha256()}"></span>
+                  </span>
+                  <i data-lucide="copy" class="size-3.5 shrink-0 text-ink-400"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Metadata editor -->
+          <form id="metadata-form" hidden>
+            <div class="flex items-center gap-2">
+              <button type="button" id="metadata-back" class="icon-btn size-8" th:title="#{common.cancel}" th:aria-label="#{common.cancel}"><i data-lucide="arrow-left" class="size-4"></i></button>
+              <h3 class="text-sm font-semibold" th:text="#{viewer.metadata.edit-title}">Edit metadata</h3>
+            </div>
+            <p class="mt-2 text-xs leading-5 text-ink-500 dark:text-ink-400" th:text="#{viewer.metadata.note}">Edits create a new download.</p>
+            <div class="mt-4 grid grid-cols-2 gap-x-3 gap-y-3">
+              <div th:each="field : ${ {'title','author','subject','keywords','creator','producer','language'} }" th:with="value=${field == 'title'} ? ${meta.title()} : (${field == 'author'} ? ${meta.author()} : (${field == 'subject'} ? ${meta.subject()} : (${field == 'keywords'} ? ${meta.keywords()} : (${field == 'creator'} ? ${meta.creator()} : (${field == 'producer'} ? ${meta.producer()} : ${meta.language()})))))"
+                   th:class="${field == 'creator' or field == 'producer'} ? 'col-span-1' : 'col-span-2'">
+                <label class="meta-label" th:for="'meta-' + ${field}" th:text="#{'meta.' + ${field}}">Title</label>
+                <input class="input input-compact" th:id="'meta-' + ${field}" th:name="${field}" th:value="${value}" th:maxlength="${field == 'language'} ? 35 : 500"
+                       th:placeholder="${field == 'language'} ? 'tr-TR' : ''">
+              </div>
+            </div>
+            <button type="button" id="metadata-clear" class="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"><i data-lucide="eraser" class="size-3.5"></i><span th:text="#{viewer.metadata.clear}">Remove all metadata</span></button>
+            <div class="mt-4 flex gap-2 border-t border-ink-200 pt-4 dark:border-ink-800">
+              <button type="button" id="metadata-cancel" class="btn btn-secondary btn-sm flex-1" th:text="#{common.cancel}">Cancel</button>
+              <button type="submit" class="btn btn-primary btn-sm flex-1"><i data-lucide="check" class="size-3.5"></i><span th:text="#{common.save}">Save</span></button>
             </div>
           </form>
         </section>
 
-        <!-- Share -->
-        <section data-tab-panel="share" class="space-y-5 p-5" hidden>
-          <div>
-            <label for="share-link" class="label" th:text="#{viewer.share.link}">Share link</label>
-            <div class="flex gap-2">
-              <input id="share-link" class="input font-mono text-xs" readonly th:value="${doc.shareUrl()}">
-              <button type="button" class="btn btn-primary shrink-0 px-3" data-copy="#share-link" th:title="#{common.copy}"><i data-lucide="copy" class="size-4"></i></button>
+        <!-- Highlights -->
+        <section data-tab-panel="notes" class="p-5" hidden>
+          <div class="mb-3 flex items-center justify-between">
+            <h3 class="panel-heading mb-0" th:text="#{viewer.marks.title}">Your highlights</h3>
+            <div id="mark-actions" class="flex items-center gap-1" hidden>
+              <button type="button" id="mark-clear" class="panel-action panel-action-danger" th:title="#{viewer.marks.clear}"><i data-lucide="eraser" class="size-3.5"></i><span th:text="#{viewer.marks.clear-short}">Clear</span></button>
             </div>
           </div>
-
-          <div class="flex items-center gap-4 rounded-2xl border border-ink-200 p-4 dark:border-ink-800">
-            <img th:src="@{/d/{id}/qr.svg(id=${doc.id()})}" alt="QR" class="size-28 rounded-lg bg-white p-1.5 ring-1 ring-ink-200" width="112" height="112" loading="lazy">
-            <div class="text-sm">
-              <p class="font-medium" th:text="#{viewer.share.qr}">Scan to open on a phone</p>
-              <button type="button" id="native-share" class="btn btn-secondary btn-sm mt-3"><i data-lucide="smartphone" class="size-3.5"></i><span th:text="#{viewer.share.native}">Share…</span></button>
-            </div>
+          <div id="mark-empty" class="rounded-2xl border border-dashed border-ink-200 px-5 py-8 text-center dark:border-ink-700">
+            <span class="mx-auto grid size-11 place-items-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-600/10 dark:bg-brand-500/10 dark:text-brand-400 dark:ring-brand-400/15"><i data-lucide="highlighter" class="size-5"></i></span>
+            <p class="mt-3 text-sm leading-6 text-ink-500 dark:text-ink-400" th:text="#{viewer.marks.empty}">Select text in the document to highlight it.</p>
           </div>
-
-          <ul class="space-y-2 text-sm">
-            <li class="flex items-center gap-3"><i data-lucide="calendar-clock" class="size-4 text-ink-400"></i><span th:text="#{viewer.share.expires}">Expires</span><time class="ml-auto font-medium" data-relative th:datetime="${doc.expiresAt()}" th:text="${doc.expiresAt()}"></time></li>
-            <li class="flex items-center gap-3"><i th:attr="data-lucide=${doc.passwordProtected()} ? 'lock' : 'lock-open'" class="size-4 text-ink-400"></i><span th:text="#{viewer.share.password}">Password</span><span class="ml-auto font-medium" th:text="${doc.passwordProtected()} ? #{common.on} : #{common.off}">Off</span></li>
-            <li class="flex items-center gap-3"><i data-lucide="flame" class="size-4 text-ink-400"></i><span th:text="#{viewer.share.one-time}">One-time link</span><span class="ml-auto font-medium" th:text="${doc.oneTime()} ? #{common.on} : #{common.off}">Off</span></li>
-          </ul>
-
-          <div th:if="${doc.oneTime()}" class="flex gap-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900 dark:bg-amber-500/10 dark:text-amber-100">
-            <i data-lucide="flame" class="mt-0.5 size-4 shrink-0"></i><span th:text="#{viewer.share.burned}">This was a one-time link. It no longer works for anyone else.</span>
-          </div>
-
-          <div id="owner-tools" class="space-y-3 rounded-2xl border border-rose-200 p-4 dark:border-rose-500/20" hidden>
-            <p class="flex items-center gap-2 text-sm font-semibold text-rose-700 dark:text-rose-300"><i data-lucide="key-round" class="size-4"></i><span th:text="#{viewer.owner.title}">You uploaded this</span></p>
-            <p class="text-xs text-ink-500" th:text="#{viewer.owner.text}">Keep this delete link private. Anyone who has it can remove the document.</p>
-            <div class="flex gap-2">
-              <input id="delete-link" class="input font-mono text-[11px]" readonly data-delete-link>
-              <button type="button" class="btn btn-secondary shrink-0 px-3" data-copy="#delete-link" th:title="#{common.copy}"><i data-lucide="copy" class="size-4"></i></button>
-            </div>
-            <button type="button" class="btn btn-danger w-full" data-delete-now><i data-lucide="trash-2" class="size-4"></i><span th:text="#{viewer.delete.now}">Delete now</span></button>
-          </div>
+          <div id="mark-list" class="space-y-5"></div>
         </section>
+      </div>
 
-        <!-- Info -->
-        <section data-tab-panel="info" class="p-5" hidden>
-          <dl class="divide-y divide-ink-100 text-sm dark:divide-ink-800">
-            <div class="flex justify-between gap-4 py-2.5"><dt class="text-ink-500" th:text="#{info.uploaded}">Uploaded</dt><dd><time data-relative th:datetime="${doc.createdAt()}" th:text="${doc.createdAt()}"></time></dd></div>
-            <div class="flex justify-between gap-4 py-2.5"><dt class="text-ink-500" th:text="#{info.views}">Views</dt><dd class="tabular-nums" th:text="${doc.viewCount()}">1</dd></div>
-            <div class="flex justify-between gap-4 py-2.5"><dt class="text-ink-500" th:text="#{info.original-size}">Original size</dt><dd class="tabular-nums" th:text="${@formats.bytes(doc.originalSize())}">1 MB</dd></div>
-            <div class="flex justify-between gap-4 py-2.5"><dt class="text-ink-500" th:text="#{info.sanitized-size}">Sanitized size</dt><dd class="tabular-nums" th:text="${@formats.bytes(doc.sanitizedSize())}">1 MB</dd></div>
-          </dl>
-
-          <h3 class="mt-6 mb-2 text-xs font-semibold tracking-wider text-ink-400 uppercase">SHA-256</h3>
-          <div class="space-y-2">
-            <button type="button" class="block w-full rounded-lg bg-ink-50 p-2.5 text-left transition hover:bg-ink-100 dark:bg-ink-800/60 dark:hover:bg-ink-800" th:attr="data-copy=${doc.originalSha256()}">
-              <span class="text-[11px] font-medium text-ink-500" th:text="#{info.original-hash}">Original</span>
-              <span class="mt-0.5 block font-mono text-[11px] break-all text-ink-700 dark:text-ink-300" th:text="${doc.originalSha256()}"></span>
-            </button>
-            <button type="button" class="block w-full rounded-lg bg-ink-50 p-2.5 text-left transition hover:bg-ink-100 dark:bg-ink-800/60 dark:hover:bg-ink-800" th:attr="data-copy=${doc.sanitizedSha256()}">
-              <span class="text-[11px] font-medium text-ink-500" th:text="#{info.sanitized-hash}">Sanitized</span>
-              <span class="mt-0.5 block font-mono text-[11px] break-all text-ink-700 dark:text-ink-300" th:text="${doc.sanitizedSha256()}"></span>
-            </button>
-          </div>
-
-          <div class="mt-6 mb-2 flex items-center justify-between">
-            <h3 class="text-xs font-semibold tracking-wider text-ink-400 uppercase" th:text="#{viewer.marks.title}">Your highlights</h3>
-            <button type="button" id="mark-clear" class="text-xs font-medium text-ink-500 hover:text-rose-600" hidden th:text="#{viewer.marks.clear}">Clear</button>
-          </div>
-          <p id="mark-empty" class="rounded-xl border border-dashed border-ink-200 p-4 text-center text-xs leading-5 text-ink-500 dark:border-ink-700" th:text="#{viewer.marks.empty}">Select text in the document to highlight it.</p>
-          <ul id="mark-list" class="space-y-1"></ul>
-
-          <button type="button" class="btn btn-ghost btn-sm mt-6 w-full text-ink-500" data-dialog-open="shortcuts-dialog"><i data-lucide="keyboard" class="size-3.5"></i><span th:text="#{viewer.shortcuts}">Keyboard shortcuts</span></button>
-        </section>
+      <!-- Stays at the bottom of the Security tab, however long it gets -->
+      <div data-tab-panel="security" class="shrink-0 border-t border-ink-200 p-2 dark:border-ink-800">
+        <button type="button" class="menu-item justify-center text-rose-600 dark:text-rose-400" data-dialog-open="report-dialog"><i data-lucide="flag" class="size-4"></i><span th:text="#{viewer.report}">Report this document</span></button>
       </div>
     </aside>
   </div>
 </div>
 
 <!-- Floating selection toolbar -->
-<div id="selection-menu" class="menu-pop fixed z-50 flex items-center gap-0.5" role="toolbar" th:aria-label="#{selection.label}" hidden>
-  <button type="button" class="sel-btn" data-action="copy" th:title="#{selection.copy}"><i data-lucide="copy" class="size-4"></i></button>
-  <span class="sel-sep"></span>
-  <button type="button" class="sel-btn" data-action="highlight" th:title="#{selection.highlight}">
-    <span class="relative"><i data-lucide="highlighter" class="size-4"></i><span data-current-color class="absolute -right-1 -bottom-1 size-2 rounded-full ring-2 ring-white dark:ring-ink-900"></span></span>
-  </button>
-  <div class="flex items-center gap-1 px-1">
-    <button type="button" class="swatch" data-color="#facc15" style="--c:#facc15" th:title="#{selection.color.yellow}"></button>
-    <button type="button" class="swatch" data-color="#4ade80" style="--c:#4ade80" th:title="#{selection.color.green}"></button>
-    <button type="button" class="swatch" data-color="#38bdf8" style="--c:#38bdf8" th:title="#{selection.color.blue}"></button>
-    <button type="button" class="swatch" data-color="#f472b6" style="--c:#f472b6" th:title="#{selection.color.pink}"></button>
-    <button type="button" class="swatch" data-color="#a78bfa" style="--c:#a78bfa" th:title="#{selection.color.purple}"></button>
+<div id="selection-menu" class="menu-pop sel-menu fixed z-50" role="toolbar" th:aria-label="#{selection.label}" hidden>
+  <div class="sel-row">
+    <button type="button" class="sel-btn" data-action="highlight" data-style="highlight" th:title="#{selection.highlight}"><i data-lucide="highlighter" class="size-4"></i></button>
+    <button type="button" class="sel-btn" data-action="text" data-style="text" th:title="#{selection.text}"><i data-lucide="baseline" class="size-4"></i></button>
+    <button type="button" class="sel-btn" data-action="underline" data-style="underline" th:title="#{selection.underline}"><i data-lucide="underline" class="size-4"></i></button>
+    <button type="button" class="sel-btn" data-action="strike" data-style="strike" th:title="#{selection.strike}"><i data-lucide="strikethrough" class="size-4"></i></button>
+    <span class="sel-sep"></span>
+    <button type="button" class="sel-btn" data-action="copy" th:title="#{selection.copy}"><i data-lucide="copy" class="size-4"></i></button>
+    <button type="button" class="sel-btn" data-action="find" th:title="#{selection.find}"><i data-lucide="file-search" class="size-4"></i></button>
+    <button type="button" class="sel-btn" data-action="web" th:title="#{selection.web}"><i data-lucide="globe" class="size-4"></i></button>
+    <button type="button" class="sel-btn" data-action="quote" th:title="#{selection.quote}"><i data-lucide="link" class="size-4"></i></button>
+    <button type="button" class="sel-btn" data-action="count" th:title="#{selection.count}"><i data-lucide="hash" class="size-4"></i></button>
   </div>
-  <button type="button" class="sel-btn" data-action="underline" th:title="#{selection.underline}"><i data-lucide="underline" class="size-4"></i></button>
-  <button type="button" class="sel-btn" data-action="strike" th:title="#{selection.strike}"><i data-lucide="strikethrough" class="size-4"></i></button>
-  <span class="sel-sep"></span>
-  <button type="button" class="sel-btn" data-action="find" th:title="#{selection.find}"><i data-lucide="file-search" class="size-4"></i></button>
-  <button type="button" class="sel-btn" data-action="web" th:title="#{selection.web}"><i data-lucide="globe" class="size-4"></i></button>
-  <button type="button" class="sel-btn" data-action="quote" th:title="#{selection.quote}"><i data-lucide="link" class="size-4"></i></button>
-  <button type="button" class="sel-btn" data-action="count" th:title="#{selection.count}"><i data-lucide="hash" class="size-4"></i></button>
+  <div class="sel-row sel-row-marks">
+    <div class="flex items-center px-1.5 py-1">
+      <button type="button" class="swatch" data-color="#facc15" style="--c:#facc15" th:title="#{selection.color.yellow}" th:aria-label="#{selection.color.yellow}"></button>
+      <button type="button" class="swatch" data-color="#22c55e" style="--c:#22c55e" th:title="#{selection.color.green}" th:aria-label="#{selection.color.green}"></button>
+      <button type="button" class="swatch" data-color="#3b82f6" style="--c:#3b82f6" th:title="#{selection.color.blue}" th:aria-label="#{selection.color.blue}"></button>
+      <button type="button" class="swatch" data-color="#ef4444" style="--c:#ef4444" th:title="#{selection.color.red}" th:aria-label="#{selection.color.red}"></button>
+      <button type="button" class="swatch" data-color="#f97316" style="--c:#f97316" th:title="#{selection.color.orange}" th:aria-label="#{selection.color.orange}"></button>
+      <button type="button" class="swatch" data-color="#a855f7" style="--c:#a855f7" th:title="#{selection.color.purple}" th:aria-label="#{selection.color.purple}"></button>
+      <label class="swatch swatch-custom" data-custom-color th:title="#{selection.color.custom}">
+        <input type="color" class="sr-only" value="#14b8a6" th:aria-label="#{selection.color.custom}">
+      </label>
+    </div>
+  </div>
 </div>
 
 <!-- External link warning -->
-<dialog id="link-dialog" class="dialog">
+<dialog id="link-dialog" class="modal">
   <div class="p-6">
     <span class="grid size-11 place-items-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"><i data-lucide="external-link" class="size-5"></i></span>
     <h2 class="mt-4 text-lg font-semibold"><span th:text="#{link.title}">Leaving SecurePDF</span></h2>
@@ -366,70 +444,68 @@
 </dialog>
 
 <!-- Report -->
-<dialog id="report-dialog" class="dialog">
-  <form id="report-form" class="p-6">
-    <span class="grid size-11 place-items-center rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"><i data-lucide="flag" class="size-5"></i></span>
-    <h2 class="mt-4 text-lg font-semibold" th:text="#{report.title}">Report this document</h2>
-    <p class="mt-1.5 text-sm text-ink-600 dark:text-ink-400" th:text="#{report.text}">Our moderators will review it. Reports are anonymous.</p>
-    <fieldset class="mt-5 grid grid-cols-2 gap-2">
-      <label th:each="reason, it : ${reportReasons}" class="flex cursor-pointer items-center gap-2 rounded-xl border border-ink-200 px-3 py-2.5 text-sm has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50 dark:border-ink-700 dark:has-[:checked]:bg-brand-500/10">
-        <input type="radio" name="reason" th:value="${reason}" th:checked="${it.first}" class="accent-brand-600">
-        <span th:text="#{'report.reason.' + ${reason}}">Malware</span>
-      </label>
-    </fieldset>
-    <label for="report-details" class="label mt-4" th:text="#{report.details}">Details (optional)</label>
-    <textarea id="report-details" name="details" rows="3" maxlength="2000" class="input"></textarea>
-    <div class="mt-6 flex justify-end gap-2">
-      <button type="button" class="btn btn-secondary" data-dialog-close th:text="#{common.cancel}">Cancel</button>
-      <button type="submit" class="btn btn-danger"><i data-lucide="flag" class="size-4"></i><span th:text="#{report.submit}">Send report</span></button>
+<dialog id="report-dialog" class="modal modal-wide" aria-labelledby="report-title">
+  <form id="report-form">
+    <header class="dialog-head">
+      <div class="min-w-0">
+        <h2 id="report-title" class="dialog-title" th:text="#{report.title}">Report this document</h2>
+        <p class="dialog-sub" th:text="#{report.text}">Moderators will review it. Reports are anonymous.</p>
+      </div>
+      <button type="button" class="dialog-x" data-dialog-close th:aria-label="#{common.close}"><i data-lucide="x" class="size-4"></i></button>
+    </header>
+
+    <div class="dialog-body space-y-5">
+      <fieldset>
+        <legend class="label" th:text="#{report.reason}">What is wrong with it?</legend>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <label th:each="reason, it : ${reportReasons}" class="report-reason">
+            <input type="radio" name="reason" th:value="${reason}" th:checked="${it.first}" class="peer sr-only">
+            <span class="report-radio" aria-hidden="true"></span>
+            <span class="min-w-0">
+              <span class="block text-sm font-medium text-ink-900 dark:text-white" th:text="#{'report.reason.' + ${reason}}">Malware</span>
+              <span class="mt-0.5 block text-xs leading-4 text-ink-500 dark:text-ink-400" th:text="#{'report.reason.' + ${reason} + '.hint'}">Tries to harm a device</span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div>
+        <div class="flex items-baseline justify-between">
+          <label for="report-details" class="label" th:text="#{report.details}">Details (optional)</label>
+          <span class="text-xs tabular-nums text-ink-400" data-report-count>0 / 2000</span>
+        </div>
+        <textarea id="report-details" name="details" rows="4" maxlength="2000" class="input resize-none" th:placeholder="#{report.details-placeholder}"></textarea>
+      </div>
     </div>
+
+    <footer class="dialog-foot justify-end">
+      <button type="button" class="btn btn-secondary" data-dialog-close th:text="#{common.cancel}">Cancel</button>
+      <button type="submit" class="btn btn-danger" th:text="#{report.submit}">Send report</button>
+    </footer>
   </form>
 </dialog>
 
-<!-- Created -->
-<dialog id="created-dialog" class="dialog">
-  <div class="p-6">
-    <div class="flex items-center gap-3">
-      <span class="grid size-11 place-items-center rounded-xl bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"><i data-lucide="circle-check" class="size-5"></i></span>
-      <div>
-        <h2 class="text-lg font-semibold" th:text="#{created.title}">Your PDF is safe to share</h2>
-        <p class="text-sm text-ink-500" th:text="#{created.text}">Anyone with the link can open the sanitized copy.</p>
-      </div>
-    </div>
-    <label for="created-link" class="label mt-6" th:text="#{viewer.share.link}">Share link</label>
-    <div class="flex gap-2">
-      <input id="created-link" class="input font-mono text-xs" readonly th:value="${doc.shareUrl()}">
-      <button type="button" class="btn btn-primary shrink-0" data-copy="#created-link"><i data-lucide="copy" class="size-4"></i><span th:text="#{common.copy}">Copy</span></button>
-    </div>
-    <div data-delete-row>
-      <label for="created-delete" class="label mt-4" th:text="#{created.delete}">Private delete link</label>
-      <div class="flex gap-2">
-        <input id="created-delete" class="input font-mono text-[11px]" readonly data-delete-link>
-        <button type="button" class="btn btn-secondary shrink-0" data-copy="#created-delete"><i data-lucide="copy" class="size-4"></i></button>
-      </div>
-      <p class="hint" th:text="#{created.delete-hint}">Save it somewhere safe. It is the only way to remove the document early.</p>
-    </div>
-    <div class="mt-6 flex justify-end"><button type="button" class="btn btn-secondary" data-dialog-close th:text="#{created.continue}">Open document</button></div>
-  </div>
-</dialog>
+<!-- Share -->
+<dialog th:replace="~{fragments/share :: dialog}"></dialog>
 
 <!-- Shortcuts -->
-<dialog id="shortcuts-dialog" class="dialog">
-  <div class="p-6">
-    <h2 class="text-lg font-semibold" th:text="#{viewer.shortcuts}">Keyboard shortcuts</h2>
-    <dl class="mt-4 grid grid-cols-[1fr_auto] gap-x-6 gap-y-2.5 text-sm">
-      <dt th:text="#{shortcut.search}">Search</dt><dd><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">F</kbd></dd>
-      <dt th:text="#{shortcut.next}">Next page</dt><dd><kbd class="kbd">J</kbd> / <kbd class="kbd">N</kbd></dd>
-      <dt th:text="#{shortcut.prev}">Previous page</dt><dd><kbd class="kbd">K</kbd> / <kbd class="kbd">P</kbd></dd>
-      <dt th:text="#{shortcut.zoom}">Zoom</dt><dd><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">+</kbd> / <kbd class="kbd">−</kbd></dd>
-      <dt th:text="#{shortcut.fit}">Fit width</dt><dd><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">0</kbd></dd>
-      <dt th:text="#{shortcut.rotate}">Rotate</dt><dd><kbd class="kbd">R</kbd></dd>
-      <dt th:text="#{shortcut.panel}">Side panel</dt><dd><kbd class="kbd">I</kbd></dd>
-      <dt th:text="#{shortcut.thumbs}">Thumbnails</dt><dd><kbd class="kbd">T</kbd></dd>
-      <dt th:text="#{shortcut.first-last}">First / last page</dt><dd><kbd class="kbd">Home</kbd> / <kbd class="kbd">End</kbd></dd>
-    </dl>
-    <div class="mt-6 flex justify-end"><button type="button" class="btn btn-secondary" data-dialog-close th:text="#{common.close}">Close</button></div>
-  </div>
+<dialog id="shortcuts-dialog" class="modal" aria-labelledby="shortcuts-title">
+  <header class="dialog-head">
+    <h2 id="shortcuts-title" class="dialog-title" th:text="#{viewer.shortcuts}">Keyboard shortcuts</h2>
+    <button type="button" class="dialog-x" data-dialog-close th:aria-label="#{common.close}"><i data-lucide="x" class="size-4"></i></button>
+  </header>
+  <dl class="shortcut-list">
+    <div><dt th:text="#{shortcut.search}">Search</dt><dd><kbd class="kbd">Ctrl</kbd><kbd class="kbd">F</kbd></dd></div>
+    <div><dt th:text="#{shortcut.next}">Next page</dt><dd><kbd class="kbd">J</kbd><span>/</span><kbd class="kbd">N</kbd></dd></div>
+    <div><dt th:text="#{shortcut.prev}">Previous page</dt><dd><kbd class="kbd">K</kbd><span>/</span><kbd class="kbd">P</kbd></dd></div>
+    <div><dt th:text="#{shortcut.first-last}">First / last page</dt><dd><kbd class="kbd">Home</kbd><span>/</span><kbd class="kbd">End</kbd></dd></div>
+    <div><dt th:text="#{shortcut.zoom}">Zoom</dt><dd><kbd class="kbd">Ctrl</kbd><kbd class="kbd">+</kbd><span>/</span><kbd class="kbd">−</kbd></dd></div>
+    <div><dt th:text="#{shortcut.fit}">Fit width</dt><dd><kbd class="kbd">Ctrl</kbd><kbd class="kbd">0</kbd></dd></div>
+    <div><dt th:text="#{shortcut.rotate}">Rotate</dt><dd><kbd class="kbd">R</kbd></dd></div>
+    <div><dt th:text="#{shortcut.present}">Presentation</dt><dd><kbd class="kbd">F5</kbd></dd></div>
+    <div><dt th:text="#{shortcut.thumbs}">Thumbnails</dt><dd><kbd class="kbd">T</kbd></dd></div>
+    <div><dt th:text="#{viewer.shortcuts}">Keyboard shortcuts</dt><dd><kbd class="kbd">?</kbd></dd></div>
+  </dl>
 </dialog>
 </body>
 </html>

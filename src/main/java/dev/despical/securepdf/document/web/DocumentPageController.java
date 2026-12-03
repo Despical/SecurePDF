@@ -20,6 +20,7 @@ package dev.despical.securepdf.document.web;
 
 import dev.despical.securepdf.blob.PdfBlob;
 import dev.despical.securepdf.common.ClientIp;
+import dev.despical.securepdf.common.ShortId;
 import dev.despical.securepdf.config.AppProperties;
 import dev.despical.securepdf.document.AccessTokenService;
 import dev.despical.securepdf.document.Document;
@@ -27,6 +28,7 @@ import dev.despical.securepdf.document.DocumentService;
 import dev.despical.securepdf.qr.QrCodeService;
 import dev.despical.securepdf.ratelimit.RateLimitService;
 import dev.despical.securepdf.report.ReportReason;
+import dev.despical.securepdf.settings.SettingsService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -65,17 +67,24 @@ public class DocumentPageController {
     private final QrCodeService qrCodes;
     private final RateLimitService rateLimits;
     private final AppProperties properties;
+    private final SettingsService settings;
 
     @GetMapping("/d/{id}")
     public String view(@PathVariable UUID id,
                        @CookieValue(name = UNLOCK_COOKIE, required = false) String unlockToken,
-                       HttpServletResponse response, Model model) {
+                       HttpServletRequest request, HttpServletResponse response, Model model) {
         Document document = documentService.requireLive(id);
+
+        // Old long links still open, under the short address (the unlock cookie is scoped to it).
+        String shortId = ShortId.encode(id);
+        if (!request.getRequestURI().endsWith("/d/" + shortId)) {
+            return "redirect:/d/" + shortId;
+        }
         noStore(response);
 
         if (document.isPasswordProtected()
             && !tokens.verify(AccessTokenService.Purpose.UNLOCK, id, unlockToken)) {
-            model.addAttribute("documentId", id);
+            model.addAttribute("documentId", ShortId.encode(id));
             model.addAttribute("filename", document.getOriginalFilename());
             return "document/unlock";
         }
@@ -83,6 +92,7 @@ public class DocumentPageController {
         documentService.registerView(document);
         model.addAttribute("doc", toView(document));
         model.addAttribute("reportReasons", ReportReason.values());
+        model.addAttribute("retentionChoices", settings.retentionChoices());
         return "document/viewer";
     }
 
@@ -93,12 +103,12 @@ public class DocumentPageController {
         Document document = documentService.requireLive(id);
 
         if (!document.isPasswordProtected()) {
-            return "redirect:/d/" + id;
+            return "redirect:/d/" + ShortId.encode(id);
         }
 
         if (!documentService.checkPassword(document, password)) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            model.addAttribute("documentId", id);
+            model.addAttribute("documentId", ShortId.encode(id));
             model.addAttribute("filename", document.getOriginalFilename());
             model.addAttribute("invalid", true);
             return "document/unlock";
@@ -109,16 +119,16 @@ public class DocumentPageController {
             .httpOnly(true)
             .secure(properties.security().secureCookies())
             .sameSite("Strict")
-            .path("/d/" + id)
+            .path("/d/" + ShortId.encode(id))
             .maxAge(UNLOCK_TTL)
             .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
-        return "redirect:/d/" + id;
+        return "redirect:/d/" + ShortId.encode(id);
     }
 
     @GetMapping("/d/{id}/delete")
     public String deletePage(@PathVariable UUID id, Model model) {
-        model.addAttribute("documentId", id);
+        model.addAttribute("documentId", ShortId.encode(id));
         return "document/delete";
     }
 
@@ -126,7 +136,7 @@ public class DocumentPageController {
     public ResponseEntity<String> qr(@PathVariable UUID id) {
         return ResponseEntity.ok()
             .cacheControl(CacheControl.maxAge(Duration.ofDays(1)).cachePublic())
-            .body(qrCodes.svg(properties.baseUrlNoSlash() + "/d/" + id));
+            .body(qrCodes.svg(properties.baseUrlNoSlash() + "/d/" + ShortId.encode(id)));
     }
 
     private DocumentView toView(Document document) {
@@ -138,7 +148,7 @@ public class DocumentPageController {
         return new DocumentView(
             id,
             document.getOriginalFilename(),
-            properties.baseUrlNoSlash() + "/d/" + id,
+            properties.baseUrlNoSlash() + "/d/" + ShortId.encode(id),
             fileUrl,
             fileUrl + "&download=true",
             token,
