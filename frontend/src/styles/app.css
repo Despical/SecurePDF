@@ -854,6 +854,65 @@
   @media (width < 40rem) {
     .cmp-stage { @apply my-4; transform: scale(0.78); }
   }
+
+  /* Lists */
+  .cmp-list {
+    @apply mt-auto grid auto-rows-fr gap-2 sm:grid-cols-2;
+  }
+
+  .cmp-item {
+    @apply flex min-h-14 items-center gap-3 rounded-xl border border-ink-200/70 bg-white/80 px-3 py-2.5 text-sm font-medium
+      text-ink-800 backdrop-blur dark:border-ink-800 dark:bg-ink-900/50 dark:text-ink-100;
+  }
+
+  .cmp-icon {
+    @apply grid size-8 shrink-0 place-items-center rounded-lg;
+  }
+
+  .cmp-before .cmp-icon { @apply bg-rose-500/10 text-rose-600 dark:text-rose-300; }
+  .cmp-after .cmp-icon { @apply bg-brand-500/10 text-brand-700 dark:text-brand-300; }
+
+  /* Connector */
+  .cmp-bridge {
+    @apply flex items-center justify-center gap-3 py-1 lg:flex-col lg:py-0;
+  }
+
+  .cmp-bridge-line {
+    @apply h-px flex-1 bg-gradient-to-r from-rose-300/70 to-brand-400/70 lg:h-auto lg:w-px lg:bg-gradient-to-b
+      dark:from-rose-400/30 dark:to-brand-400/40;
+  }
+
+  .cmp-bridge-mark {
+    @apply grid size-14 shrink-0 place-items-center rounded-2xl border border-ink-200 bg-white
+      shadow-[0_12px_30px_-12px_rgb(11_14_22/0.35)] dark:border-ink-700 dark:bg-ink-900;
+  }
+
+  .cmp-bridge-label {
+    @apply max-w-[9rem] text-center text-[11px] leading-4 font-semibold tracking-wider text-ink-400 uppercase lg:max-w-[5rem];
+  }
+
+  /* Feature bento */
+  .bento {
+    @apply relative flex flex-col overflow-hidden rounded-3xl border border-ink-200/80 bg-ink-50/60 p-6 transition duration-300
+      hover:border-ink-300 sm:p-7 dark:border-ink-800 dark:bg-ink-900/40 dark:hover:border-ink-700;
+  }
+
+  .bento-art {
+    @apply mb-7 flex h-36 items-center justify-center rounded-2xl border border-ink-200/70 bg-white p-6
+      dark:border-ink-800 dark:bg-ink-950/60;
+  }
+
+  .bento-title {
+    @apply font-display text-xl font-semibold tracking-tight text-ink-950 dark:text-white;
+  }
+
+  .bento-text {
+    @apply mt-2 text-[15px] leading-7 text-ink-600 dark:text-ink-400;
+  }
+
+  .burn-bar {
+    animation: burn 6s linear infinite;
+  }
 }
 
 @keyframes doc-scan {
@@ -861,6 +920,11 @@
   12% { opacity: 1; }
   80% { opacity: 1; }
   100% { transform: translateY(5.5rem); opacity: 0; }
+}
+
+@keyframes burn {
+  from { width: 100%; }
+  to { width: 0%; }
 }
 
 @keyframes eye-blink {
