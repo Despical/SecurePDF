@@ -45,7 +45,11 @@ html.dark.invert-pages #viewerContainer .pdfViewer .page .canvasWrapper {
   border-radius: 2px;
 }
 
-/* User highlights painted over the page (screen only, never saved to the PDF) */
+/*
+ * User highlights painted over the page (screen only, never saved to the PDF).
+ * Pages stay white in dark mode, so the colours multiply onto them; only
+ * inverted (dark) pages need the screen blend.
+ */
 .spdf-mark-layer {
   position: absolute;
   inset: 0;
@@ -54,7 +58,7 @@ html.dark.invert-pages #viewerContainer .pdfViewer .page .canvasWrapper {
   mix-blend-mode: multiply;
 }
 
-html.dark .spdf-mark-layer {
+html.dark.invert-pages .spdf-mark-layer {
   mix-blend-mode: screen;
 }
 
