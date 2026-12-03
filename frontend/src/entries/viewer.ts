@@ -189,12 +189,100 @@ document.querySelector('#rotate')?.addEventListener('click', () => {
 
 document.querySelector('#invert-pages')?.addEventListener('click', (event) => {
   const enabled = document.documentElement.classList.toggle('invert-pages');
-  (event.currentTarget as HTMLElement).setAttribute('aria-pressed', String(enabled));
+  (event.currentTarget as HTMLElement).setAttribute('aria-checked', String(enabled));
 });
 
-document.querySelector('#fullscreen')?.addEventListener('click', () => {
-  if (document.fullscreenElement) void document.exitFullscreen();
-  else void document.documentElement.requestFullscreen();
+/* "More" menu */
+const moreToggle = document.querySelector<HTMLButtonElement>('#more-toggle')!;
+const moreMenu = document.querySelector<HTMLElement>('#more-menu')!;
+
+function setMore(open: boolean): void {
+  moreMenu.hidden = !open;
+  moreToggle.setAttribute('aria-expanded', String(open));
+  if (open) moreMenu.querySelector<HTMLElement>('.menu-item')?.focus({ preventScroll: true });
+}
+
+moreToggle.addEventListener('click', () => setMore(moreMenu.hidden !== false));
+moreMenu.addEventListener('click', (event) => {
+  // Toggles stay open so their state change is visible.
+  if ((event.target as Element).closest('.menu-item:not([role=menuitemcheckbox]):not([data-theme-toggle]):not(#rotate)')) setMore(false);
+});
+document.addEventListener('pointerdown', (event) => {
+  if (!moreMenu.hidden && !(event.target as Element).closest('#more-menu, #more-toggle')) setMore(false);
+});
+moreMenu.addEventListener('keydown', (event) => {
+  const items = Array.from(moreMenu.querySelectorAll<HTMLElement>('.menu-item')).filter((item) => item.offsetParent);
+  const index = items.indexOf(document.activeElement as HTMLElement);
+
+  if (event.key === 'Escape') {
+    setMore(false);
+    moreToggle.focus();
+  } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    items[(index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+  }
+});
+
+/* Presentation: the document alone, full screen, one page at a time */
+const stage = container.parentElement!;
+let beforePresenting: { scale: string; scroll: number } | null = null;
+
+function present(): void {
+  if (!document.fullscreenElement) void stage.requestFullscreen().catch(() => undefined);
+}
+
+document.querySelectorAll('[data-present]').forEach((button) => button.addEventListener('click', present));
+
+document.addEventListener('fullscreenchange', () => {
+  const presenting = document.fullscreenElement === stage;
+  stage.classList.toggle('presenting', presenting);
+
+  if (presenting) {
+    beforePresenting = { scale: viewer.currentScaleValue, scroll: viewer.scrollMode };
+    const page = viewer.currentPageNumber;
+    viewer.scrollMode = ScrollMode.PAGE;
+    viewer.currentScaleValue = 'page-fit';
+    viewer.currentPageNumber = page;
+  } else if (beforePresenting) {
+    const page = viewer.currentPageNumber;
+    viewer.scrollMode = beforePresenting.scroll;
+    viewer.currentScaleValue = beforePresenting.scale;
+    viewer.currentPageNumber = page;
+    beforePresenting = null;
+  }
+});
+
+window.addEventListener('resize', () => {
+  if (stage.classList.contains('presenting')) viewer.currentScaleValue = 'page-fit';
+});
+
+container.addEventListener('click', (event) => {
+  if (!stage.classList.contains('presenting') || (event.target as Element).closest('a')) return;
+  if (event.clientX < window.innerWidth / 3) viewer.previousPage(); else viewer.nextPage();
+});
+
+/* Save the current page as an image */
+document.querySelector('[data-snapshot]')?.addEventListener('click', async () => {
+  if (!pdfDocument) return;
+
+  const number = viewer.currentPageNumber;
+  const page = await pdfDocument.getPage(number);
+  const viewport = page.getViewport({ scale: 2, rotation: (page.rotate + viewer.pagesRotation) % 360 });
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.floor(viewport.width);
+  canvas.height = Math.floor(viewport.height);
+  await page.render({ canvas, viewport }).promise;
+
+  canvas.toBlob((blob) => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `${doc.name.replace(/\.pdf$/i, '')}-${number}.png`;
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast(t('viewer.snapshot.saved', number), 'camera');
+  }, 'image/png');
 });
 
 container.addEventListener('wheel', (event) => {
@@ -740,6 +828,26 @@ document.addEventListener('keydown', (event) => {
     event.preventDefault();
     viewer.currentScaleValue = 'page-width';
     return;
+  }
+
+  if (event.key === 'F5' && !mod) {
+    event.preventDefault();
+    present();
+    return;
+  }
+
+  if (stage.classList.contains('presenting') && !typing) {
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(event.key)) {
+      event.preventDefault();
+      viewer.nextPage();
+      return;
+    }
+
+    if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(event.key)) {
+      event.preventDefault();
+      viewer.previousPage();
+      return;
+    }
   }
 
   if (typing || mod || event.altKey) return;

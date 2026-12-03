@@ -92,3 +92,21 @@ html.dark .spdf-mark-layer {
   height: auto;
   display: block;
 }
+
+/* Presentation mode */
+.presenting #viewerContainer {
+  display: flex;
+  align-items: center;
+  background: #000;
+}
+
+.presenting #viewerContainer .pdfViewer {
+  padding: 0;
+  margin: auto;
+}
+
+.presenting #viewerContainer .pdfViewer .page {
+  margin: 0 auto;
+  border-radius: 0;
+  box-shadow: none;
+}
