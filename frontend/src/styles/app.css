@@ -611,6 +611,73 @@
     @apply rotate-180 text-ink-900 dark:text-white;
   }
 
+  /* Legal pages */
+  .legal-layout {
+    @apply grid items-start gap-10 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12;
+  }
+
+  .legal-nav {
+    @apply hidden rounded-2xl border border-ink-200 p-3 lg:sticky lg:top-24 lg:block dark:border-ink-800;
+    transition: top 0.2s ease;
+  }
+
+  .legal-nav > strong {
+    @apply mb-2 block px-2.5 pt-1 text-xs font-semibold tracking-[0.12em] text-ink-500 uppercase dark:text-ink-400;
+  }
+
+  .legal-nav a {
+    @apply block rounded-lg px-2.5 py-2 text-sm font-medium text-ink-600 transition hover:bg-ink-100 hover:text-ink-900
+      dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-white;
+  }
+
+  .legal-nav a.is-current {
+    @apply bg-ink-100 text-ink-900 dark:bg-ink-800 dark:text-white;
+  }
+
+  .legal-article {
+    @apply overflow-hidden rounded-2xl border border-ink-200 dark:border-ink-800;
+    counter-reset: legal;
+  }
+
+  .legal-article > section {
+    @apply border-b border-ink-200 px-6 py-8 last:border-b-0 sm:px-8 dark:border-ink-800;
+    scroll-margin-top: 6rem;
+  }
+
+  .legal-article.prose-page h2 {
+    @apply mt-0 mb-3 font-display text-xl;
+  }
+
+  .legal-article[data-numbered] h2::before {
+    counter-increment: legal;
+    content: counter(legal) ". ";
+  }
+
+  .legal-note {
+    @apply text-[13px] leading-6 text-ink-500 lg:col-start-2 dark:text-ink-400;
+  }
+
+  .legal-note a {
+    @apply font-medium text-ink-700 underline decoration-ink-300 underline-offset-[3px] transition hover:text-brand-700
+      hover:decoration-brand-500 dark:text-ink-200 dark:decoration-ink-600 dark:hover:text-brand-300;
+  }
+
+  .section-title {
+    @apply font-display text-4xl leading-[1.05] font-bold tracking-[-0.03em] text-balance text-ink-950 sm:text-5xl dark:text-white;
+  }
+
+  .arrow-link {
+    @apply inline-flex items-center gap-2 text-sm font-semibold text-ink-900 dark:text-white;
+  }
+
+  .arrow-link > svg {
+    @apply transition-transform duration-200;
+  }
+
+  .arrow-link:hover > svg {
+    @apply translate-x-1;
+  }
+
   /* Upload panel: the top sheet of a small, slowly fanning stack. */
   .sheet {
     @apply absolute inset-0 rounded-[1.75rem] border border-ink-200 bg-white

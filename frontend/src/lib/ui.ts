@@ -370,8 +370,100 @@ function initTimes(): void {
   });
 }
 
+/* ------------------------------------------------------------------ */
+/* In-page links                                                      */
+/* ------------------------------------------------------------------ */
+
+function initAnchors(): void {
+  document.addEventListener('click', (event) => {
+    const link = (event.target as Element).closest<HTMLAnchorElement>('a[href*="#"]');
+
+    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+
+    const url = new URL(link.href, location.href);
+
+    if (url.origin !== location.origin || url.pathname !== location.pathname || !url.hash) return;
+
+    const target = document.getElementById(decodeURIComponent(url.hash.slice(1)));
+
+    if (!target) return;
+
+    event.preventDefault();
+    const nav = document.getElementById('mobile-nav');
+    if (nav && !nav.hidden) {
+      nav.hidden = true;
+      document.querySelector('[data-toggle="mobile-nav"]')?.setAttribute('aria-expanded', 'false');
+    }
+
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    history.pushState(null, '', url.hash);
+  });
+}
+
+/**
+ * Fills an "On this page" list from the numbered sections of a legal page
+ * and marks the section currently being read.
+ */
+function initToc(): void {
+  const nav = document.querySelector<HTMLElement>('[data-toc]');
+  const sections = Array.from(document.querySelectorAll<HTMLElement>('.legal-article > section[id]'));
+
+  if (!nav || sections.length === 0) return;
+
+  const numbered = document.querySelector('.legal-article[data-numbered]') !== null;
+  const links = sections.map((section, index) => {
+    const link = document.createElement('a');
+    link.href = `#${section.id}`;
+    const title = section.querySelector('h2')?.textContent?.trim() ?? section.id;
+    link.textContent = numbered ? `${index + 1}. ${title}` : title;
+    nav.append(link);
+    return link;
+  });
+
+  const article = document.querySelector<HTMLElement>('.legal-article')!;
+  let frame = 0;
+
+  // The section whose heading passed a line near the top is the current one;
+  // at the very bottom the last section wins, even when it is short.
+  const update = () => {
+    frame = 0;
+    const line = window.innerHeight * 0.3;
+    const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    let current = 0;
+    sections.forEach((section, index) => {
+      if (section.getBoundingClientRect().top <= line) current = index;
+    });
+    if (atBottom) current = sections.length - 1;
+    links.forEach((link, index) => link.classList.toggle('is-current', index === current));
+  };
+
+  // Stick the menu low enough that, once the page is fully scrolled, its
+  // bottom lines up with the bottom of the article instead of floating above it.
+  const align = () => {
+    const minTop = 96;
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    const articleBottomAtEnd = article.getBoundingClientRect().bottom + window.scrollY - maxScroll;
+    // Never below where the menu sits on its own, or it would jump down on load.
+    const natural = nav.parentElement!.getBoundingClientRect().top + window.scrollY;
+    const top = Math.min(articleBottomAtEnd - nav.offsetHeight, window.innerHeight - nav.offsetHeight - 24, natural);
+    nav.style.top = `${Math.max(minTop, Math.round(top))}px`;
+    update();
+  };
+
+  window.addEventListener('scroll', () => {
+    if (!frame) frame = requestAnimationFrame(update);
+  }, { passive: true });
+  window.addEventListener('resize', align);
+  window.addEventListener('load', align);
+  align();
+}
+
 export function initCommon(): void {
   initTheme();
+  initAnchors();
+  initToc();
+  enhanceSelects();
   initCopyButtons();
   initMenus();
   initConfirmations();
