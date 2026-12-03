@@ -119,3 +119,34 @@ html.dark.invert-pages .spdf-ink-layer {
   border-radius: 0;
   box-shadow: none;
 }
+
+/* Spotlight on one mark: the rest of the page and the other pages dim. */
+.spdf-spotlight {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  animation: spotlight-in 0.25s ease-out;
+}
+
+.spdf-spotlight svg {
+  width: 100%;
+  height: 100%;
+  fill: rgb(6 9 16 / 0.55);
+}
+
+#viewer .page {
+  transition: filter 0.25s ease;
+}
+
+#viewer.has-spotlight .page:not(.is-spotlit) {
+  filter: brightness(0.45);
+}
+
+@keyframes spotlight-in {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spdf-spotlight { animation: none; }
+}
