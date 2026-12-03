@@ -141,6 +141,10 @@
       transition duration-150 select-none disabled:cursor-not-allowed disabled:opacity-50;
   }
 
+  .btn-xl {
+    @apply rounded-2xl px-5 py-3.5 text-[15px];
+  }
+
   .btn-sm {
     @apply rounded-lg px-3 py-1.5 text-xs;
   }
