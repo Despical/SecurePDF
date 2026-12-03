@@ -886,43 +886,102 @@ const markIcon: Record<Mark['style'], string> = {
 function renderMarkList(): void {
   const list = document.querySelector<HTMLElement>('#mark-list');
   const empty = document.querySelector<HTMLElement>('#mark-empty');
-  const clear = document.querySelector<HTMLElement>('#mark-clear');
+  const actions = document.querySelector<HTMLElement>('#mark-actions');
 
   if (!list) return;
 
   const all = marks.all();
   list.replaceChildren();
   if (empty) empty.hidden = all.length > 0;
-  if (clear) clear.hidden = all.length === 0;
+  if (actions) actions.hidden = all.length === 0;
 
-  for (const mark of all) {
-    const item = document.createElement('li');
-    item.className = 'group flex items-start gap-2 rounded-lg p-2 hover:bg-ink-50 dark:hover:bg-ink-800/60';
-    item.innerHTML = `
-      <span class="mt-1 size-2.5 shrink-0 rounded-full"></span>
-      <button type="button" class="min-w-0 flex-1 text-left">
-        <span class="line-clamp-2 text-xs text-ink-700 dark:text-ink-200"></span>
-        <span class="mt-0.5 block text-[11px] text-ink-400"></span>
-      </button>
-      <button type="button" class="icon-btn size-7 opacity-0 group-hover:opacity-100" data-remove><i data-lucide="x" class="size-3.5"></i></button>`;
-    (item.firstElementChild as HTMLElement).style.background = mark.color;
-    item.querySelector('button span')!.textContent = mark.text;
-    item.querySelectorAll('button span')[1].textContent = t('viewer.marks.page', mark.page);
-    item.querySelector('button')!.addEventListener('click', () => {
-      viewer.currentPageNumber = mark.page;
-    });
-    item.querySelector('[data-remove]')!.addEventListener('click', () => {
-      marks.remove(mark.id);
-      renderAllMarks();
-    });
-    list.append(item);
+  // Grouped by page, in page order; within a page, in the order they were made.
+  const pages = new Map<number, Mark[]>();
+  for (const mark of all) pages.set(mark.page, [...(pages.get(mark.page) ?? []), mark]);
+
+  for (const page of [...pages.keys()].sort((a, b) => a - b)) {
+    const group = document.createElement('section');
+    group.className = 'mark-group';
+    const heading = document.createElement('h4');
+    heading.textContent = t('viewer.marks.page', page);
+    const items = document.createElement('ul');
+    items.className = 'space-y-2';
+    group.append(heading, items);
+
+    for (const mark of pages.get(page)!) {
+      const item = document.createElement('li');
+      item.className = 'mark-item group';
+      item.dataset.id = mark.id;
+      item.classList.toggle('is-hidden', Boolean(mark.hidden));
+      item.classList.toggle('is-spotlit', mark.id === spotlight);
+      item.style.setProperty('--c', mark.color);
+      item.innerHTML = `
+        <button type="button" class="min-w-0 flex-1 cursor-pointer py-0.5 text-left" data-focus>
+          <span class="line-clamp-3 text-[13px] leading-5 text-ink-800 dark:text-ink-100"><span class="rounded-sm px-0.5 box-decoration-clone" data-text></span></span>
+        </button>
+        <button type="button" class="mark-eye" data-eye aria-pressed="true">
+          <svg class="eye-toggle size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="eye-ball"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></g><path class="eye-slash" d="m3 3 18 18" pathLength="1"/></svg>
+        </button>
+        <button type="button" class="mark-remove" data-remove title="${t('viewer.marks.remove')}" aria-label="${t('viewer.marks.remove')}"><i data-lucide="x" class="size-3.5"></i></button>`;
+      const text = item.querySelector<HTMLElement>('[data-text]')!;
+      text.textContent = mark.text;
+      if (mark.style === 'highlight') text.style.background = `color-mix(in oklab, ${mark.color} 28%, transparent)`;
+      if (mark.style === 'underline') text.style.textDecoration = `underline 2px ${mark.color}`;
+      if (mark.style === 'strike') text.style.textDecoration = `line-through 2px ${mark.color}`;
+      if (mark.style === 'text') text.style.color = mark.color;
+      const eye = item.querySelector<HTMLButtonElement>('[data-eye]')!;
+      const syncEye = () => {
+        // The slash is drawn in while the mark is hidden.
+        eye.toggleAttribute('data-revealed', Boolean(mark.hidden));
+        eye.setAttribute('aria-pressed', String(!mark.hidden));
+        eye.title = t(mark.hidden ? 'viewer.marks.show' : 'viewer.marks.hide');
+        eye.setAttribute('aria-label', eye.title);
+      };
+      syncEye();
+      eye.addEventListener('animationend', () => eye.classList.remove('is-blinking'));
+      eye.addEventListener('click', () => {
+        mark.hidden = !marks.toggle(mark.id);
+        syncEye();
+        eye.classList.remove('is-blinking');
+        void eye.offsetWidth;
+        eye.classList.add('is-blinking');
+        item.classList.toggle('is-hidden', Boolean(mark.hidden));
+        if (mark.hidden && spotlight === mark.id) setSpotlight(null);
+        renderMarksForPage(mark.page);
+      });
+      item.querySelector('[data-focus]')!.addEventListener('click', () => {
+        if (spotlight === mark.id) {
+          setSpotlight(null);
+          return;
+        }
+        // Bring the mark itself into view, a third of the way down.
+        const page = viewerElement.querySelector<HTMLElement>(`.page[data-page-number="${mark.page}"]`);
+        const first = rotateRect(mark.rects[0], viewer.pagesRotation);
+        if (page) {
+          const top = page.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
+          container.scrollTo({ top: top + first.y * page.clientHeight - container.clientHeight / 3, behavior: 'smooth' });
+        } else {
+          viewer.currentPageNumber = mark.page;
+        }
+        if (!mark.hidden) setSpotlight(mark.id);
+      });
+      item.querySelector('[data-remove]')!.addEventListener('click', () => {
+        if (spotlight === mark.id) setSpotlight(null);
+        marks.remove(mark.id);
+        renderAllMarks();
+      });
+      items.append(item);
+    }
+
+    list.append(group);
   }
 
   renderIcons(list);
 }
 
-document.querySelector('#mark-clear')?.addEventListener('click', async () => {
-  if (await confirmDialog(t('viewer.marks.clear-confirm'))) {
+
+document.querySelector('#mark-clear')?.addEventListener('click', async (event) => {
+  if (await confirmDialog(t('viewer.marks.clear-confirm'), true, event.currentTarget as Element)) {
     marks.clear();
     renderAllMarks();
   }
