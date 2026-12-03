@@ -159,32 +159,88 @@
   </section>
 
   <!-- What gets removed -->
-  <section class="container-page pt-24">
-    <div class="card overflow-hidden">
-      <div class="grid lg:grid-cols-[1fr_1.3fr]">
-        <div class="relative overflow-hidden bg-ink-950 p-8 text-white sm:p-10">
-          <div class="glow-orb pointer-events-none absolute -bottom-24 -left-24 size-80"></div>
-          <div class="relative">
-            <span class="grid size-11 place-items-center rounded-xl bg-white/10 ring-1 ring-white/15"><i data-lucide="shield-ban" class="size-5 text-brand-300"></i></span>
-            <h2 class="mt-6 text-2xl font-bold tracking-tight sm:text-3xl" th:text="#{home.removed.title}">What never reaches your screen</h2>
-            <p class="mt-4 text-sm leading-7 text-ink-300" th:text="#{home.removed.text}">These are the tricks real-world PDF malware uses. Each one is detected, reported and stripped before you see a single page.</p>
-            <a href="/security" class="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-brand-300 hover:text-brand-200">
-              <span th:text="#{home.removed.more}">Read the security model</span><i data-lucide="arrow-right" class="size-4"></i>
-            </a>
+  <section class="container-page pt-24 lg:pt-32">
+    <div class="mx-auto max-w-2xl text-center">
+      <h2 class="section-title" th:text="#{home.removed.title}">What we take out</h2>
+      <p class="mt-5 text-lg leading-8 text-ink-600 dark:text-ink-300" th:text="#{home.removed.text}">These are the parts attackers use most.</p>
+    </div>
+
+    <div class="cmp mt-14">
+      <!-- Before -->
+      <article class="cmp-card cmp-before">
+        <header class="cmp-head">
+          <span class="cmp-pill"><span class="cmp-dot"></span><span th:text="#{home.compare.before.label}">Before</span></span>
+          <h3 class="cmp-title" th:text="#{home.compare.before.title}">The PDF you received</h3>
+          <p class="cmp-text" th:text="#{home.compare.before.text}">Looks like an ordinary document. Underneath, it can carry these.</p>
+        </header>
+
+        <div class="cmp-stage" aria-hidden="true">
+          <div class="cmp-page">
+            <span class="cmp-line w-[55%] !bg-ink-300 dark:!bg-ink-500"></span>
+            <span class="cmp-line w-[88%]"></span>
+            <span class="cmp-line w-[76%]"></span>
+            <span class="cmp-block"></span>
+            <span class="cmp-line w-[82%]"></span>
+            <span class="cmp-line w-[64%]"></span>
           </div>
+          <span class="cmp-tag cmp-tag-a"><i data-lucide="code" class="size-3.5"></i>/JavaScript</span>
+          <span class="cmp-tag cmp-tag-b"><i data-lucide="paperclip" class="size-3.5"></i>invoice.exe</span>
+          <span class="cmp-tag cmp-tag-c"><i data-lucide="zap" class="size-3.5"></i>/OpenAction</span>
+          <span class="cmp-tag cmp-tag-d"><i data-lucide="link" class="size-3.5"></i>file://</span>
         </div>
-        <ul class="grid gap-px bg-ink-200/70 sm:grid-cols-2 dark:bg-ink-800">
-          <li th:each="item : ${ {'braces:javascript','power:launch','paperclip:attachments','zap:auto-actions','link-2:uris','layers:revisions','file-warning:polyglot','image:media'} }"
-              th:with="parts=${#strings.arraySplit(item, ':')}"
-              class="flex gap-4 bg-white p-6 dark:bg-ink-900">
-            <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300"><i th:attr="data-lucide=${parts[0]}" class="size-4"></i></span>
-            <div>
-              <h3 class="text-sm font-semibold" th:text="#{'home.removed.' + ${parts[1]} + '.title'}">JavaScript</h3>
-              <p class="mt-1 text-xs leading-5 text-ink-500 dark:text-ink-400" th:text="#{'home.removed.' + ${parts[1]} + '.text'}">Description</p>
-            </div>
+
+        <ul class="cmp-list">
+          <li th:each="row : ${ {'javascript@@code','uris@@link','media@@image','auto-actions@@mouse-pointer-click','launch@@monitor','attachments@@paperclip','revisions@@history','polyglot@@layers'} }" th:with="key=${#strings.substringBefore(row, '@@')}, glyph=${#strings.substringAfter(row, '@@')}"
+              class="cmp-item" th:title="#{'home.removed.' + ${key} + '.text'}">
+            <span class="cmp-icon"><i th:attr="data-lucide=${glyph}" class="size-4"></i></span>
+            <span th:text="#{'home.removed.' + ${key} + '.title'}">JavaScript</span>
           </li>
         </ul>
+      </article>
+
+      <!-- The step in between -->
+      <div class="cmp-bridge" aria-hidden="true">
+        <span class="cmp-bridge-line"></span>
+        <span class="cmp-bridge-mark">
+          <th:block th:replace="~{fragments/layout :: logo('size-7')}"></th:block>
+        </span>
+        <span class="cmp-bridge-label" th:text="#{home.compare.step}">Rebuilt from scratch</span>
+        <span class="cmp-bridge-line"></span>
       </div>
+
+      <!-- After -->
+      <article class="cmp-card cmp-after">
+        <header class="cmp-head">
+          <span class="cmp-pill"><span class="cmp-dot"></span><span th:text="#{home.compare.after.label}">After</span></span>
+          <h3 class="cmp-title" th:text="#{home.compare.after.title}">The copy you open</h3>
+          <p class="cmp-text" th:text="#{home.compare.after.text}">Same pages, same text. Nothing hidden, nothing that runs.</p>
+        </header>
+
+        <div class="cmp-stage" aria-hidden="true">
+          <div class="cmp-page">
+            <span class="cmp-line w-[55%] !bg-ink-300 dark:!bg-ink-500"></span>
+            <span class="cmp-line w-[88%]"></span>
+            <span class="cmp-line w-[76%]"></span>
+            <span class="cmp-block"></span>
+            <span class="cmp-line w-[82%]"></span>
+            <span class="cmp-line w-[64%]"></span>
+          </div>
+          <span class="cmp-seal"><i data-lucide="shield-check" class="size-4"></i><span th:text="#{risk.clean}">Clean</span></span>
+        </div>
+
+        <ul class="cmp-list">
+          <li th:each="row : ${ {'javascript@@code','uris@@link','media@@image','auto-actions@@mouse-pointer-click','launch@@monitor','attachments@@paperclip','revisions@@history','polyglot@@layers'} }" th:with="key=${#strings.substringBefore(row, '@@')}, glyph=${#strings.substringAfter(row, '@@')}" class="cmp-item">
+            <span class="cmp-icon"><i th:attr="data-lucide=${glyph}" class="size-4"></i></span>
+            <span th:text="#{'home.compare.' + ${key} + '.kept'}">Text and fonts</span>
+          </li>
+        </ul>
+      </article>
+    </div>
+
+    <div class="mt-10 flex justify-center">
+      <a href="/security" class="arrow-link">
+        <span th:text="#{home.removed.more}">Read the full security overview</span><i data-lucide="arrow-right" class="size-4"></i>
+      </a>
     </div>
   </section>
 
