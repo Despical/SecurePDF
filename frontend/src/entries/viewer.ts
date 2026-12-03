@@ -795,6 +795,74 @@ function renderMarksForPage(pageNumber: number): void {
   }
 }
 
+type Rect = Mark['rects'][number];
+
+/**
+ * Marks are stored on the page as it looks without the viewer's rotation, so
+ * they stay on their words when the pages are turned (and in downloads).
+ * Turns a rectangle by {@code degrees} clockwise, in page fractions.
+ */
+function rotateRect({ x, y, w, h }: Rect, degrees: number): Rect {
+  switch (((degrees % 360) + 360) % 360) {
+    case 90: return { x: 1 - y - h, y: x, w: h, h: w };
+    case 180: return { x: 1 - x - w, y: 1 - y - h, w, h };
+    case 270: return { x: y, y: 1 - x - w, w: h, h: w };
+    default: return { x, y, w, h };
+  }
+}
+
+/* Spotlight: a mark picked in the list stays bright, everything else dims. */
+let spotlight: string | null = null;
+
+function setSpotlight(id: string | null): void {
+  spotlight = id;
+  viewerElement.querySelectorAll('.spdf-spotlight').forEach((element) => element.remove());
+  viewerElement.querySelectorAll('.page.is-spotlit').forEach((page) => page.classList.remove('is-spotlit'));
+  viewerElement.classList.toggle('has-spotlight', id !== null);
+  document.querySelectorAll<HTMLElement>('#mark-list .mark-item').forEach((item) => {
+    item.classList.toggle('is-spotlit', item.dataset.id === id);
+  });
+
+  const mark = id ? marks.all().find((candidate) => candidate.id === id) : undefined;
+  if (!mark) {
+    spotlight = null;
+    viewerElement.classList.remove('has-spotlight');
+    return;
+  }
+
+  const page = viewerElement.querySelector<HTMLElement>(`.page[data-page-number="${mark.page}"]`);
+  if (!page) return;
+  page.classList.add('is-spotlit');
+
+  // One dark sheet over the page with holes cut where the mark is.
+  const pad = 0.004;
+  const holes = mark.rects.map((stored) => {
+    const r = rotateRect(stored, viewer.pagesRotation);
+    const x = Math.max(0, r.x - pad);
+    const y = Math.max(0, r.y - pad);
+    const w = Math.min(1 - x, r.w + pad * 2);
+    const hh = Math.min(1 - y, r.h + pad * 2);
+    return `M${x} ${y}h${w}v${hh}h${-w}z`;
+  }).join('');
+  const overlay = document.createElement('div');
+  overlay.className = 'spdf-spotlight';
+  overlay.innerHTML = `<svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path fill-rule="evenodd" d="M0 0h1v1h-1z${holes}"/></svg>`;
+  page.append(overlay);
+}
+
+// Clicking anywhere else turns the spotlight off.
+document.addEventListener('pointerdown', (event) => {
+  if (!spotlight) return;
+  const item = (event.target as Element).closest<HTMLElement>('#mark-list .mark-item');
+  if (item?.dataset.id === spotlight) return;
+  setSpotlight(null);
+}, true);
+
+eventBus.on('rotationchanging', () => requestAnimationFrame(() => {
+  renderAllMarks();
+  if (spotlight) setSpotlight(spotlight);
+}));
+
 function renderAllMarks(): void {
   viewerElement.querySelectorAll<HTMLElement>('.page[data-page-number]').forEach((page) => {
     renderMarksForPage(Number(page.dataset.pageNumber));
@@ -802,7 +870,18 @@ function renderAllMarks(): void {
   renderMarkList();
 }
 
-eventBus.on('pagerendered', ({ pageNumber }: { pageNumber: number }) => renderMarksForPage(pageNumber));
+eventBus.on('pagerendered', ({ pageNumber }: { pageNumber: number }) => {
+  renderMarksForPage(pageNumber);
+  if (spotlight) setSpotlight(spotlight);
+});
+
+// One icon per mark style, the same in the toolbar, the list and the toasts.
+const markIcon: Record<Mark['style'], string> = {
+  highlight: 'highlighter',
+  text: 'baseline',
+  underline: 'underline',
+  strike: 'strikethrough',
+};
 
 function renderMarkList(): void {
   const list = document.querySelector<HTMLElement>('#mark-list');
@@ -883,7 +962,8 @@ function addMark(style: Mark['style'], color: string): void {
   }
 
   for (const [page, rects] of byPage) {
-    marks.add({ page, rects: mergeRects(rects), color, style, text: text.slice(0, 280) });
+    const upright = mergeRects(rects).map((rect) => rotateRect(rect, 360 - viewer.pagesRotation));
+    marks.add({ page, rects: upright, color, style, text: text.slice(0, 280) });
   }
 
   selection.removeAllRanges();
