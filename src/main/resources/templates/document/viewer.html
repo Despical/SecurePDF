@@ -400,26 +400,32 @@
 </div>
 
 <!-- Floating selection toolbar -->
-<div id="selection-menu" class="menu-pop fixed z-50 flex items-center gap-0.5" role="toolbar" th:aria-label="#{selection.label}" hidden>
-  <button type="button" class="sel-btn" data-action="copy" th:title="#{selection.copy}"><i data-lucide="copy" class="size-4"></i></button>
-  <span class="sel-sep"></span>
-  <button type="button" class="sel-btn" data-action="highlight" th:title="#{selection.highlight}">
-    <span class="relative"><i data-lucide="highlighter" class="size-4"></i><span data-current-color class="absolute -right-1 -bottom-1 size-2 rounded-full ring-2 ring-white dark:ring-ink-900"></span></span>
-  </button>
-  <div class="flex items-center gap-1 px-1">
-    <button type="button" class="swatch" data-color="#facc15" style="--c:#facc15" th:title="#{selection.color.yellow}"></button>
-    <button type="button" class="swatch" data-color="#4ade80" style="--c:#4ade80" th:title="#{selection.color.green}"></button>
-    <button type="button" class="swatch" data-color="#38bdf8" style="--c:#38bdf8" th:title="#{selection.color.blue}"></button>
-    <button type="button" class="swatch" data-color="#f472b6" style="--c:#f472b6" th:title="#{selection.color.pink}"></button>
-    <button type="button" class="swatch" data-color="#a78bfa" style="--c:#a78bfa" th:title="#{selection.color.purple}"></button>
+<div id="selection-menu" class="menu-pop sel-menu fixed z-50" role="toolbar" th:aria-label="#{selection.label}" hidden>
+  <div class="sel-row">
+    <button type="button" class="sel-btn" data-action="highlight" data-style="highlight" th:title="#{selection.highlight}"><i data-lucide="highlighter" class="size-4"></i></button>
+    <button type="button" class="sel-btn" data-action="text" data-style="text" th:title="#{selection.text}"><i data-lucide="baseline" class="size-4"></i></button>
+    <button type="button" class="sel-btn" data-action="underline" data-style="underline" th:title="#{selection.underline}"><i data-lucide="underline" class="size-4"></i></button>
+    <button type="button" class="sel-btn" data-action="strike" data-style="strike" th:title="#{selection.strike}"><i data-lucide="strikethrough" class="size-4"></i></button>
+    <span class="sel-sep"></span>
+    <button type="button" class="sel-btn" data-action="copy" th:title="#{selection.copy}"><i data-lucide="copy" class="size-4"></i></button>
+    <button type="button" class="sel-btn" data-action="find" th:title="#{selection.find}"><i data-lucide="file-search" class="size-4"></i></button>
+    <button type="button" class="sel-btn" data-action="web" th:title="#{selection.web}"><i data-lucide="globe" class="size-4"></i></button>
+    <button type="button" class="sel-btn" data-action="quote" th:title="#{selection.quote}"><i data-lucide="link" class="size-4"></i></button>
+    <button type="button" class="sel-btn" data-action="count" th:title="#{selection.count}"><i data-lucide="hash" class="size-4"></i></button>
   </div>
-  <button type="button" class="sel-btn" data-action="underline" th:title="#{selection.underline}"><i data-lucide="underline" class="size-4"></i></button>
-  <button type="button" class="sel-btn" data-action="strike" th:title="#{selection.strike}"><i data-lucide="strikethrough" class="size-4"></i></button>
-  <span class="sel-sep"></span>
-  <button type="button" class="sel-btn" data-action="find" th:title="#{selection.find}"><i data-lucide="file-search" class="size-4"></i></button>
-  <button type="button" class="sel-btn" data-action="web" th:title="#{selection.web}"><i data-lucide="globe" class="size-4"></i></button>
-  <button type="button" class="sel-btn" data-action="quote" th:title="#{selection.quote}"><i data-lucide="link" class="size-4"></i></button>
-  <button type="button" class="sel-btn" data-action="count" th:title="#{selection.count}"><i data-lucide="hash" class="size-4"></i></button>
+  <div class="sel-row sel-row-marks">
+    <div class="flex items-center px-1.5 py-1">
+      <button type="button" class="swatch" data-color="#facc15" style="--c:#facc15" th:title="#{selection.color.yellow}" th:aria-label="#{selection.color.yellow}"></button>
+      <button type="button" class="swatch" data-color="#22c55e" style="--c:#22c55e" th:title="#{selection.color.green}" th:aria-label="#{selection.color.green}"></button>
+      <button type="button" class="swatch" data-color="#3b82f6" style="--c:#3b82f6" th:title="#{selection.color.blue}" th:aria-label="#{selection.color.blue}"></button>
+      <button type="button" class="swatch" data-color="#ef4444" style="--c:#ef4444" th:title="#{selection.color.red}" th:aria-label="#{selection.color.red}"></button>
+      <button type="button" class="swatch" data-color="#f97316" style="--c:#f97316" th:title="#{selection.color.orange}" th:aria-label="#{selection.color.orange}"></button>
+      <button type="button" class="swatch" data-color="#a855f7" style="--c:#a855f7" th:title="#{selection.color.purple}" th:aria-label="#{selection.color.purple}"></button>
+      <label class="swatch swatch-custom" data-custom-color th:title="#{selection.color.custom}">
+        <input type="color" class="sr-only" value="#14b8a6" th:aria-label="#{selection.color.custom}">
+      </label>
+    </div>
+  </div>
 </div>
 
 <!-- External link warning -->

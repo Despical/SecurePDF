@@ -888,7 +888,7 @@ function addMark(style: Mark['style'], color: string): void {
 
   selection.removeAllRanges();
   renderAllMarks();
-  toast(t(`viewer.marks.added.${style}`), style === 'highlight' ? 'highlighter' : style);
+  toast(t(`viewer.marks.added.${style}`), markIcon[style]);
 }
 
 /**
@@ -918,11 +918,9 @@ function mergeRects(rects: Mark['rects']): Mark['rects'] {
 
 const selectionMenu = new SelectionMenu(document.querySelector<HTMLElement>('#selection-menu')!, container, {
   copy: (text) => void copyText(text),
-  highlight: (color) => addMark('highlight', color),
-  underline: (color) => addMark('underline', color),
-  strike: (color) => addMark('strike', color),
+  mark: (style, color) => addMark(style, color),
   find: (text) => openSearch(text),
-  web: (text) => window.open(`https://duckduckgo.com/?q=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer'),
+  web: (text) => window.open(`https://www.google.com/search?q=${encodeURIComponent(text.slice(0, 500))}`, '_blank', 'noopener,noreferrer'),
   quote: (text) => void copyText(`${doc.shareUrl}#q=${encodeURIComponent(text.slice(0, 200))}`, t('viewer.quote-copied')),
   count: (text) => {
     const words = text.trim().split(/\s+/).filter(Boolean).length;

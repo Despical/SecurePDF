@@ -415,19 +415,62 @@
       dark:hover:text-white dark:aria-selected:text-white;
   }
 
+  .sel-menu {
+    @apply flex flex-col p-1;
+  }
+
+  .sel-row {
+    @apply flex items-center gap-0.5;
+  }
+
+  .sel-row + .sel-row {
+    @apply mt-1 border-t border-ink-200 pt-1 dark:border-ink-700/80;
+  }
+
   .sel-btn {
-    @apply grid size-8 place-items-center rounded-lg text-ink-600 transition hover:bg-ink-100 hover:text-ink-900
+    @apply relative grid size-8 place-items-center rounded-lg text-ink-600 transition hover:bg-ink-100 hover:text-ink-900
       dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-white;
   }
 
+  /* The style that a colour swatch applies, underlined in the current colour. */
+  .sel-btn[aria-pressed="true"] {
+    @apply bg-ink-100 text-ink-900 dark:bg-ink-800 dark:text-white;
+  }
+
+  .sel-btn[aria-pressed="true"]::after {
+    content: "";
+    @apply absolute inset-x-2 bottom-1 h-0.5 rounded-full;
+    background: var(--c);
+  }
+
   .sel-sep {
-    @apply mx-0.5 h-5 w-px bg-ink-200 dark:bg-ink-700;
+    @apply mx-1 h-5 w-px bg-ink-200 dark:bg-ink-700;
   }
 
   .swatch {
-    @apply size-4 rounded-full ring-offset-2 ring-offset-white transition hover:scale-110
-      aria-pressed:ring-2 aria-pressed:ring-ink-400 dark:ring-offset-ink-900;
+    @apply relative size-5 cursor-pointer rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)] transition hover:scale-110;
     background: var(--c);
+  }
+
+  /* The chosen colour gets a clear ring, whatever its hue. */
+  .swatch[aria-pressed="true"],
+  .swatch-custom[data-active] {
+    @apply ring-2 ring-ink-900 ring-offset-2 ring-offset-white dark:ring-white dark:ring-offset-ink-900;
+  }
+
+  .sel-row-marks > div {
+    @apply flex-1 justify-start gap-3;
+  }
+
+  .swatch-custom {
+    background: conic-gradient(from 0deg, #ef4444, #f97316, #facc15, #22c55e, #06b6d4, #3b82f6, #a855f7, #ec4899, #ef4444);
+  }
+
+  .swatch-custom[data-active] {
+    background:
+      linear-gradient(var(--c), var(--c)) center / 60% 60% no-repeat,
+      conic-gradient(from 0deg, #ef4444, #f97316, #facc15, #22c55e, #06b6d4, #3b82f6, #a855f7, #ec4899, #ef4444);
+    background-clip: padding-box;
   }
 
   .nav-item {

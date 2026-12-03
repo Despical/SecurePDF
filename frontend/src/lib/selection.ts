@@ -72,9 +72,7 @@ export class MarkStore {
 
 export interface SelectionActions {
   copy(text: string): void;
-  highlight(color: string): void;
-  underline(color: string): void;
-  strike(color: string): void;
+  mark(style: MarkStyle, color: string): void;
   find(text: string): void;
   web(text: string): void;
   quote(text: string): void;
@@ -82,19 +80,79 @@ export interface SelectionActions {
 }
 
 const COLOR_KEY = 'spdf:mark-color';
+const STYLE_KEY = 'spdf:mark-style';
+const PALETTE_KEY = 'spdf:mark-palette';
+const PALETTE_SIZE = 6;
+const STYLES: MarkStyle[] = ['highlight', 'text', 'underline', 'strike'];
 
 export class SelectionMenu {
   private color: string;
+  private style: MarkStyle;
   private text = '';
   private frame = 0;
+  private savedRange: Range | null = null;
+  private readonly picker: HTMLInputElement | null;
+  private palette: string[];
+  /** Names of the built-in colours, read from the markup; picked colours show their hex code. */
+  private readonly names = new Map<string, string>();
 
   constructor(
     private readonly menu: HTMLElement,
     private readonly scope: HTMLElement,
     private readonly actions: SelectionActions,
   ) {
-    this.color = this.storedColor();
+    this.color = this.stored(COLOR_KEY) ?? '#facc15';
+    const style = this.stored(STYLE_KEY) as MarkStyle | null;
+    this.style = style && STYLES.includes(style) ? style : 'highlight';
+    this.picker = menu.querySelector<HTMLInputElement>('[data-custom-color] input');
+    const presets = Array.from(menu.querySelectorAll<HTMLElement>('[data-color]'), (swatch) => {
+      this.names.set(swatch.dataset.color!, swatch.title);
+      return swatch.dataset.color!;
+    });
+    this.palette = this.storedPalette() ?? presets;
+    this.renderPalette();
     this.syncSwatches();
+
+    // The native colour picker takes focus: keep the selection to apply the colour to,
+    // and keep the menu open (update() leaves it alone while a range is saved).
+    const custom = menu.querySelector<HTMLElement>('[data-custom-color]');
+    custom?.addEventListener('click', (event) => {
+      event.preventDefault();
+      if (!this.picker) return;
+      const selection = window.getSelection();
+      this.savedRange = selection && selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
+      this.picker.value = this.color.startsWith('#') && this.color.length === 7 ? this.color : '#14b8a6';
+
+      try {
+        this.picker.showPicker();
+      } catch {
+        this.picker.click();
+      }
+    });
+    // Closing the picker without a choice: forget the saved selection on the next interaction.
+    document.addEventListener('pointerdown', (event) => {
+      if (this.savedRange && !menu.contains(event.target as Node)) this.savedRange = null;
+    }, true);
+    this.picker?.addEventListener('change', () => {
+      if (!this.picker) return;
+      this.color = this.picker.value;
+      this.store(COLOR_KEY, this.color);
+      // A picked colour goes to the front of the palette; the last one makes room.
+      this.palette = [this.color, ...this.palette.filter((color) => color !== this.color)].slice(0, PALETTE_SIZE);
+      this.store(PALETTE_KEY, JSON.stringify(this.palette));
+      this.renderPalette();
+      this.syncSwatches();
+
+      if (this.savedRange) {
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(this.savedRange);
+        this.savedRange = null;
+        this.actions.mark(this.style, this.color);
+      }
+
+      this.hide();
+    });
 
     document.addEventListener('selectionchange', () => this.schedule());
     scope.addEventListener('scroll', () => this.hide(), { passive: true });
@@ -106,7 +164,7 @@ export class SelectionMenu {
       }
     });
 
-    // Keep the selection alive while interacting with the menu.
+    // Keep the selection alive while interacting with the menu (but let the colour picker open).
     menu.addEventListener('mousedown', (event) => event.preventDefault());
     menu.addEventListener('click', (event) => this.onClick(event));
   }
@@ -118,6 +176,8 @@ export class SelectionMenu {
 
   private update(): void {
     const selection = window.getSelection();
+
+    if (this.savedRange) return;
 
     if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
       this.hide();
@@ -186,29 +246,31 @@ export class SelectionMenu {
 
     if (!target) return;
 
+    // A preset colour applies the current style right away.
     if (target.dataset.color) {
       this.color = target.dataset.color;
-      this.saveColor();
+      this.store(COLOR_KEY, this.color);
       this.syncSwatches();
-      this.actions.highlight(this.color);
+      this.actions.mark(this.style, this.color);
       this.hide();
       return;
     }
 
     const text = this.text;
+    const action = target.dataset.action ?? '';
 
-    switch (target.dataset.action) {
+    if ((STYLES as string[]).includes(action)) {
+      this.style = action as MarkStyle;
+      this.store(STYLE_KEY, this.style);
+      this.syncSwatches();
+      this.actions.mark(this.style, this.color);
+      this.hide();
+      return;
+    }
+
+    switch (action) {
       case 'copy':
         this.actions.copy(text);
-        break;
-      case 'highlight':
-        this.actions.highlight(this.color);
-        break;
-      case 'underline':
-        this.actions.underline(this.color);
-        break;
-      case 'strike':
-        this.actions.strike(this.color);
         break;
       case 'find':
         this.actions.find(text);
@@ -244,9 +306,9 @@ export class SelectionMenu {
     }
   }
 
-  private saveColor(): void {
+  private store(key: string, value: string): void {
     try {
-      localStorage.setItem(COLOR_KEY, this.color);
+      localStorage.setItem(key, value);
     } catch {
       /* ignore */
     }
