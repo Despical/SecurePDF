@@ -826,6 +826,57 @@
     display: block;
   }
 
+  /* Viewer chrome */
+  .modal-wide {
+    width: min(94vw, 34rem);
+  }
+
+  .viewer-pill {
+    @apply items-center gap-0.5 rounded-xl bg-ink-100/80 p-1 dark:bg-ink-800/70;
+  }
+
+  .pill-btn {
+    @apply size-7 place-items-center rounded-lg text-ink-500 transition hover:bg-white hover:text-ink-900 hover:shadow-sm
+      disabled:pointer-events-none disabled:opacity-35 aria-pressed:text-brand-600
+      dark:text-ink-400 dark:hover:bg-ink-700 dark:hover:text-white dark:aria-pressed:text-brand-400;
+  }
+
+
+  .pill-sep {
+    @apply mx-1 h-4 w-px bg-ink-300/70 dark:bg-ink-700;
+  }
+
+  .zoom-select {
+    @apply h-7 w-[7.5rem] rounded-md border-0 bg-transparent pl-2 text-sm font-medium text-ink-700 transition hover:bg-white
+      dark:text-ink-200 dark:hover:bg-ink-700;
+  }
+
+  .menu-item {
+    @apply flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-ink-700 transition hover:bg-ink-100
+      dark:text-ink-200 dark:hover:bg-ink-800;
+  }
+
+  .menu-item > svg:first-child,
+  .menu-item > i:first-child {
+    @apply text-ink-400;
+  }
+
+  .menu-item.text-rose-600 > svg:first-child {
+    @apply text-current;
+  }
+
+  .menu-check {
+    @apply invisible text-brand-600 dark:text-brand-400;
+  }
+
+  .menu-item[aria-checked="true"] .menu-check {
+    @apply visible;
+  }
+
+  .menu-sep {
+    @apply my-1.5 block h-px bg-ink-200 dark:bg-ink-800;
+  }
+
   /* What we take out: before / after */
   .cmp {
     @apply grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1fr)] lg:gap-0;

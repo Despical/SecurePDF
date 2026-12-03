@@ -8,34 +8,40 @@
      th:attr="data-id=${doc.id()},data-file-url=${doc.fileUrl()},data-download-url=${doc.downloadUrl()},data-token=${doc.accessToken()},data-name=${doc.filename()},data-share-url=${doc.shareUrl()}">
 
   <!-- Top bar -->
-  <header class="relative z-30 flex h-14 shrink-0 items-center gap-2 border-b border-ink-200 bg-white/90 px-2 backdrop-blur-xl sm:px-3 dark:border-ink-800 dark:bg-ink-900/90">
+  <header class="relative z-30 flex h-14 shrink-0 items-center gap-3 border-b border-ink-200 bg-white/90 px-2.5 backdrop-blur-xl sm:px-3 dark:border-ink-800 dark:bg-ink-900/90"
+          th:with="riskColor=${level == 'clean'} ? 'text-brand-600 dark:text-brand-400' : (${level == 'low'} ? 'text-sky-600 dark:text-sky-400' : (${level == 'suspicious'} ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'))">
     <div class="absolute inset-x-0 bottom-0 h-0.5 transition-opacity duration-500"><div id="load-progress" class="h-full w-0 bg-gradient-to-r from-brand-500 to-teal-400 transition-[width]"></div></div>
 
-    <a href="/" class="flex shrink-0 items-center rounded-lg p-1" aria-label="SecurePDF">
-      <th:block th:replace="~{fragments/layout :: logo('size-8')}"></th:block>
-    </a>
-    <button type="button" id="toggle-thumbs" class="icon-btn hidden lg:inline-flex" aria-pressed="true" th:title="#{viewer.thumbnails} + ' (T)'"><i data-lucide="panel-left" class="size-[18px]"></i></button>
-
-    <div class="flex min-w-0 items-center gap-2">
-      <h1 class="truncate text-sm font-semibold" th:text="${doc.filename()}">document.pdf</h1>
-      <button type="button" data-open-tab="security" class="shrink-0" th:classappend="'chip chip-' + ${level}">
-        <i th:attr="data-lucide=${report.level().name() == 'CLEAN'} ? 'shield-check' : (${report.level().name() == 'DANGEROUS'} ? 'shield-x' : 'shield-alert')" class="size-3"></i>
-        <span class="hidden sm:inline" th:text="#{'risk.' + ${level}}">Clean</span>
-      </button>
+    <!-- File -->
+    <div class="viewer-file flex min-w-0 items-center gap-3">
+      <a href="/" class="shrink-0 rounded-lg p-0.5 transition hover:opacity-80" aria-label="SecurePDF" th:title="#{viewer.home}">
+        <th:block th:replace="~{fragments/layout :: logo('size-8')}"></th:block>
+      </a>
+      <span class="hidden h-6 w-px shrink-0 bg-ink-200 sm:block dark:bg-ink-800"></span>
+      <div class="min-w-0">
+        <h1 class="truncate text-sm leading-5 font-semibold text-ink-900 dark:text-white" th:text="${doc.filename()}" th:title="${doc.filename()}">document.pdf</h1>
+        <button type="button" data-open-tab="security" class="flex max-w-full items-center gap-1 text-xs leading-4 font-medium" th:classappend="${riskColor}">
+          <i th:attr="data-lucide=${report.level().name() == 'CLEAN'} ? 'shield-check' : (${report.level().name() == 'DANGEROUS'} ? 'shield-x' : 'shield-alert')" class="size-3.5 shrink-0"></i>
+          <span th:text="#{'risk.' + ${level}}">Clean</span>
+          <span class="hidden truncate font-normal text-ink-400 sm:inline">· <span data-expiry-line th:text="#{viewer.expires-line('')}">deletes</span></span>
+        </button>
+      </div>
     </div>
 
-    <!-- Page navigation and zoom -->
-    <div class="mx-auto hidden items-center gap-1 md:flex">
-      <button type="button" id="prev-page" class="icon-btn" th:title="#{viewer.prev}"><i data-lucide="chevron-up" class="size-[18px]"></i></button>
-      <div class="flex items-center gap-1.5 text-sm">
-        <input id="page-number" type="number" min="1" value="1" class="w-12 rounded-md border border-ink-200 bg-transparent px-1.5 py-1 text-center text-sm tabular-nums [appearance:textfield] focus:border-brand-500 focus:outline-none dark:border-ink-700 [&::-webkit-inner-spin-button]:appearance-none" th:aria-label="#{viewer.page}">
+    <!-- Pages and zoom -->
+    <div class="viewer-pill viewer-center hidden md:flex">
+      <button type="button" id="toggle-thumbs" class="pill-btn hidden lg:grid" aria-pressed="true" th:title="#{viewer.thumbnails} + ' (T)'"><i data-lucide="panel-left" class="size-4"></i></button>
+      <span class="pill-sep hidden lg:block"></span>
+      <button type="button" id="prev-page" class="pill-btn grid" th:title="#{viewer.prev}"><i data-lucide="chevron-up" class="size-4"></i></button>
+      <div class="flex items-center gap-1 px-0.5 text-sm">
+        <input id="page-number" type="number" min="1" value="1" class="h-7 w-10 rounded-md bg-white text-center text-sm font-medium tabular-nums shadow-sm ring-1 ring-ink-200 [appearance:textfield] focus:ring-2 focus:ring-brand-500 focus:outline-none dark:bg-ink-800 dark:ring-ink-700 [&::-webkit-inner-spin-button]:appearance-none" th:aria-label="#{viewer.page}">
         <span class="text-ink-400">/</span>
-        <span id="page-count" class="min-w-6 tabular-nums text-ink-500">–</span>
+        <span id="page-count" class="min-w-5 text-ink-500 tabular-nums">–</span>
       </div>
-      <button type="button" id="next-page" class="icon-btn" th:title="#{viewer.next}"><i data-lucide="chevron-down" class="size-[18px]"></i></button>
-      <span class="mx-1.5 h-5 w-px bg-ink-200 dark:bg-ink-700"></span>
-      <button type="button" id="zoom-out" class="icon-btn" th:title="#{viewer.zoom-out}"><i data-lucide="zoom-out" class="size-[18px]"></i></button>
-      <select id="zoom-select" class="rounded-md border border-ink-200 bg-transparent py-1 pr-7 pl-2 text-sm focus:border-brand-500 focus:outline-none dark:border-ink-700 dark:bg-ink-900" th:aria-label="#{viewer.zoom}">
+      <button type="button" id="next-page" class="pill-btn grid" th:title="#{viewer.next}"><i data-lucide="chevron-down" class="size-4"></i></button>
+      <span class="pill-sep"></span>
+      <button type="button" id="zoom-out" class="pill-btn grid" th:title="#{viewer.zoom-out}"><i data-lucide="zoom-out" class="size-4"></i></button>
+      <select id="zoom-select" class="zoom-select" th:aria-label="#{viewer.zoom}">
         <option value="auto" th:text="#{viewer.zoom.auto}">Automatic</option>
         <option value="page-width" th:text="#{viewer.zoom.width}">Page width</option>
         <option value="page-fit" th:text="#{viewer.zoom.fit}">Whole page</option>
