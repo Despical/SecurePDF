@@ -53,29 +53,35 @@ public class MetadataEditor {
      */
     public void writeEdited(Path source, MetadataChanges changes, OutputStream output) {
         try (PDDocument document = PdfSanitizer.load(source)) {
-            PDDocumentInformation info = new PDDocumentInformation();
-            info.setTitle(blankToNull(changes.title()));
-            info.setAuthor(blankToNull(changes.author()));
-            info.setSubject(blankToNull(changes.subject()));
-            info.setKeywords(blankToNull(changes.keywords()));
-            info.setCreator(blankToNull(changes.creator()));
-            info.setProducer(blankToNull(changes.producer()));
-
-            if (changes.creationDate() != null) {
-                info.setCreationDate(calendar(changes.creationDate()));
-            }
-
-            info.setModificationDate(calendar(java.time.Instant.now()));
-            document.setDocumentInformation(info);
-            document.getDocumentCatalog().setMetadata(null);
-
-            String language = blankToNull(changes.language());
-            document.getDocumentCatalog().setLanguage(language);
-
+            apply(document, changes);
             document.save(output, CompressParameters.DEFAULT_COMPRESSION);
         } catch (IOException exception) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.CORRUPTED_PDF);
         }
+    }
+
+    /**
+     * Replaces the document information with {@code changes} and drops the XMP packet.
+     */
+    public static void apply(PDDocument document, MetadataChanges changes) {
+        PDDocumentInformation info = new PDDocumentInformation();
+        info.setTitle(blankToNull(changes.title()));
+        info.setAuthor(blankToNull(changes.author()));
+        info.setSubject(blankToNull(changes.subject()));
+        info.setKeywords(blankToNull(changes.keywords()));
+        info.setCreator(blankToNull(changes.creator()));
+        info.setProducer(blankToNull(changes.producer()));
+
+        if (changes.creationDate() != null) {
+            info.setCreationDate(calendar(changes.creationDate()));
+        }
+
+        info.setModificationDate(calendar(java.time.Instant.now()));
+        document.setDocumentInformation(info);
+        document.getDocumentCatalog().setMetadata(null);
+
+        String language = blankToNull(changes.language());
+        document.getDocumentCatalog().setLanguage(language);
     }
 
     /**
@@ -84,21 +90,27 @@ public class MetadataEditor {
      */
     public void writeStripped(Path source, OutputStream output) {
         try (PDDocument document = PdfSanitizer.load(source)) {
-            document.setDocumentInformation(new PDDocumentInformation());
-            document.getDocumentCatalog().setMetadata(null);
-            document.getDocumentCatalog().getCOSObject().removeItem(COSName.LANG);
-            document.getDocumentCatalog().getCOSObject().removeItem(COSName.getPDFName("PieceInfo"));
-            document.getDocument().getTrailer().removeItem(COSName.ID);
-
-            document.getPages().forEach(page -> {
-                page.getCOSObject().removeItem(COSName.METADATA);
-                page.getCOSObject().removeItem(COSName.getPDFName("PieceInfo"));
-            });
-
+            strip(document);
             document.save(output, CompressParameters.DEFAULT_COMPRESSION);
         } catch (IOException exception) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.CORRUPTED_PDF);
         }
+    }
+
+    /**
+     * Removes all descriptive metadata from {@code document}.
+     */
+    public static void strip(PDDocument document) {
+        document.setDocumentInformation(new PDDocumentInformation());
+        document.getDocumentCatalog().setMetadata(null);
+        document.getDocumentCatalog().getCOSObject().removeItem(COSName.LANG);
+        document.getDocumentCatalog().getCOSObject().removeItem(COSName.getPDFName("PieceInfo"));
+        document.getDocument().getTrailer().removeItem(COSName.ID);
+
+        document.getPages().forEach(page -> {
+            page.getCOSObject().removeItem(COSName.METADATA);
+            page.getCOSObject().removeItem(COSName.getPDFName("PieceInfo"));
+        });
     }
 
     private static Calendar calendar(java.time.Instant instant) {
