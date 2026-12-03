@@ -350,11 +350,10 @@ function renderRecent(): void {
           method: 'DELETE',
           headers: { 'X-Delete-Token': item.deleteToken, 'Idempotency-Key': `del-${item.id}` },
         });
-        toast(t('recent.deleted'), 'trash-2');
       } catch (error) {
         const problem = error instanceof ApiError ? error.problem : null;
 
-        // Already gone: just forget it locally.
+        // Already gone on the server: forgetting it here is all that is left to do.
         if (!problem || (problem.status !== 410 && problem.status !== 404)) {
           toast(problem?.detail ?? t('error.generic'), 'circle-x', 'error');
           return;
@@ -363,6 +362,7 @@ function renderRecent(): void {
 
       forgetUpload(item.id);
       renderRecent();
+      toast(t('recent.deleted'), 'trash-2');
     });
 
     list.append(node);
