@@ -236,6 +236,39 @@ public class DocumentService {
 
     @Transactional
     public void deleteByUploader(UUID id, String deleteToken) {
+        requireUploader(id, deleteToken).close(DocumentStatus.DELETED, Instant.now());
+    }
+
+    /**
+     * Changes how a link is shared after the upload. Only the uploader, who
+     * holds the delete token, can do this.
+     */
+    @Transactional
+    public Document updateSharing(UUID id, String deleteToken, SharingOptions options) {
+        Document document = requireUploader(id, deleteToken);
+
+        if (options.retentionDays() != null) {
+            int max = settings.current().maxRetentionDays();
+
+            if (options.retentionDays() < 1 || options.retentionDays() > max) {
+                throw ApiException.badRequest(ErrorCode.INVALID_RETENTION, max);
+            }
+
+            document.setExpiresAt(document.getCreatedAt().plus(Duration.ofDays(options.retentionDays())));
+        }
+
+        if (options.password() != null) {
+            document.setPasswordHash(options.password().isBlank() ? null : passwordEncoder.encode(options.password()));
+        }
+
+        if (options.oneTime() != null) {
+            document.setOneTime(options.oneTime());
+        }
+
+        return document;
+    }
+
+    private Document requireUploader(UUID id, String deleteToken) {
         Document document = documents.findById(id).orElseThrow(ApiException::notFound);
 
         if (!document.getStatus().isLive()) {
@@ -247,7 +280,7 @@ public class DocumentService {
             throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.INVALID_TOKEN);
         }
 
-        document.close(DocumentStatus.DELETED, Instant.now());
+        return document;
     }
 
     public ThreatReport report(PdfBlob blob) {
@@ -298,6 +331,9 @@ public class DocumentService {
      * Options chosen on the upload form.
      */
     public record UploadOptions(Integer retentionDays, String password, boolean oneTime) {
+    }
+
+    public record SharingOptions(Integer retentionDays, String password, Boolean oneTime) {
     }
 
     /**
