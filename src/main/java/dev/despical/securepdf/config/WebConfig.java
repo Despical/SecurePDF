@@ -19,11 +19,13 @@
 package dev.despical.securepdf.config;
 
 import dev.despical.securepdf.admin.web.PasswordChangeInterceptor;
+import dev.despical.securepdf.common.ShortId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.support.ReloadableResourceBundleMessageSource;
+import org.springframework.format.FormatterRegistry;
 import org.springframework.http.CacheControl;
 import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
@@ -35,6 +37,7 @@ import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Locale;
+import java.util.UUID;
 
 /**
  * MVC wiring: i18n (English and Turkish, picked from {@code ?lang=}, a cookie
@@ -72,6 +75,14 @@ public class WebConfig implements WebMvcConfigurer {
         resolver.setCookieMaxAge(Duration.ofDays(365));
         resolver.setCookieSameSite("Lax");
         return resolver;
+    }
+
+    /**
+     * Ids in paths may be short (22 base62 characters) or regular UUIDs.
+     */
+    @Override
+    public void addFormatters(FormatterRegistry registry) {
+        registry.addConverter(String.class, UUID.class, ShortId::parse);
     }
 
     @Override
