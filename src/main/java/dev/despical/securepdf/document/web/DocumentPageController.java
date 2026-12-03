@@ -70,8 +70,14 @@ public class DocumentPageController {
     @GetMapping("/d/{id}")
     public String view(@PathVariable UUID id,
                        @CookieValue(name = UNLOCK_COOKIE, required = false) String unlockToken,
-                       HttpServletResponse response, Model model) {
+                       HttpServletRequest request, HttpServletResponse response, Model model) {
         Document document = documentService.requireLive(id);
+
+        // Old long links still open, under the short address (the unlock cookie is scoped to it).
+        String shortId = ShortId.encode(id);
+        if (!request.getRequestURI().endsWith("/d/" + shortId)) {
+            return "redirect:/d/" + shortId;
+        }
         noStore(response);
 
         if (document.isPasswordProtected()
