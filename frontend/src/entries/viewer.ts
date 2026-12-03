@@ -318,8 +318,17 @@ function setThumbs(open: boolean): void {
   document.querySelector('#toggle-thumbs')?.setAttribute('aria-pressed', String(open));
 }
 
+// The document area changed width: let fitted zoom levels fit again.
+thumbs.addEventListener('transitionend', (event) => {
+  if (event.target !== thumbs || event.propertyName !== 'width') return;
+  const value = viewer.currentScaleValue;
+  if (pdfDocument && Number.isNaN(Number(value))) viewer.currentScaleValue = value;
+});
+
+desktop.addEventListener('change', () => setPanel(desktop.matches));
+
 document.querySelector('#toggle-panel')!.addEventListener('click', () => setPanel(panel.hidden !== false));
-document.querySelector('#toggle-thumbs')?.addEventListener('click', () => setThumbs(thumbs.hidden !== false));
+document.querySelector('#toggle-thumbs')?.addEventListener('click', () => setThumbs(!thumbsOpen));
 document.querySelectorAll('[data-close-panel]').forEach((button) => button.addEventListener('click', () => setPanel(false)));
 
 if (window.innerWidth < 1024) {

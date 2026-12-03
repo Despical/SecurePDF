@@ -877,6 +877,33 @@
     @apply my-1.5 block h-px bg-ink-200 dark:bg-ink-800;
   }
 
+  /* The rail slides: its width closes while the content drifts out to the left. */
+  .thumb-rail {
+    @apply w-48 shrink-0 flex-col overflow-hidden border-r border-ink-200 bg-ink-50 dark:border-ink-800 dark:bg-ink-900/60;
+    transition: width 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.22s;
+  }
+
+  .thumb-rail-inner {
+    @apply flex min-h-0 w-48 min-w-48 flex-1 flex-col;
+    transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.18s;
+  }
+
+  .thumb-rail.is-collapsed {
+    @apply w-0 border-r-0;
+  }
+
+  .thumb-rail.is-collapsed .thumb-rail-inner {
+    @apply -translate-x-10 opacity-0;
+  }
+
+  .thumb-rail-head {
+    @apply flex items-center gap-1.5 px-4 pt-4 pb-3 text-xs font-semibold tracking-wider text-ink-400 uppercase;
+  }
+
+  .spdf-thumb {
+    @apply relative block w-full cursor-pointer rounded-xl p-2 text-center transition-colors select-none hover:bg-ink-200/60 dark:hover:bg-ink-800;
+  }
+
   /* The page controls sit over the middle of the document, between the side panels. */
   #app {
     --thumbs-w: 0px;
