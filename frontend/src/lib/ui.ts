@@ -73,13 +73,22 @@ export function toast(message: string, iconName = 'check', tone: 'ok' | 'error' 
     region.id = 'toasts';
     region.setAttribute('role', 'status');
     region.setAttribute('aria-live', 'polite');
-    region.className = 'pointer-events-none fixed inset-x-0 bottom-6 z-[100] flex flex-col items-center gap-2 px-4';
+    region.className = 'pointer-events-none fixed inset-x-0 top-auto bottom-6 z-[100] m-0 flex h-auto w-auto flex-col items-center gap-2 overflow-visible border-0 bg-transparent px-4 py-0';
     document.body.append(region);
+  }
+
+  // Toasts live in the top layer, above modal dialogs and popovers. Showing the
+  // region again moves it to the top when a dialog was opened after it.
+  if (typeof region.showPopover === 'function') {
+    region.popover = 'manual';
+    const covered = document.querySelector('dialog[open], .confirm-pop, .select-pop') !== null;
+    if (region.matches(':popover-open') && covered) region.hidePopover();
+    if (!region.matches(':popover-open')) region.showPopover();
   }
 
   const element = document.createElement('div');
   element.className = 'toast';
-  const color = tone === 'error' ? 'text-rose-500' : tone === 'info' ? 'text-sky-500' : 'text-brand-500';
+  const color = tone === 'error' ? 'text-rose-400' : tone === 'info' ? 'text-sky-400' : 'text-brand-400';
   element.append(icon(iconName, `size-4 ${color}`));
   const text = document.createElement('span');
   text.textContent = message;
@@ -91,7 +100,10 @@ export function toast(message: string, iconName = 'check', tone: 'ok' | 'error' 
     element.style.transition = 'opacity .3s, transform .3s';
     element.style.opacity = '0';
     element.style.transform = 'translateY(6px)';
-    setTimeout(() => element.remove(), 320);
+    setTimeout(() => {
+      element.remove();
+      if (region.childElementCount === 0 && region.matches(':popover-open')) region.hidePopover();
+    }, 320);
   }, tone === 'error' ? 5000 : 2600);
 }
 
