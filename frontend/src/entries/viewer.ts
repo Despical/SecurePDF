@@ -155,9 +155,32 @@ zoomSelect.addEventListener('change', () => {
 
 document.querySelector('#prev-page')!.addEventListener('click', () => viewer.previousPage());
 document.querySelector('#next-page')!.addEventListener('click', () => viewer.nextPage());
-pageInput.addEventListener('change', () => {
-  const page = Math.min(Math.max(1, Number(pageInput.value) || 1), viewer.pagesCount);
+function clampPage(value: number): number {
+  return Math.min(Math.max(1, Math.round(value) || 1), Math.max(1, viewer.pagesCount));
+}
+
+function goToTypedPage(): void {
+  const page = clampPage(Number(pageInput.value));
+  pageInput.value = String(page);
   viewer.currentPageNumber = page;
+}
+
+pageInput.addEventListener('change', goToTypedPage);
+pageInput.addEventListener('blur', goToTypedPage);
+pageInput.addEventListener('keydown', (event) => {
+  if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+    // Step from the nearest valid page, so 0 or 99 on a 5 page file lands on 1 or 5.
+    event.preventDefault();
+    const typed = Number(pageInput.value);
+    const inRange = typed >= 1 && typed <= viewer.pagesCount;
+    const step = event.key === 'ArrowUp' ? 1 : -1;
+    pageInput.value = String(clampPage(inRange ? typed + step : typed));
+    goToTypedPage();
+  } else if (event.key === 'Enter') {
+    event.preventDefault();
+    goToTypedPage();
+    pageInput.select();
+  }
 });
 
 document.querySelector('#rotate')?.addEventListener('click', () => {
