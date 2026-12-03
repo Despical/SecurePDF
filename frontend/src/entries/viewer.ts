@@ -1,11 +1,12 @@
 import '../styles/app.css';
 import '../styles/viewer.css';
-import * as pdfjs from 'pdfjs-dist';
-import { EventBus, LinkTarget, PDFFindController, PDFLinkService, PDFViewer } from 'pdfjs-dist/web/pdf_viewer.mjs';
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { EventBus, LinkTarget, PDFFindController, PDFLinkService, PDFViewer, ScrollMode } from 'pdfjs-dist/legacy/web/pdf_viewer.mjs';
+import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import { initCommon, toast, copyText, confirmDialog } from '../lib/ui';
-import { t } from '../lib/i18n';
-import { request, saveResponse, ApiError, findUpload, forgetUpload } from '../lib/api';
+import { relativeTime, t } from '../lib/i18n';
+import { request, saveResponse, ApiError } from '../lib/api';
+import { initShareDialog } from '../lib/share';
 import { renderIcons } from '../lib/icons';
 import { SelectionMenu, MarkStore, type Mark } from '../lib/selection';
 
