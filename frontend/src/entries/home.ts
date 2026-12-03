@@ -1,8 +1,9 @@
 import '../styles/app.css';
 import { initCommon, toast, confirmDialog } from '../lib/ui';
-import { formatBytes, relativeTime, t } from '../lib/i18n';
-import { forgetUpload, recentUploads, rememberUpload, request, ApiError } from '../lib/api';
+import { formatBytes, locale, relativeTime, t } from '../lib/i18n';
+import { forgetUpload, recentUploads, rememberUpload, request, viewerPath, ApiError } from '../lib/api';
 import { renderIcons } from '../lib/icons';
+import { initShareDialog } from '../lib/share';
 
 initCommon();
 
@@ -319,17 +320,30 @@ function renderRecent(): void {
   for (const item of items) {
     const node = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
     const link = node.querySelector<HTMLAnchorElement>('[data-link]')!;
-    link.href = item.oneTime ? item.url : `/d/${item.id}`;
+    link.href = item.oneTime ? item.url : viewerPath(item.id);
     link.textContent = item.name;
-    node.querySelector('[data-expires]')!.textContent = t('recent.expires', relativeTime(item.expiresAt));
+    const expires = node.querySelector<HTMLElement>('[data-expires]')!;
+    expires.textContent = t('recent.expires', relativeTime(item.expiresAt));
+    // The exact moment on hover.
+    expires.parentElement!.title = new Intl.DateTimeFormat(locale(), { dateStyle: 'long', timeStyle: 'short' })
+      .format(new Date(item.expiresAt));
+    node.querySelector<HTMLElement>('[data-onetime]')!.hidden = !item.oneTime;
+
+    // How much of the link's lifetime is left.
+    const start = Date.parse(item.createdAt);
+    const end = Date.parse(item.expiresAt);
+    const left = end > start ? Math.min(1, Math.max(0, (end - Date.now()) / (end - start))) : 0;
+    const life = node.querySelector<HTMLElement>('[data-life]')!;
+    life.style.width = `${Math.max(2, left * 100)}%`;
+    if (left < 0.15) life.classList.replace('bg-brand-500', 'bg-amber-500');
 
     const chip = node.querySelector<HTMLElement>('[data-risk]')!;
     chip.textContent = t(`risk.${item.riskLevel.toLowerCase()}`);
     chip.className = `chip chip-${item.riskLevel.toLowerCase()}`;
 
-    node.querySelector<HTMLElement>('[data-copy-link]')!.dataset.copy = item.url;
-    node.querySelector('[data-delete]')!.addEventListener('click', async () => {
-      if (!(await confirmDialog(t('recent.delete-confirm', item.name), true))) return;
+    node.querySelector('[data-share]')!.addEventListener('click', () => void openShare({ id: item.id, name: item.name, url: item.url }));
+    node.querySelector('[data-delete]')!.addEventListener('click', async (event) => {
+      if (!(await confirmDialog(t('recent.delete-confirm', item.name), true, event.currentTarget as Element))) return;
 
       try {
         await request(`/api/v1/documents/${item.id}`, {
@@ -357,7 +371,40 @@ function renderRecent(): void {
   renderIcons(list);
 }
 
+const openShare = initShareDialog({
+  onChange: () => renderRecent(),
+  onDelete: () => {
+    renderRecent();
+    toast(t('recent.deleted'), 'trash-2');
+  },
+});
+
 renderRecent();
+void pruneRecent();
+
+/** Drops uploads the server no longer has (deleted elsewhere, expired early, burned). */
+async function pruneRecent(): Promise<void> {
+  const items = recentUploads();
+  const gone = await Promise.all(items.map(async (item) => {
+    try {
+      const response = await fetch(`/api/v1/documents/${item.id}`, { headers: { Accept: 'application/json' } });
+      return response.status === 404 || response.status === 410;
+    } catch {
+      return false;
+    }
+  }));
+
+  const missing = items.filter((_, index) => gone[index]);
+  if (missing.length === 0) return;
+  missing.forEach((item) => forgetUpload(item.id));
+  renderRecent();
+}
+
+// Coming back from the viewer after deleting a document.
+if (new URLSearchParams(window.location.search).has('deleted')) {
+  history.replaceState(null, '', window.location.pathname + window.location.hash);
+  toast(t('recent.deleted'), 'trash-2');
+}
 
 /* ------------------------------------------------------------------ */
 /* Animated counters                                                   */
