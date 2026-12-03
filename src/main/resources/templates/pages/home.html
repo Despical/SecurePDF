@@ -107,42 +107,33 @@
     </div>
   </section>
 
-  <!-- Stats -->
-  <section class="border-y border-ink-200/70 bg-ink-50/50 dark:border-ink-800 dark:bg-ink-900/30">
-    <div class="container-page grid grid-cols-3 divide-x divide-ink-200/80 py-8 text-center dark:divide-ink-800">
-      <div>
-        <p class="text-2xl font-bold tracking-tight tabular-nums sm:text-3xl" th:attr="data-count=${stats.documents()}" th:text="${stats.documents()}">0</p>
-        <p class="mt-1 text-xs font-medium text-ink-500 sm:text-sm" th:text="#{home.stats.documents}">PDFs sanitized</p>
-      </div>
-      <div>
-        <p class="text-2xl font-bold tracking-tight text-brand-600 tabular-nums sm:text-3xl dark:text-brand-400" th:attr="data-count=${stats.threatsRemoved()}" th:text="${stats.threatsRemoved()}">0</p>
-        <p class="mt-1 text-xs font-medium text-ink-500 sm:text-sm" th:text="#{home.stats.threats}">threats removed</p>
-      </div>
-      <div>
-        <p class="text-2xl font-bold tracking-tight tabular-nums sm:text-3xl" th:attr="data-count=${stats.views()}" th:text="${stats.views()}">0</p>
-        <p class="mt-1 text-xs font-medium text-ink-500 sm:text-sm" th:text="#{home.stats.views}">safe views</p>
-      </div>
-    </div>
-  </section>
-
   <!-- Recent uploads from this browser -->
-  <section id="recent" class="container-page pt-16" hidden>
-    <div class="flex items-end justify-between gap-4">
-      <div>
-        <h2 class="text-lg font-semibold tracking-tight" th:text="#{recent.title}">Your recent uploads</h2>
-        <p class="mt-1 text-sm text-ink-500" th:text="#{recent.subtitle}">Only stored in this browser, together with their delete keys.</p>
-      </div>
+  <section id="recent" class="container-page pb-8" hidden>
+    <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-ink-200 pb-4 dark:border-ink-800">
+      <h2 class="font-display text-2xl font-semibold tracking-tight" th:text="#{recent.title}">Your recent uploads</h2>
+      <p class="flex items-center gap-1.5 text-sm text-ink-500 dark:text-ink-400"><i data-lucide="lock" class="size-3.5"></i><span th:text="#{recent.subtitle}">Only stored in this browser.</span></p>
     </div>
-    <ul id="recent-list" class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></ul>
+    <ul id="recent-list" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></ul>
     <template id="recent-item">
-      <li class="card flex items-center gap-3 p-4">
-        <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-ink-100 text-ink-500 dark:bg-ink-800 dark:text-ink-300"><i data-lucide="file-text" class="size-5"></i></span>
-        <div class="min-w-0 flex-1">
-          <a data-link class="block truncate text-sm font-semibold hover:text-brand-700 dark:hover:text-brand-300"></a>
-          <div class="mt-1 flex items-center gap-2 text-xs text-ink-500"><span data-risk></span><span data-expires></span></div>
+      <li class="recent-card group">
+        <div class="flex items-start gap-3.5">
+          <span class="file-tile" aria-hidden="true"><i data-lucide="file-text" class="size-5"></i></span>
+          <div class="min-w-0 flex-1">
+            <a data-link class="block truncate font-semibold text-ink-950 transition after:absolute after:inset-0 after:rounded-2xl hover:text-brand-700 dark:text-white dark:hover:text-brand-300"></a>
+            <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
+              <span data-risk></span>
+              <span data-onetime class="chip chip-neutral" hidden><i data-lucide="flame" class="size-3 text-orange-500"></i><span th:text="#{home.options.one-time}">One-time link</span></span>
+            </div>
+          </div>
+          <div class="relative z-10 -mt-1 -mr-1.5 flex items-center">
+            <button type="button" class="icon-btn" data-share th:title="#{viewer.share}" th:aria-label="#{viewer.share}"><i data-lucide="share-2" class="size-4"></i></button>
+            <button type="button" class="icon-btn hover:!bg-rose-50 hover:!text-rose-600 dark:hover:!bg-rose-500/10 dark:hover:!text-rose-300" data-delete th:title="#{common.delete}" th:aria-label="#{common.delete}"><i data-lucide="trash-2" class="size-4"></i></button>
+          </div>
         </div>
-        <button type="button" class="icon-btn" data-copy-link th:title="#{common.copy-link}"><i data-lucide="link" class="size-4"></i></button>
-        <button type="button" class="icon-btn hover:!text-rose-600" data-delete th:title="#{common.delete}"><i data-lucide="trash-2" class="size-4"></i></button>
+        <div class="mt-5">
+          <div class="flex items-center gap-1.5 text-[13px] text-ink-500 dark:text-ink-400"><i data-lucide="hourglass" class="size-3.5"></i><span data-expires></span></div>
+          <div class="mt-2 h-1 overflow-hidden rounded-full bg-ink-100 dark:bg-ink-800"><div data-life class="h-full rounded-full bg-brand-500 transition-[width] duration-700"></div></div>
+        </div>
       </li>
     </template>
   </section>
