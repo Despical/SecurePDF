@@ -23,6 +23,7 @@ import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -80,6 +81,37 @@ public final class TestInfrastructure {
         setDefault("SECUREPDF_CLAMAV_ENABLED", "false");
 
         Runtime.getRuntime().addShutdownHook(new Thread(TestInfrastructure::stop));
+    }
+
+    /**
+     * A run that was killed outright (no shutdown hooks) leaves its postgres
+     * running on the data directory, which would block the next start.
+     */
+    private static void stopLeftover(Path database) throws IOException {
+        Path pidFile = database.resolve("postmaster.pid");
+
+        if (!Files.exists(pidFile)) {
+            return;
+        }
+
+        // The file also holds the data path in the system code page: read it as bytes.
+        String firstLine = Files.readAllLines(pidFile, StandardCharsets.ISO_8859_1).stream().findFirst().orElse("").trim();
+
+        try {
+            // The pid may have been reused since: only stop it if it is still a postgres.
+            ProcessHandle.of(Long.parseLong(firstLine))
+                .filter(handle -> handle.info().command().map(command -> command.toLowerCase().contains("postgres")).orElse(false))
+                .ifPresent(postmaster -> {
+                postmaster.descendants().forEach(ProcessHandle::destroyForcibly);
+                postmaster.destroyForcibly();
+                postmaster.onExit().join();
+            });
+        } catch (NumberFormatException ignored) {
+            // Not a pid file we understand: let postgres report it.
+            return;
+        }
+
+        Files.deleteIfExists(pidFile);
     }
 
     public static Path storage() {
