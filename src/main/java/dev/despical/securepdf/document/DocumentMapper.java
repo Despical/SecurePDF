@@ -37,8 +37,8 @@ import org.mapstruct.Mapping;
 public interface DocumentMapper {
 
     @Mapping(target = "id", source = "document.id")
-    @Mapping(target = "url", expression = "java(baseUrl + \"/d/\" + document.getId())")
-    @Mapping(target = "deleteUrl", expression = "java(baseUrl + \"/d/\" + document.getId() + \"/delete#\" + deleteToken)")
+    @Mapping(target = "url", expression = "java(baseUrl + \"/d/\" + dev.despical.securepdf.common.ShortId.encode(document.getId()))")
+    @Mapping(target = "deleteUrl", expression = "java(baseUrl + \"/d/\" + dev.despical.securepdf.common.ShortId.encode(document.getId()) + \"/delete#\" + deleteToken)")
     @Mapping(target = "deleteToken", source = "deleteToken")
     @Mapping(target = "expiresAt", source = "document.expiresAt")
     @Mapping(target = "oneTime", source = "document.oneTime")

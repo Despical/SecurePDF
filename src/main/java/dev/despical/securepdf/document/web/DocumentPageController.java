@@ -20,6 +20,7 @@ package dev.despical.securepdf.document.web;
 
 import dev.despical.securepdf.blob.PdfBlob;
 import dev.despical.securepdf.common.ClientIp;
+import dev.despical.securepdf.common.ShortId;
 import dev.despical.securepdf.config.AppProperties;
 import dev.despical.securepdf.document.AccessTokenService;
 import dev.despical.securepdf.document.Document;
@@ -75,7 +76,7 @@ public class DocumentPageController {
 
         if (document.isPasswordProtected()
             && !tokens.verify(AccessTokenService.Purpose.UNLOCK, id, unlockToken)) {
-            model.addAttribute("documentId", id);
+            model.addAttribute("documentId", ShortId.encode(id));
             model.addAttribute("filename", document.getOriginalFilename());
             return "document/unlock";
         }
@@ -93,12 +94,12 @@ public class DocumentPageController {
         Document document = documentService.requireLive(id);
 
         if (!document.isPasswordProtected()) {
-            return "redirect:/d/" + id;
+            return "redirect:/d/" + ShortId.encode(id);
         }
 
         if (!documentService.checkPassword(document, password)) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            model.addAttribute("documentId", id);
+            model.addAttribute("documentId", ShortId.encode(id));
             model.addAttribute("filename", document.getOriginalFilename());
             model.addAttribute("invalid", true);
             return "document/unlock";
@@ -109,16 +110,16 @@ public class DocumentPageController {
             .httpOnly(true)
             .secure(properties.security().secureCookies())
             .sameSite("Strict")
-            .path("/d/" + id)
+            .path("/d/" + ShortId.encode(id))
             .maxAge(UNLOCK_TTL)
             .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
-        return "redirect:/d/" + id;
+        return "redirect:/d/" + ShortId.encode(id);
     }
 
     @GetMapping("/d/{id}/delete")
     public String deletePage(@PathVariable UUID id, Model model) {
-        model.addAttribute("documentId", id);
+        model.addAttribute("documentId", ShortId.encode(id));
         return "document/delete";
     }
 
@@ -126,7 +127,7 @@ public class DocumentPageController {
     public ResponseEntity<String> qr(@PathVariable UUID id) {
         return ResponseEntity.ok()
             .cacheControl(CacheControl.maxAge(Duration.ofDays(1)).cachePublic())
-            .body(qrCodes.svg(properties.baseUrlNoSlash() + "/d/" + id));
+            .body(qrCodes.svg(properties.baseUrlNoSlash() + "/d/" + ShortId.encode(id)));
     }
 
     private DocumentView toView(Document document) {
@@ -138,7 +139,7 @@ public class DocumentPageController {
         return new DocumentView(
             id,
             document.getOriginalFilename(),
-            properties.baseUrlNoSlash() + "/d/" + id,
+            properties.baseUrlNoSlash() + "/d/" + ShortId.encode(id),
             fileUrl,
             fileUrl + "&download=true",
             token,
