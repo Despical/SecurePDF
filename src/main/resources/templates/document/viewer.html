@@ -167,42 +167,67 @@
 
       <div class="min-h-0 flex-1 overflow-y-auto">
         <!-- Security -->
-        <section data-tab-panel="security" class="p-5">
-          <div class="flex items-center gap-4">
-            <div class="relative size-[72px] shrink-0"
-                 th:with="ring=${level == 'clean'} ? 'text-brand-500' : (${level == 'low'} ? 'text-sky-500' : (${level == 'suspicious'} ? 'text-amber-500' : 'text-rose-500'))">
-              <svg viewBox="0 0 36 36" class="size-full -rotate-90">
-                <circle cx="18" cy="18" r="15.9" fill="none" class="stroke-ink-100 dark:stroke-ink-800" stroke-width="3.2"></circle>
-                <circle cx="18" cy="18" r="15.9" fill="none" stroke="currentColor" th:class="${ring}" stroke-width="3.2" stroke-linecap="round"
-                        th:attr="stroke-dasharray=${(report.score() == 0 ? 100 : report.score()) + ' 100'}"></circle>
-              </svg>
-              <div class="absolute inset-0 grid place-items-center">
-                <span th:if="${report.score() == 0}" class="text-brand-600 dark:text-brand-400"><i data-lucide="check" class="size-7"></i></span>
-                <span th:unless="${report.score() == 0}" class="text-lg font-bold tabular-nums" th:text="${report.score()}">42</span>
+        <section data-tab-panel="security" class="space-y-6 p-5"
+                 th:with="tone=${level == 'clean'} ? 'brand' : (${level == 'low'} ? 'sky' : (${level == 'suspicious'} ? 'amber' : 'rose'))">
+          <!-- Verdict -->
+          <div class="verdict" th:attr="data-tone=${tone}">
+            <div class="flex items-center gap-4">
+              <div class="relative size-[68px] shrink-0">
+                <svg viewBox="0 0 36 36" class="size-full -rotate-90">
+                  <circle cx="18" cy="18" r="15.9" fill="none" class="verdict-track" stroke-width="3.2"></circle>
+                  <circle cx="18" cy="18" r="15.9" fill="none" class="verdict-ring" stroke-width="3.2" stroke-linecap="round"
+                          th:attr="stroke-dasharray=${(report.score() == 0 ? 100 : report.score()) + ' 100'}"></circle>
+                </svg>
+                <div class="absolute inset-0 grid place-items-center">
+                  <span th:if="${report.score() == 0}" class="verdict-ic"><i data-lucide="check" class="size-7"></i></span>
+                  <span th:unless="${report.score() == 0}" class="text-lg font-bold tabular-nums" th:text="${report.score()}">42</span>
+                </div>
+              </div>
+              <div class="min-w-0">
+                <p class="verdict-title" th:text="#{'risk.' + ${level} + '.title'}">Clean</p>
+                <p class="mt-1 text-xs leading-5 text-ink-600 dark:text-ink-300" th:text="#{'risk.' + ${level} + '.text'}">Nothing risky was found.</p>
               </div>
             </div>
-            <div>
-              <p class="text-xs font-medium text-ink-500" th:text="#{viewer.security.verdict}">Verdict</p>
-              <p class="text-lg font-semibold" th:text="#{'risk.' + ${level} + '.title'}">Clean</p>
-              <p class="mt-0.5 text-xs leading-5 text-ink-500 dark:text-ink-400" th:text="#{'risk.' + ${level} + '.text'}">Nothing risky was found.</p>
-            </div>
           </div>
 
-          <div class="mt-5 grid grid-cols-2 gap-2 text-center">
-            <div class="rounded-xl bg-ink-50 py-3 dark:bg-ink-800/60">
-              <p class="text-xl font-bold tabular-nums" th:text="${report.removedCount()}">0</p>
-              <p class="text-[11px] font-medium text-ink-500" th:text="#{viewer.security.removed}">elements removed</p>
-            </div>
-            <div class="rounded-xl bg-ink-50 py-3 dark:bg-ink-800/60">
-              <p class="flex items-center justify-center gap-1.5 text-sm font-semibold" th:if="${report.scanEngine() != null}"><i data-lucide="badge-check" class="size-4 text-brand-500"></i><span th:text="${report.scanEngine()}">ClamAV</span></p>
-              <p class="text-sm font-semibold text-ink-400" th:if="${report.scanEngine() == null}">—</p>
-              <p class="mt-1 text-[11px] font-medium text-ink-500" th:text="#{viewer.security.scan}">antivirus</p>
-            </div>
+          <!-- Checklist -->
+          <div>
+            <h3 class="panel-heading" th:text="#{viewer.checks}">What was checked</h3>
+            <ul class="check-list">
+              <li th:each="check : ${report.checks()}"
+                  th:with="state=${check.found() == 0} ? 'clear' : (${check.kept()} ? 'kept' : 'removed')"
+                  th:attr="data-state=${state}">
+                <span class="check-ic">
+                  <i th:attr="data-lucide=${check.key() == 'scripts'} ? 'code' : (${check.key() == 'files'} ? 'paperclip' : (${check.key() == 'forms'} ? 'text-cursor-input' : (${check.key() == 'links'} ? 'link' : (${check.key() == 'media'} ? 'clapperboard' : 'layers'))))" class="size-4"></i>
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="text-[13px] font-medium" th:text="#{'viewer.check.' + ${check.key()}}">Scripts</p>
+                  <p class="mt-0.5 text-[11px] leading-4 text-ink-500 dark:text-ink-400" th:text="#{'viewer.check.' + ${check.key()} + '.hint'}">JavaScript</p>
+                </div>
+                <span class="check-state">
+                  <i th:attr="data-lucide=${state == 'clear'} ? 'check' : (${state == 'kept'} ? 'eye' : 'eraser')" class="size-3"></i>
+                  <span th:if="${state == 'clear'}" th:text="#{viewer.check.clear}">None</span>
+                  <span th:if="${state == 'removed'}" th:text="#{viewer.check.removed} + ' · ' + ${check.found()}">Removed · 2</span>
+                  <span th:if="${state == 'kept'}" th:text="#{viewer.check.kept} + ' · ' + ${check.found()}">Kept · 2</span>
+                </span>
+              </li>
+              <li th:with="scanned=${report.scanEngine() != null}" th:attr="data-state=${scanned} ? 'clear' : 'off'">
+                <span class="check-ic"><i data-lucide="bug" class="size-4"></i></span>
+                <div class="min-w-0 flex-1">
+                  <p class="text-[13px] font-medium" th:text="#{viewer.check.antivirus}">Antivirus</p>
+                  <p class="mt-0.5 text-[11px] leading-4 text-ink-500 dark:text-ink-400" th:text="${scanned} ? ${report.scanEngine()} : #{viewer.check.antivirus.off}">ClamAV</p>
+                </div>
+                <span class="check-state">
+                  <i th:attr="data-lucide=${scanned} ? 'check' : 'minus'" class="size-3"></i>
+                  <span th:text="${scanned} ? #{viewer.check.clean} : #{viewer.security.not-scanned}">Clean</span>
+                </span>
+              </li>
+            </ul>
           </div>
 
-          <h3 class="mt-6 mb-2 text-xs font-semibold tracking-wider text-ink-400 uppercase" th:text="#{viewer.security.findings}">Findings</h3>
-          <p th:if="${report.findings().isEmpty()}" class="rounded-xl border border-dashed border-ink-200 p-4 text-center text-sm text-ink-500 dark:border-ink-700" th:text="#{viewer.security.none}">No active content, attachments or hidden data were found.</p>
-
+          <!-- Findings -->
+          <div th:unless="${report.findings().isEmpty()}">
+          <h3 class="panel-heading" th:text="#{viewer.security.findings}">Findings</h3>
           <ul class="space-y-2">
             <li th:each="finding : ${report.findings()}" class="rounded-xl border border-ink-200 p-3 dark:border-ink-800"
                 th:with="sev=${@formats.lower(finding.severity().name())}">
