@@ -924,7 +924,7 @@ const selectionMenu = new SelectionMenu(document.querySelector<HTMLElement>('#se
   quote: (text) => void copyText(`${doc.shareUrl}#q=${encodeURIComponent(text.slice(0, 200))}`, t('viewer.quote-copied')),
   count: (text) => {
     const words = text.trim().split(/\s+/).filter(Boolean).length;
-    toast(t('viewer.count', words, text.length), 'type', 'info');
+    toast(t('viewer.count', words, text.length), 'hash', 'info');
   },
 });
 void selectionMenu;
