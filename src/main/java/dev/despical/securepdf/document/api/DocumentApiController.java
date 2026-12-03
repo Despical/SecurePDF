@@ -26,6 +26,8 @@ import dev.despical.securepdf.document.Document;
 import dev.despical.securepdf.document.DocumentMapper;
 import dev.despical.securepdf.document.DocumentRepository;
 import dev.despical.securepdf.document.DocumentService;
+import dev.despical.securepdf.pdf.DocumentExporter;
+import dev.despical.securepdf.pdf.MarkPainter;
 import dev.despical.securepdf.pdf.MetadataEditor;
 import dev.despical.securepdf.pdf.PageEditor;
 import dev.despical.securepdf.report.AbuseReportService;
@@ -53,9 +55,11 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
+import java.awt.Color;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 /**
@@ -80,6 +84,7 @@ public class DocumentApiController {
     private final DocumentMapper mapper;
     private final MetadataEditor metadataEditor;
     private final PageEditor pageEditor;
+    private final DocumentExporter exporter;
     private final AccessTokenService tokens;
     private final AbuseReportService reports;
     private final StatsService stats;
@@ -154,6 +159,32 @@ public class DocumentApiController {
                                                                @RequestHeader(ACCESS_TOKEN_HEADER) String token) {
         DocumentService.StoredFile file = documentService.resolveFile(id, token);
         return pdfDownload(file.downloadName(), output -> metadataEditor.writeStripped(file.path(), output));
+    }
+
+    @Operation(summary = "Download a copy with highlights, page order and metadata changes applied")
+    @PostMapping(path = "/documents/{id}/export", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<StreamingResponseBody> export(@PathVariable UUID id,
+                                                        @RequestHeader(ACCESS_TOKEN_HEADER) String token,
+                                                        @Valid @RequestBody ExportRequest request) {
+        List<Integer> pages = request.pages();
+
+        if (pages != null && (pages.isEmpty() || pages.stream().anyMatch(page -> page == null || page < 1)
+            || pages.stream().distinct().count() != pages.size())) {
+            throw ApiException.badRequest(ErrorCode.VALIDATION);
+        }
+
+        List<MarkPainter.Mark> marks = request.marks() == null ? List.of() : request.marks().stream()
+            .map(mark -> new MarkPainter.Mark(
+                mark.page(),
+                MarkPainter.Style.valueOf(mark.style().toUpperCase(Locale.ROOT)),
+                Color.decode(mark.color()),
+                mark.rects().stream().map(rect -> new MarkPainter.Rect(rect.x(), rect.y(), rect.w(), rect.h())).toList()))
+            .toList();
+        MetadataEditor.MetadataChanges metadata = request.metadata() == null ? null : mapper.toChanges(request.metadata());
+
+        DocumentService.StoredFile file = documentService.resolveFile(id, token);
+        return pdfDownload(file.downloadName(),
+            output -> exporter.write(file.path(), marks, pages, metadata, Boolean.TRUE.equals(request.stripMetadata()), output));
     }
 
     @Operation(summary = "Report a document for abuse")
