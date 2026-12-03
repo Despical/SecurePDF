@@ -1143,6 +1143,65 @@
       hover:border-ink-300 hover:shadow-sm dark:border-ink-800 dark:bg-ink-900 dark:hover:border-ink-700;
   }
 
+  /* Details tab */
+  .panel-head {
+    @apply mb-2 flex items-center justify-between gap-2;
+  }
+
+  .panel-action {
+    @apply inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-xs font-medium whitespace-nowrap text-ink-500 transition
+      hover:bg-ink-100 hover:text-ink-900 dark:text-ink-400 dark:hover:bg-ink-800 dark:hover:text-white;
+  }
+
+  .panel-action-danger {
+    @apply hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400;
+  }
+
+  .info-list {
+    @apply divide-y divide-ink-100 overflow-hidden rounded-xl border border-ink-200/80 text-[13px] dark:divide-ink-800 dark:border-ink-800;
+  }
+
+  .info-list > div {
+    @apply flex items-baseline justify-between gap-4 px-3 py-2.5;
+  }
+
+  .info-list dt {
+    @apply shrink-0 text-ink-500 dark:text-ink-400;
+  }
+
+  .info-list dd {
+    @apply min-w-0 text-right font-medium break-words text-ink-900 dark:text-ink-100;
+  }
+
+  .info-empty {
+    @apply rounded-xl border border-dashed border-ink-200 px-3 py-3 text-xs leading-5 text-ink-500 dark:border-ink-700 dark:text-ink-400;
+  }
+
+  .info-tile {
+    @apply min-w-0 rounded-xl border border-ink-200/80 px-3 py-2 dark:border-ink-800;
+  }
+
+  .info-tile > span {
+    @apply block truncate text-[11px] text-ink-500 dark:text-ink-400;
+  }
+
+  .info-tile > p {
+    @apply mt-0.5 truncate text-[13px] font-semibold text-ink-900 dark:text-ink-100;
+  }
+
+  .hash-row {
+    @apply flex w-full items-center gap-3 rounded-xl border border-ink-200/80 px-3 py-2 text-left transition
+      hover:border-ink-300 hover:bg-ink-50 dark:border-ink-800 dark:hover:border-ink-700 dark:hover:bg-ink-800/50;
+  }
+
+  .meta-label {
+    @apply mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300;
+  }
+
+  .input.input-compact {
+    @apply h-9 rounded-lg px-3 py-0 text-[13px];
+  }
+
   /* What we take out: before / after */
   .cmp {
     @apply grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1fr)] lg:gap-0;

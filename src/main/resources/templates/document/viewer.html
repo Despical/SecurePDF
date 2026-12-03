@@ -257,69 +257,98 @@
               </details>
             </li>
           </ul>
-
-          <button type="button" class="btn btn-ghost btn-sm mt-6 w-full text-ink-500" data-dialog-open="report-dialog"><i data-lucide="flag" class="size-3.5"></i><span th:text="#{viewer.report}">Report this document</span></button>
-        </section>
-
-        <!-- Metadata -->
-        <section data-tab-panel="metadata" class="p-5" hidden>
-          <div id="metadata-view">
-            <dl class="divide-y divide-ink-100 text-sm dark:divide-ink-800">
-              <div th:each="field : ${ {'title','author','subject','keywords','creator','producer','language'} }" class="grid grid-cols-[6.5rem_1fr] gap-3 py-2.5"
-                   th:with="value=${field == 'title'} ? ${meta.title()} : (${field == 'author'} ? ${meta.author()} : (${field == 'subject'} ? ${meta.subject()} : (${field == 'keywords'} ? ${meta.keywords()} : (${field == 'creator'} ? ${meta.creator()} : (${field == 'producer'} ? ${meta.producer()} : ${meta.language()})))))">
-                <dt class="text-ink-500" th:text="#{'meta.' + ${field}}">Title</dt>
-                <dd class="break-words" th:classappend="${value == null} ? 'text-ink-300 dark:text-ink-600'" th:text="${value ?: '—'}">Value</dd>
-              </div>
-              <div class="grid grid-cols-[6.5rem_1fr] gap-3 py-2.5">
-                <dt class="text-ink-500" th:text="#{meta.created}">Created</dt>
-                <dd><time th:if="${meta.creationDate() != null}" data-local th:datetime="${meta.creationDate()}" th:text="${meta.creationDate()}"></time><span th:unless="${meta.creationDate() != null}" class="text-ink-300 dark:text-ink-600">—</span></dd>
-              </div>
-              <div class="grid grid-cols-[6.5rem_1fr] gap-3 py-2.5">
-                <dt class="text-ink-500" th:text="#{meta.modified}">Modified</dt>
-                <dd><time th:if="${meta.modificationDate() != null}" data-local th:datetime="${meta.modificationDate()}" th:text="${meta.modificationDate()}"></time><span th:unless="${meta.modificationDate() != null}" class="text-ink-300 dark:text-ink-600">—</span></dd>
-              </div>
-              <div th:each="entry : ${meta.custom()}" class="grid grid-cols-[6.5rem_1fr] gap-3 py-2.5">
-                <dt class="truncate font-mono text-xs text-ink-500" th:text="${entry.key}" th:title="${entry.key}">Custom</dt>
-                <dd class="break-words" th:text="${entry.value}">Value</dd>
-              </div>
-            </dl>
-
-            <div class="mt-4 grid grid-cols-2 gap-2 text-xs">
-              <div class="rounded-lg bg-ink-50 px-3 py-2 dark:bg-ink-800/60"><span class="text-ink-500" th:text="#{meta.version}">PDF version</span><p class="font-semibold" th:text="${meta.pdfVersion()}">1.7</p></div>
-              <div class="rounded-lg bg-ink-50 px-3 py-2 dark:bg-ink-800/60"><span class="text-ink-500" th:text="#{meta.pages}">Pages</span><p class="font-semibold tabular-nums" th:text="${meta.pageCount()}">1</p></div>
-              <div class="rounded-lg bg-ink-50 px-3 py-2 dark:bg-ink-800/60"><span class="text-ink-500" th:text="#{meta.page-size}">Page size</span><p class="font-semibold tabular-nums" th:text="${#numbers.formatDecimal(meta.pageWidthMm(), 1, 0)} + ' × ' + ${#numbers.formatDecimal(meta.pageHeightMm(), 1, 0)} + ' mm'">210 × 297 mm</p></div>
-              <div class="rounded-lg bg-ink-50 px-3 py-2 dark:bg-ink-800/60"><span class="text-ink-500">XMP</span><p class="font-semibold" th:text="${meta.hasXmp()} ? #{meta.xmp-yes(${meta.xmpBytes()})} : #{common.no}">No</p></div>
-              <div class="rounded-lg bg-ink-50 px-3 py-2 dark:bg-ink-800/60"><span class="text-ink-500" th:text="#{meta.tagged}">Tagged</span><p class="font-semibold" th:text="${meta.tagged()} ? #{common.yes} : #{common.no}">No</p></div>
-              <div class="rounded-lg bg-ink-50 px-3 py-2 dark:bg-ink-800/60"><span class="text-ink-500" th:text="#{meta.encrypted}">Encrypted</span><p class="font-semibold" th:text="${meta.encrypted()} ? #{common.yes} : #{common.no}">No</p></div>
-            </div>
-
-            <div class="mt-5 grid gap-2">
-              <button type="button" id="metadata-edit" class="btn btn-secondary"><i data-lucide="pencil" class="size-4"></i><span th:text="#{viewer.metadata.edit}">Edit &amp; download</span></button>
-              <button type="button" id="metadata-strip" class="btn btn-secondary"><i data-lucide="eraser" class="size-4"></i><span th:text="#{viewer.metadata.strip}">Download without metadata</span></button>
-            </div>
-            <p class="hint text-center" th:text="#{viewer.metadata.note}">Edits create a new download. The shared copy stays unchanged.</p>
           </div>
 
-          <form id="metadata-form" class="space-y-3" hidden>
-            <div th:each="field : ${ {'title','author','subject','keywords','creator','producer','language'} }"
-                 th:with="value=${field == 'title'} ? ${meta.title()} : (${field == 'author'} ? ${meta.author()} : (${field == 'subject'} ? ${meta.subject()} : (${field == 'keywords'} ? ${meta.keywords()} : (${field == 'creator'} ? ${meta.creator()} : (${field == 'producer'} ? ${meta.producer()} : ${meta.language()})))))">
-              <label class="label" th:for="'meta-' + ${field}" th:text="#{'meta.' + ${field}}">Title</label>
-              <input class="input" th:id="'meta-' + ${field}" th:name="${field}" th:value="${value}" th:maxlength="${field == 'language'} ? 35 : 500">
-            </div>
-            <div class="flex gap-2 pt-2">
-              <button type="button" id="metadata-cancel" class="btn btn-secondary flex-1" th:text="#{common.cancel}">Cancel</button>
-              <button type="submit" class="btn btn-primary flex-1"><i data-lucide="download" class="size-4"></i><span th:text="#{viewer.metadata.download}">Download</span></button>
-            </div>
-          </form>
         </section>
 
-        <!-- Share -->
-        <section data-tab-panel="share" class="space-y-5 p-5" hidden>
-          <div>
-            <label for="share-link" class="label" th:text="#{viewer.share.link}">Share link</label>
-            <div class="flex gap-2">
-              <input id="share-link" class="input font-mono text-xs" readonly th:value="${doc.shareUrl()}">
-              <button type="button" class="btn btn-primary shrink-0 px-3" data-copy="#share-link" th:title="#{common.copy}"><i data-lucide="copy" class="size-4"></i></button>
+        <!-- Details -->
+        <section data-tab-panel="details" class="p-5" hidden>
+          <div id="metadata-view" class="space-y-6"
+               th:attr="data-created=${meta.creationDate()}"
+               th:with="hasMeta=${meta.title() != null or meta.author() != null or meta.subject() != null or meta.keywords() != null or meta.creator() != null or meta.producer() != null or meta.language() != null or meta.creationDate() != null or meta.modificationDate() != null or !meta.custom().isEmpty()}">
+            <!-- Metadata -->
+            <div>
+              <div class="panel-head">
+                <h3 class="panel-heading mb-0" th:text="#{viewer.tab.metadata}">Metadata</h3>
+                <button type="button" id="metadata-edit" class="panel-action"><i data-lucide="pencil" class="size-3.5"></i><span th:text="#{viewer.metadata.edit-short}">Edit</span></button>
+              </div>
+              <p id="metadata-edited" class="mb-2 flex items-center gap-2 rounded-lg bg-brand-500/10 px-3 py-2 text-xs leading-5 text-brand-800 dark:text-brand-200" hidden>
+                <i data-lucide="info" class="size-3.5 shrink-0"></i>
+                <span class="flex-1" th:text="#{viewer.metadata.edited}">Your changes apply to your downloads only.</span>
+                <button type="button" id="metadata-reset" class="shrink-0 font-semibold underline-offset-2 hover:underline" th:text="#{viewer.metadata.reset}">Undo</button>
+              </p>
+              <dl id="metadata-list" class="info-list" th:classappend="${hasMeta} ? '' : 'hidden'">
+                <th:block th:each="field : ${ {'title','author','subject','keywords','creator','producer','language'} }" th:with="value=${field == 'title'} ? ${meta.title()} : (${field == 'author'} ? ${meta.author()} : (${field == 'subject'} ? ${meta.subject()} : (${field == 'keywords'} ? ${meta.keywords()} : (${field == 'creator'} ? ${meta.creator()} : (${field == 'producer'} ? ${meta.producer()} : ${meta.language()})))))">
+                  <div th:attr="data-meta-field=${field}" th:hidden="${value == null}">
+                    <dt th:text="#{'meta.' + ${field}}">Title</dt>
+                    <dd th:text="${value}">Value</dd>
+                  </div>
+                </th:block>
+                <div th:if="${meta.creationDate() != null}" data-meta-extra>
+                  <dt th:text="#{meta.created}">Created</dt>
+                  <dd><time data-local th:datetime="${meta.creationDate()}" th:text="${meta.creationDate()}"></time></dd>
+                </div>
+                <div th:if="${meta.modificationDate() != null}" data-meta-extra>
+                  <dt th:text="#{meta.modified}">Modified</dt>
+                  <dd><time data-local th:datetime="${meta.modificationDate()}" th:text="${meta.modificationDate()}"></time></dd>
+                </div>
+                <div th:each="entry : ${meta.custom()}" data-meta-extra>
+                  <dt class="truncate font-mono text-xs" th:text="${entry.key}" th:title="${entry.key}">Custom</dt>
+                  <dd th:text="${entry.value}">Value</dd>
+                </div>
+              </dl>
+              <p id="metadata-empty" class="info-empty" th:classappend="${hasMeta} ? 'hidden' : ''" th:text="#{viewer.metadata.empty}">This document has no metadata.</p>
+            </div>
+
+            <!-- Document -->
+            <div>
+              <h3 class="panel-heading" th:text="#{viewer.document}">Document</h3>
+              <dl class="info-list">
+                <div><dt th:text="#{meta.pages}">Pages</dt><dd class="tabular-nums" th:text="${meta.pageCount()}">1</dd></div>
+                <div><dt th:text="#{meta.page-size}">Page size</dt><dd class="tabular-nums" th:text="${#numbers.formatDecimal(meta.pageWidthMm(), 1, 0)} + ' × ' + ${#numbers.formatDecimal(meta.pageHeightMm(), 1, 0)} + ' mm'">210 × 297 mm</dd></div>
+                <div><dt th:text="#{meta.version}">PDF version</dt><dd th:text="${meta.pdfVersion()}">1.7</dd></div>
+                <div><dt th:text="#{meta.tagged}">Tagged</dt><dd th:text="${meta.tagged()} ? #{common.yes} : #{common.no}">No</dd></div>
+                <div><dt th:text="#{meta.encrypted}">Encrypted</dt><dd th:text="${meta.encrypted()} ? #{common.yes} : #{common.no}">No</dd></div>
+                <div><dt>XMP</dt><dd th:text="${meta.hasXmp()} ? #{meta.xmp-yes(${meta.xmpBytes()})} : #{common.no}">No</dd></div>
+              </dl>
+            </div>
+
+            <!-- File -->
+            <div>
+              <h3 class="panel-heading" th:text="#{viewer.file}">File</h3>
+              <dl class="info-list">
+                <div><dt th:text="#{info.uploaded}">Uploaded</dt><dd><time data-relative th:datetime="${doc.createdAt()}" th:text="${doc.createdAt()}"></time></dd></div>
+                <div><dt th:text="#{viewer.share.expires}">Expires</dt><dd><time data-relative data-expires th:datetime="${doc.expiresAt()}" th:text="${doc.expiresAt()}"></time></dd></div>
+                <div><dt th:text="#{info.views}">Views</dt><dd class="tabular-nums" th:text="${doc.viewCount()}">1</dd></div>
+                <div><dt th:text="#{viewer.size}">Size</dt>
+                  <dd class="tabular-nums" th:title="#{info.original-size} + ' → ' + #{info.sanitized-size}">
+                    <span class="text-ink-400" th:text="${@formats.bytes(doc.originalSize())}">1.6 KB</span>
+                    <i data-lucide="arrow-right" class="mx-0.5 inline size-3 text-ink-400"></i>
+                    <span th:text="${@formats.bytes(doc.sanitizedSize())}">1.2 KB</span>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            <!-- Fingerprints -->
+            <div>
+              <h3 class="panel-heading" th:text="#{viewer.hashes}">Fingerprints (SHA-256)</h3>
+              <div class="space-y-2">
+                <button type="button" class="hash-row" th:attr="data-copy=${doc.originalSha256()}" th:title="#{common.copy}">
+                  <span class="min-w-0 flex-1">
+                    <span class="block text-[11px] font-medium text-ink-500 dark:text-ink-400" th:text="#{info.original-hash}">Original</span>
+                    <span class="mt-0.5 block truncate font-mono text-xs text-ink-800 dark:text-ink-200" th:text="${doc.originalSha256()}"></span>
+                  </span>
+                  <i data-lucide="copy" class="size-3.5 shrink-0 text-ink-400"></i>
+                </button>
+                <button type="button" class="hash-row" th:attr="data-copy=${doc.sanitizedSha256()}" th:title="#{common.copy}">
+                  <span class="min-w-0 flex-1">
+                    <span class="block text-[11px] font-medium text-ink-500 dark:text-ink-400" th:text="#{info.sanitized-hash}">Sanitized</span>
+                    <span class="mt-0.5 block truncate font-mono text-xs text-ink-800 dark:text-ink-200" th:text="${doc.sanitizedSha256()}"></span>
+                  </span>
+                  <i data-lucide="copy" class="size-3.5 shrink-0 text-ink-400"></i>
+                </button>
+              </div>
             </div>
           </div>
 
