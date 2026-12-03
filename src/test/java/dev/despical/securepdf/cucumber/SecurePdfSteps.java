@@ -18,6 +18,7 @@
 
 package dev.despical.securepdf.cucumber;
 
+import dev.despical.securepdf.common.ShortId;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import dev.despical.securepdf.admin.auth.LoginService;
@@ -151,8 +152,10 @@ public class SecurePdfSteps {
 
     @And("the share link opens the viewer")
     public void shareLinkOpens() throws Exception {
-        String id = json(last()).get("id").asString();
-        MockHttpServletResponse page = mvc.perform(get("/d/" + id)).andReturn().getResponse();
+        // The link the uploader gets, in its short form.
+        String path = java.net.URI.create(json(last()).get("url").asString()).getPath();
+        assertThat(path).matches("/d/[0-9A-Za-z]{22}");
+        MockHttpServletResponse page = mvc.perform(get(path)).andReturn().getResponse();
 
         assertThat(page.getStatus()).isEqualTo(200);
         assertThat(page.getContentAsString(StandardCharsets.UTF_8)).contains("id=\"viewerContainer\"");
@@ -200,7 +203,7 @@ public class SecurePdfSteps {
 
     @And("the share link answers with status {int}")
     public void shareLinkStatus(int status) throws Exception {
-        assertThat(mvc.perform(get("/d/" + documentId)).andReturn().getResponse().getStatus()).isEqualTo(status);
+        assertThat(mvc.perform(get("/d/" + ShortId.encode(documentId))).andReturn().getResponse().getStatus()).isEqualTo(status);
     }
 
     // Admin
