@@ -65,6 +65,8 @@ function initTheme(): void {
 /* Toasts                                                              */
 /* ------------------------------------------------------------------ */
 
+const MAX_TOASTS = 3;
+
 export function toast(message: string, iconName = 'check', tone: 'ok' | 'error' | 'info' = 'ok'): void {
   let region = document.getElementById('toasts');
 
@@ -96,7 +98,12 @@ export function toast(message: string, iconName = 'check', tone: 'ok' | 'error' 
   region.append(element);
   renderIcons(element);
 
+  // At most a few toasts at once: the oldest ones make room for the new one.
+  const live = Array.from(region.querySelectorAll<HTMLElement>('.toast:not([data-leaving])'));
+  live.slice(0, Math.max(0, live.length - MAX_TOASTS)).forEach((old) => old.remove());
+
   setTimeout(() => {
+    element.dataset.leaving = '';
     element.style.transition = 'opacity .3s, transform .3s';
     element.style.opacity = '0';
     element.style.transform = 'translateY(6px)';
