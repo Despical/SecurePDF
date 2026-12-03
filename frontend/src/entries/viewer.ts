@@ -964,8 +964,66 @@ linkDialog.querySelector('[data-open]')!.addEventListener('click', () => {
 /* Downloads and metadata                                              */
 /* ------------------------------------------------------------------ */
 
-document.querySelectorAll('[data-download]').forEach((button) => button.addEventListener('click', () => {
-  window.location.href = doc.downloadUrl;
+/*
+ * The reader's own changes (highlights, edited or removed metadata, a new page
+ * order) stay in this browser and are applied to every download.
+ */
+interface MetadataEdit {
+  strip?: boolean;
+  fields?: Record<string, string>;
+}
+
+const META_FIELDS = ['title', 'author', 'subject', 'keywords', 'creator', 'producer', 'language'];
+const metaKey = `spdf:meta:${doc.id}`;
+
+function savedMetadata(): MetadataEdit | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(metaKey) ?? 'null') as MetadataEdit | null;
+    return value && (value.strip || value.fields) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveMetadata(value: MetadataEdit | null): void {
+  try {
+    if (value) localStorage.setItem(metaKey, JSON.stringify(value));
+    else localStorage.removeItem(metaKey);
+  } catch {
+    /* storage disabled */
+  }
+}
+
+async function downloadCopy(button: HTMLButtonElement | null, pages?: number[]): Promise<void> {
+  const visible = marks.all().filter((mark) => !mark.hidden);
+  const metadata = savedMetadata();
+
+  // Nothing changed: the stored copy as it is.
+  if (!pages && visible.length === 0 && !metadata) {
+    window.location.href = doc.downloadUrl;
+    return;
+  }
+
+  const created = document.querySelector<HTMLElement>('#metadata-view')?.dataset.created;
+
+  await withBusy(button, async () => {
+    const response = await request(`/api/v1/documents/${doc.id}/export`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Access-Token': doc.token },
+      body: JSON.stringify({
+        marks: visible.map(({ page, style, color, rects }) => ({ page, style, color, rects })),
+        pages,
+        stripMetadata: Boolean(metadata?.strip),
+        metadata: metadata?.fields ? { ...metadata.fields, creationDate: created || undefined } : undefined,
+      }),
+    });
+    await saveResponse(response, doc.name);
+    toast(t(pages ? 'viewer.pages.downloaded' : 'viewer.download.edited'), 'download');
+  });
+}
+
+document.querySelectorAll<HTMLButtonElement>('[data-download]').forEach((button) => button.addEventListener('click', () => {
+  void downloadCopy(button);
 }));
 
 const metadataForm = document.querySelector<HTMLFormElement>('#metadata-form');
