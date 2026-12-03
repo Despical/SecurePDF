@@ -28,6 +28,7 @@ import dev.despical.securepdf.document.DocumentService;
 import dev.despical.securepdf.qr.QrCodeService;
 import dev.despical.securepdf.ratelimit.RateLimitService;
 import dev.despical.securepdf.report.ReportReason;
+import dev.despical.securepdf.settings.SettingsService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -66,6 +67,7 @@ public class DocumentPageController {
     private final QrCodeService qrCodes;
     private final RateLimitService rateLimits;
     private final AppProperties properties;
+    private final SettingsService settings;
 
     @GetMapping("/d/{id}")
     public String view(@PathVariable UUID id,
@@ -90,6 +92,7 @@ public class DocumentPageController {
         documentService.registerView(document);
         model.addAttribute("doc", toView(document));
         model.addAttribute("reportReasons", ReportReason.values());
+        model.addAttribute("retentionChoices", settings.retentionChoices());
         return "document/viewer";
     }
 

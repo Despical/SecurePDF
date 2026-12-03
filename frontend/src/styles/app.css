@@ -612,6 +612,30 @@
   }
 
   /* Confirmation anchored to the button that asked for it. */
+  /* Show/hide password: the eye blinks, then the slash draws in or out. */
+  .eye-toggle .eye-ball {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .eye-toggle .eye-slash {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 0.22s cubic-bezier(0.4, 0, 0.2, 1) 0.08s;
+  }
+
+  [data-revealed] > .eye-toggle .eye-slash {
+    stroke-dashoffset: 0;
+  }
+
+  .is-blinking > .eye-toggle .eye-ball {
+    animation: eye-blink 0.3s ease-in-out;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .is-blinking > .eye-toggle .eye-ball { animation: none; }
+    .eye-toggle .eye-slash { transition: none; }
+  }
 
   /* Theme button: one icon for each choice (light, dark, follow the system). */
   .theme-ic {
@@ -624,6 +648,12 @@
     display: block;
   }
 }
+
+@keyframes eye-blink {
+  0%, 100% { transform: scaleY(1); }
+  45% { transform: scaleY(0.08); }
+}
+
 /*
  * Outside any layer on purpose: pdf.js sets `color-scheme: light dark` on :root,
  * which would give light pages dark scrollbars and form controls on a dark OS.
