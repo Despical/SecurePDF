@@ -1,20 +1,9 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
-<div th:fragment="content" class="grid gap-12 lg:grid-cols-[14rem_1fr]">
-  <nav class="hidden lg:block">
-    <ul class="sticky top-24 space-y-1 text-sm">
-      <li><a href="#pipeline" class="toc-link">İşleme adımları</a></li>
-      <li><a href="#removed" class="toc-link">Neler kaldırılır</a></li>
-      <li><a href="#viewer" class="toc-link">Görüntüleyici</a></li>
-      <li><a href="#links" class="toc-link">Bağlantılar ve erişim</a></li>
-      <li><a href="#storage" class="toc-link">Saklama süresi</a></li>
-      <li><a href="#limits" class="toc-link">Sınırlar</a></li>
-      <li><a href="#disclosure" class="toc-link">Açık bildirimi</a></li>
-    </ul>
-  </nav>
-  <article class="prose-page max-w-3xl">
-    <h2 id="pipeline">İşleme adımları</h2>
+<article th:fragment="content" class="legal-article prose-page" data-numbered>
+  <section id="pipeline">
+    <h2>İşleme adımları</h2>
     <p>Yüklenen her dosya, kimse açamadan önce aynı adımlardan geçer. Hepsi başarılı olmadan hiçbir şey gösterilmez.</p>
     <ol class="my-6 space-y-3">
       <li class="step-card"><span class="step-num">1</span><div><strong>Ön kontrol.</strong> Boyut, dosya okunmadan önce denetlenir; ardından başlığın gerçekten PDF olması gerekir. Çok büyük, çok uzun, parolayla kilitli ya da PDF olmayan dosyalar işlenmeden reddedilir.</div></li>
@@ -24,8 +13,10 @@
       <li class="step-card"><span class="step-num">5</span><div><strong>Etkisizleştirme ve yeniden oluşturma.</strong> Belge ayrıştırılır, trailer'dan erişilebilen her nesne dolaşılır ve etkin olan her şey çıkarılır. Sonra sıfırdan yeni bir dosya yazılır. Yalnızca bu yeni kopya sunulur.</div></li>
     </ol>
     <p>İşleme, süre sınırı olan sınırlı bir iş havuzunda çalışır; özel hazırlanmış bir dosya sunucuyu kilitleyemez.</p>
+  </section>
 
-    <h2 id="removed">Neler kaldırılır</h2>
+  <section id="removed">
+    <h2>Neler kaldırılır</h2>
     <ul>
       <li>Belgenin her yerindeki JavaScript (ad ağaçları ve form alanları dâhil)</li>
       <li>Belge açıldığında ya da bir sayfaya, alana dokunulduğunda çalışan otomatik eylemler</li>
@@ -37,25 +28,35 @@
       <li>Başlıktan önce ya da dosya sonundan sonra gizlenmiş veriler ve eski revizyonlar</li>
     </ul>
     <p>Belgeler kullanışlı kalsın diye sıradan web bağlantıları korunur, ancak görüntüleyici siteden çıkmadan önce sizi uyarır ve adresin tamamını gösterir. Yeniden oluşturulan dosya imzalanan dosyadan doğal olarak farklı olduğundan dijital imzalar geçersiz olarak raporlanır.</p>
+  </section>
 
-    <h2 id="viewer">Görüntüleyici</h2>
+  <section id="viewer">
+    <h2>Görüntüleyici</h2>
     <p>Belgeler tarayıcınızda, betik desteği kapalı PDF.js ile çizilir. Sayfa her istekte yenilenen bir nonce ile sıkı bir İçerik Güvenliği Politikası (CSP) altında çalışır, başka sitelere gömülemez ve üçüncü taraflardan hiçbir şey yüklemez: analitik, web fontu ya da CDN yok.</p>
     <p>Eklediğiniz vurgular yalnızca kendi tarayıcınızda kalır. Bize gönderilmez ve PDF'e yazılmaz.</p>
+  </section>
 
-    <h2 id="links">Bağlantılar ve erişim</h2>
+  <section id="links">
+    <h2>Bağlantılar ve erişim</h2>
     <p>Belge adresleri tahmin edilemeyen 128 bitlik rastgele kimlikler kullanır. Dosyanın kendisi yalnızca görüntüleyici sayfasının ürettiği kısa ömürlü, imzalı bir anahtarla sunulur. İsteğe bağlı parolalar Argon2 özeti olarak saklanır; tek kullanımlık bağlantılar ilk görüntülemeden hemen sonra çalışmaz hâle gelir.</p>
     <p>Yükleme yaptığınızda size özel bir silme bağlantısı verilir. Anahtarı yalnızca URL'nin # kısmında durur; tarayıcılar bu kısmı sunucuya hiç göndermediği için günlüklere de düşmez.</p>
+  </section>
 
-    <h2 id="storage">Saklama süresi</h2>
+  <section id="storage">
+    <h2>Saklama süresi</h2>
     <p>Dosyalar, bağlantının süresi dolduğunda (en geç seçtiğiniz saklama süresinin sonunda) diskten silinir. Eski bir bağlantı başka birinin dosyasını açmasın, "süresi doldu" desin diye belge kimliğini içeren küçük bir kayıt tutulur. Kimlikler asla yeniden kullanılmaz.</p>
     <p>IP adresleri saklanmaz. Hız sınırlama ve kötüye kullanım bildirimleri, adrese geri çevrilemeyen tuzlanmış bir özet kullanır.</p>
+  </section>
 
-    <h2 id="limits">Sınırlar</h2>
+  <section id="limits">
+    <h2>Sınırlar</h2>
     <p>Hiçbir temizleyici bütün PDF okuyucu hatalarına karşı koruma sözü veremez. Dosyayı yeniden oluşturmak saldırganların en çok kullandığı özellikleri ortadan kaldırır, tarayıcının korumalı ortamında çizmek de ek bir katman sağlar. Yine de tanımadığınız kişilerden gelen belgelere, özellikle bir yere giriş yapmanızı ya da ödeme yapmanızı isteyenlere karşı dikkatli olun.</p>
+  </section>
 
-    <h2 id="disclosure">Açık bildirimi</h2>
-    <p>Bir güvenlik sorunu bulursanız lütfen herkese açıklamadan önce bize bildirin. İletişim bilgileri <a class="link" href="/.well-known/security.txt">security.txt</a> dosyasında. Kaynak kodu <a class="link" href="https://github.com/Despical/SecurePDF" rel="noopener" target="_blank">GitHub</a>'da açık.</p>
-  </article>
-</div>
+  <section id="disclosure">
+    <h2>Açık bildirimi</h2>
+    <p>Bir güvenlik sorunu bulursanız lütfen herkese açıklamadan önce bize bildirin. <a class="link" href="https://github.com/Despical/SecurePDF/security/advisories/new" rel="noopener" target="_blank">GitHub'daki gizli bildirim formundan</a> ya da <a class="link" href="mailto:contact@despical.dev">contact@despical.dev</a> adresine e-postayla gizlice iletebilirsiniz. Her bildirime yanıt veriyoruz. Kaynak kodu <a class="link" href="https://github.com/Despical/SecurePDF" rel="noopener" target="_blank">GitHub</a>'da açık.</p>
+  </section>
+</article>
 </body>
 </html>
