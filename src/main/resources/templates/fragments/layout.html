@@ -4,7 +4,7 @@
       th:with="viteCss=${@vite.css(entry)}, vitePreloads=${@vite.preloads(entry)}, viteJs=${@vite.js(entry)}">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title th:text="${title} + ' · SecurePDF'">SecurePDF</title>
+  <title th:text="${title} + ' - SecurePDF'">SecurePDF</title>
   <meta name="description" th:content="${description}">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
@@ -17,7 +17,7 @@
   <link rel="manifest" href="/site.webmanifest">
   <meta property="og:site_name" content="SecurePDF">
   <meta property="og:type" content="website">
-  <meta property="og:title" th:content="${title} + ' · SecurePDF'">
+  <meta property="og:title" th:content="${title} + ' - SecurePDF'">
   <meta property="og:description" th:content="${description}">
   <meta property="og:image" th:content="${baseUrl} + '/og-image.png'">
   <meta property="og:locale" th:content="${lang == 'tr'} ? 'tr_TR' : 'en_US'">
