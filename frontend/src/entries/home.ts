@@ -22,16 +22,29 @@ const fileInput = document.querySelector<HTMLInputElement>('#file-input');
 const selected = document.querySelector<HTMLElement>('#selected-file');
 const progressBox = document.querySelector<HTMLElement>('#upload-progress');
 const errorBox = document.querySelector<HTMLElement>('#upload-error');
-const submit = document.querySelector<HTMLButtonElement>('#upload-submit');
 
 let file: File | null = null;
+let fileHash: string | null = null;
 let idempotencyKey: string | null = null;
 let busy = false;
+let pending: XMLHttpRequest | null = null;
 
 const maxBytes = Number(form?.dataset.maxBytes ?? 0);
 const maxMb = form?.dataset.maxMb ?? '';
 
-function setFile(candidate: File | null): void {
+async function sha256(blob: Blob): Promise<string | null> {
+  if (!crypto.subtle) return null;
+
+  try {
+    const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  } catch {
+    return null;
+  }
+}
+
+async function setFile(candidate: File | null): Promise<void> {
+  if (busy) return;
   hideError();
 
   if (!candidate) {
@@ -50,7 +63,22 @@ function setFile(candidate: File | null): void {
     return;
   }
 
+  // The same file again: it is already sanitized, point to the existing copy instead.
+  const hash = await sha256(candidate);
+  const existing = hash ? recentUploads().find((item) => item.sha256 === hash) : undefined;
+
+  if (existing) {
+    clearFile();
+    toast(t('upload.duplicate'), 'copy', 'error');
+    showError(t('upload.duplicate-detail', existing.name), {
+      href: existing.oneTime ? existing.url : viewerPath(existing.id),
+      label: t('upload.duplicate-open'),
+    });
+    return;
+  }
+
   file = candidate;
+  fileHash = hash;
   idempotencyKey = crypto.randomUUID();
 
   if (selected) {
@@ -66,18 +94,28 @@ function setFile(candidate: File | null): void {
 }
 
 function clearFile(): void {
+  pending?.abort();
   file = null;
+  fileHash = null;
   idempotencyKey = null;
   if (fileInput) fileInput.value = '';
   if (selected) selected.hidden = true;
   dropzone?.classList.remove('has-file');
-  submit?.setAttribute('disabled', '');
 }
 
-function showError(message: string): void {
+function showError(message: string, action?: { href: string; label: string }): void {
   if (!errorBox) return;
   errorBox.hidden = false;
   errorBox.querySelector('[data-message]')!.textContent = message;
+  const link = errorBox.querySelector<HTMLAnchorElement>('[data-action]');
+
+  if (link) {
+    link.hidden = !action;
+    if (action) {
+      link.href = action.href;
+      link.textContent = action.label;
+    }
+  }
 }
 
 function hideError(): void {
@@ -130,6 +168,15 @@ function upload(): void {
     }
   });
   xhr.upload.addEventListener('load', () => setStage('processing'));
+
+  xhr.addEventListener('loadend', () => {
+    pending = null;
+  });
+
+  xhr.addEventListener('abort', () => {
+    busy = false;
+    setStage('idle');
+  });
 
   xhr.addEventListener('load', () => {
     busy = false;
@@ -211,7 +258,12 @@ if (dropzone && fileInput) {
     }
   });
 
-  fileInput.addEventListener('change', () => setFile(fileInput.files?.[0] ?? null));
+  fileInput.addEventListener('change', () => {
+    const picked = fileInput.files?.[0] ?? null;
+    // Reset so that picking the same file again still fires a change event.
+    fileInput.value = '';
+    void setFile(picked);
+  });
 
   let depth = 0;
 
@@ -233,14 +285,14 @@ if (dropzone && fileInput) {
     depth = 0;
     dropzone.classList.remove('is-dragging');
     const dropped = event.dataTransfer?.files?.[0];
-    if (dropped) setFile(dropped);
+    if (dropped) void setFile(dropped);
   });
 
   document.addEventListener('paste', (event) => {
     const pasted = Array.from(event.clipboardData?.files ?? []).find((item) => item.type === 'application/pdf');
 
     if (pasted) {
-      setFile(pasted);
+      void setFile(pasted);
       toast(t('upload.pasted'), 'paperclip');
     }
   });

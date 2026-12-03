@@ -69,6 +69,8 @@ export interface RecentUpload {
   removedCount: number;
   createdAt: string;
   oneTime: boolean;
+  /** SHA-256 of the original file, to spot the same file being picked again. */
+  sha256?: string;
 }
 
 const RECENT_KEY = 'spdf:recent';
