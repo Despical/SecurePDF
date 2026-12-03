@@ -25,8 +25,11 @@
   <script th:nonce="${nonce}">
     (function () {
       try {
+        // Dark unless the visitor picked light, or the system theme on a light device.
         var s = localStorage.getItem('spdf:theme');
-        if (s === 'dark' || (!s && matchMedia('(prefers-color-scheme: dark)').matches)) {
+        if (s !== 'light' && s !== 'system') s = 'dark';
+        document.documentElement.dataset.theme = s;
+        if (s === 'dark' || (s === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)) {
           document.documentElement.classList.add('dark');
         }
       } catch (e) {}

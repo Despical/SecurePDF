@@ -11,9 +11,10 @@ const THEME_KEY = 'spdf:theme';
 export function themeChoice(): ThemeChoice {
   try {
     const stored = localStorage.getItem(THEME_KEY);
-    return stored === 'light' || stored === 'dark' ? stored : 'system';
+    // The site opens dark until the visitor picks something else.
+    return stored === 'light' || stored === 'system' ? stored : 'dark';
   } catch {
-    return 'system';
+    return 'dark';
   }
 }
 
@@ -40,10 +41,10 @@ function initTheme(): void {
 
   document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((button) => {
     button.addEventListener('click', () => {
-      const order: ThemeChoice[] = ['system', 'light', 'dark'];
+      const order: ThemeChoice[] = ['dark', 'light', 'system'];
       const next = order[(order.indexOf(themeChoice()) + 1) % order.length];
       applyTheme(next);
-      toast(t(`theme.${next}`), next === 'dark' ? 'moon' : next === 'light' ? 'sun' : 'monitor');
+      toast(t(`theme.${next}`), next === 'dark' ? 'moon' : next === 'light' ? 'sun' : 'sun-moon');
     });
   });
 
