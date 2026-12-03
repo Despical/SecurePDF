@@ -1027,17 +1027,91 @@ document.querySelectorAll<HTMLButtonElement>('[data-download]').forEach((button)
 }));
 
 const metadataForm = document.querySelector<HTMLFormElement>('#metadata-form');
+const metadataView = document.querySelector<HTMLElement>('#metadata-view');
+
+/** Shows the saved metadata (or the file's own) in the Details tab. */
+function renderMetadata(): void {
+  if (!metadataView) return;
+  const edit = savedMetadata();
+  const rows = metadataView.querySelectorAll<HTMLElement>('[data-meta-field]');
+  let shown = 0;
+
+  rows.forEach((row) => {
+    const field = row.dataset.metaField!;
+    const value = row.querySelector('dd')!;
+    value.dataset.original ??= value.textContent ?? '';
+    const text = edit?.strip ? '' : edit?.fields ? (edit.fields[field] ?? '').trim() : value.dataset.original;
+    value.textContent = text;
+    row.hidden = !text;
+    if (text) shown++;
+  });
+
+  metadataView.querySelectorAll<HTMLElement>('[data-meta-extra]').forEach((row) => {
+    // A new information dictionary has no custom keys; removing it drops the dates too.
+    const keep = !edit || (!edit.strip && row.querySelector('time') !== null);
+    row.hidden = !keep;
+    if (keep) shown++;
+  });
+
+  document.querySelector<HTMLElement>('#metadata-list')!.classList.toggle('hidden', shown === 0);
+  document.querySelector<HTMLElement>('#metadata-empty')!.classList.toggle('hidden', shown > 0);
+  document.querySelector<HTMLElement>('#metadata-edited')!.hidden = !edit;
+}
+
+function closeMetadataForm(): void {
+  metadataView!.hidden = false;
+  metadataForm!.hidden = true;
+}
 
 document.querySelector('#metadata-edit')?.addEventListener('click', () => {
-  document.querySelector<HTMLElement>('#metadata-view')!.hidden = true;
+  // The form starts from what downloads would carry now.
+  const edit = savedMetadata();
+  metadataView!.querySelectorAll<HTMLElement>('[data-meta-field]').forEach((row) => {
+    const input = metadataForm!.querySelector<HTMLInputElement>(`[name="${row.dataset.metaField}"]`);
+    if (input) input.value = row.hidden ? '' : row.querySelector('dd')!.textContent ?? '';
+  });
+  if (edit?.strip) metadataForm!.querySelectorAll('input').forEach((input) => { input.value = ''; });
+  metadataView!.hidden = true;
   metadataForm!.hidden = false;
   metadataForm!.querySelector('input')?.focus();
 });
 
-document.querySelector('#metadata-cancel')?.addEventListener('click', () => {
-  document.querySelector<HTMLElement>('#metadata-view')!.hidden = false;
-  metadataForm!.hidden = true;
+document.querySelectorAll('#metadata-cancel, #metadata-back').forEach((button) => button.addEventListener('click', closeMetadataForm));
+
+metadataForm?.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const fields: Record<string, string> = {};
+  META_FIELDS.forEach((field) => {
+    fields[field] = (metadataForm.querySelector<HTMLInputElement>(`[name="${field}"]`)?.value ?? '').trim();
+  });
+
+  // Saving the file's own values is no change at all.
+  const unchanged = META_FIELDS.every((field) => {
+    const row = metadataView!.querySelector<HTMLElement>(`[data-meta-field="${field}"] dd`);
+    return (row?.dataset.original ?? row?.textContent ?? '').trim() === fields[field];
+  });
+
+  saveMetadata(unchanged ? null : { fields });
+  renderMetadata();
+  closeMetadataForm();
+  toast(t('viewer.metadata.saved'), 'check');
 });
+
+document.querySelector('#metadata-clear')?.addEventListener('click', async (event) => {
+  if (!await confirmDialog(t('viewer.metadata.clear-confirm'), true, event.currentTarget as Element)) return;
+  saveMetadata({ strip: true });
+  renderMetadata();
+  closeMetadataForm();
+  toast(t('viewer.metadata.cleared'), 'eraser');
+});
+
+document.querySelector('#metadata-reset')?.addEventListener('click', () => {
+  saveMetadata(null);
+  renderMetadata();
+  toast(t('viewer.metadata.reset'), 'undo-2');
+});
+
+renderMetadata();
 
 async function withBusy(button: HTMLButtonElement | null, task: () => Promise<void>): Promise<void> {
   const original = button?.innerHTML;
@@ -1060,32 +1134,6 @@ async function withBusy(button: HTMLButtonElement | null, task: () => Promise<vo
     }
   }
 }
-
-metadataForm?.addEventListener('submit', (event) => {
-  event.preventDefault();
-  const data = Object.fromEntries(new FormData(metadataForm).entries());
-
-  void withBusy(metadataForm.querySelector('button[type=submit]'), async () => {
-    const response = await request(`/api/v1/documents/${doc.id}/metadata`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Access-Token': doc.token },
-      body: JSON.stringify(data),
-    });
-    await saveResponse(response, doc.name);
-    toast(t('viewer.metadata.downloaded'), 'download');
-  });
-});
-
-document.querySelector<HTMLButtonElement>('#metadata-strip')?.addEventListener('click', (event) => {
-  void withBusy(event.currentTarget as HTMLButtonElement, async () => {
-    const response = await request(`/api/v1/documents/${doc.id}/metadata/strip`, {
-      method: 'POST',
-      headers: { 'X-Access-Token': doc.token },
-    });
-    await saveResponse(response, doc.name);
-    toast(t('viewer.metadata.stripped'), 'eraser');
-  });
-});
 
 /* ------------------------------------------------------------------ */
 /* Share, report, delete                                               */

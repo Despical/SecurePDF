@@ -352,65 +352,48 @@
             </div>
           </div>
 
-          <div class="flex items-center gap-4 rounded-2xl border border-ink-200 p-4 dark:border-ink-800">
-            <img th:src="@{/d/{id}/qr.svg(id=${doc.id()})}" alt="QR" class="size-28 rounded-lg bg-white p-1.5 ring-1 ring-ink-200" width="112" height="112" loading="lazy">
-            <div class="text-sm">
-              <p class="font-medium" th:text="#{viewer.share.qr}">Scan to open on a phone</p>
-              <button type="button" id="native-share" class="btn btn-secondary btn-sm mt-3"><i data-lucide="smartphone" class="size-3.5"></i><span th:text="#{viewer.share.native}">Share…</span></button>
+          <!-- Metadata editor -->
+          <form id="metadata-form" hidden>
+            <div class="flex items-center gap-2">
+              <button type="button" id="metadata-back" class="icon-btn size-8" th:title="#{common.cancel}" th:aria-label="#{common.cancel}"><i data-lucide="arrow-left" class="size-4"></i></button>
+              <h3 class="text-sm font-semibold" th:text="#{viewer.metadata.edit-title}">Edit metadata</h3>
             </div>
-          </div>
-
-          <ul class="space-y-2 text-sm">
-            <li class="flex items-center gap-3"><i data-lucide="calendar-clock" class="size-4 text-ink-400"></i><span th:text="#{viewer.share.expires}">Expires</span><time class="ml-auto font-medium" data-relative th:datetime="${doc.expiresAt()}" th:text="${doc.expiresAt()}"></time></li>
-            <li class="flex items-center gap-3"><i th:attr="data-lucide=${doc.passwordProtected()} ? 'lock' : 'lock-open'" class="size-4 text-ink-400"></i><span th:text="#{viewer.share.password}">Password</span><span class="ml-auto font-medium" th:text="${doc.passwordProtected()} ? #{common.on} : #{common.off}">Off</span></li>
-            <li class="flex items-center gap-3"><i data-lucide="flame" class="size-4 text-ink-400"></i><span th:text="#{viewer.share.one-time}">One-time link</span><span class="ml-auto font-medium" th:text="${doc.oneTime()} ? #{common.on} : #{common.off}">Off</span></li>
-          </ul>
-
-          <div th:if="${doc.oneTime()}" class="flex gap-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900 dark:bg-amber-500/10 dark:text-amber-100">
-            <i data-lucide="flame" class="mt-0.5 size-4 shrink-0"></i><span th:text="#{viewer.share.burned}">This was a one-time link. It no longer works for anyone else.</span>
-          </div>
-
-          <div id="owner-tools" class="space-y-3 rounded-2xl border border-rose-200 p-4 dark:border-rose-500/20" hidden>
-            <p class="flex items-center gap-2 text-sm font-semibold text-rose-700 dark:text-rose-300"><i data-lucide="key-round" class="size-4"></i><span th:text="#{viewer.owner.title}">You uploaded this</span></p>
-            <p class="text-xs text-ink-500" th:text="#{viewer.owner.text}">Keep this delete link private. Anyone who has it can remove the document.</p>
-            <div class="flex gap-2">
-              <input id="delete-link" class="input font-mono text-[11px]" readonly data-delete-link>
-              <button type="button" class="btn btn-secondary shrink-0 px-3" data-copy="#delete-link" th:title="#{common.copy}"><i data-lucide="copy" class="size-4"></i></button>
+            <p class="mt-2 text-xs leading-5 text-ink-500 dark:text-ink-400" th:text="#{viewer.metadata.note}">Edits create a new download.</p>
+            <div class="mt-4 grid grid-cols-2 gap-x-3 gap-y-3">
+              <div th:each="field : ${ {'title','author','subject','keywords','creator','producer','language'} }" th:with="value=${field == 'title'} ? ${meta.title()} : (${field == 'author'} ? ${meta.author()} : (${field == 'subject'} ? ${meta.subject()} : (${field == 'keywords'} ? ${meta.keywords()} : (${field == 'creator'} ? ${meta.creator()} : (${field == 'producer'} ? ${meta.producer()} : ${meta.language()})))))"
+                   th:class="${field == 'creator' or field == 'producer'} ? 'col-span-1' : 'col-span-2'">
+                <label class="meta-label" th:for="'meta-' + ${field}" th:text="#{'meta.' + ${field}}">Title</label>
+                <input class="input input-compact" th:id="'meta-' + ${field}" th:name="${field}" th:value="${value}" th:maxlength="${field == 'language'} ? 35 : 500"
+                       th:placeholder="${field == 'language'} ? 'tr-TR' : ''">
+              </div>
             </div>
-            <button type="button" class="btn btn-danger w-full" data-delete-now><i data-lucide="trash-2" class="size-4"></i><span th:text="#{viewer.delete.now}">Delete now</span></button>
-          </div>
+            <button type="button" id="metadata-clear" class="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"><i data-lucide="eraser" class="size-3.5"></i><span th:text="#{viewer.metadata.clear}">Remove all metadata</span></button>
+            <div class="mt-4 flex gap-2 border-t border-ink-200 pt-4 dark:border-ink-800">
+              <button type="button" id="metadata-cancel" class="btn btn-secondary btn-sm flex-1" th:text="#{common.cancel}">Cancel</button>
+              <button type="submit" class="btn btn-primary btn-sm flex-1"><i data-lucide="check" class="size-3.5"></i><span th:text="#{common.save}">Save</span></button>
+            </div>
+          </form>
         </section>
 
-        <!-- Info -->
-        <section data-tab-panel="info" class="p-5" hidden>
-          <dl class="divide-y divide-ink-100 text-sm dark:divide-ink-800">
-            <div class="flex justify-between gap-4 py-2.5"><dt class="text-ink-500" th:text="#{info.uploaded}">Uploaded</dt><dd><time data-relative th:datetime="${doc.createdAt()}" th:text="${doc.createdAt()}"></time></dd></div>
-            <div class="flex justify-between gap-4 py-2.5"><dt class="text-ink-500" th:text="#{info.views}">Views</dt><dd class="tabular-nums" th:text="${doc.viewCount()}">1</dd></div>
-            <div class="flex justify-between gap-4 py-2.5"><dt class="text-ink-500" th:text="#{info.original-size}">Original size</dt><dd class="tabular-nums" th:text="${@formats.bytes(doc.originalSize())}">1 MB</dd></div>
-            <div class="flex justify-between gap-4 py-2.5"><dt class="text-ink-500" th:text="#{info.sanitized-size}">Sanitized size</dt><dd class="tabular-nums" th:text="${@formats.bytes(doc.sanitizedSize())}">1 MB</dd></div>
-          </dl>
-
-          <h3 class="mt-6 mb-2 text-xs font-semibold tracking-wider text-ink-400 uppercase">SHA-256</h3>
-          <div class="space-y-2">
-            <button type="button" class="block w-full rounded-lg bg-ink-50 p-2.5 text-left transition hover:bg-ink-100 dark:bg-ink-800/60 dark:hover:bg-ink-800" th:attr="data-copy=${doc.originalSha256()}">
-              <span class="text-[11px] font-medium text-ink-500" th:text="#{info.original-hash}">Original</span>
-              <span class="mt-0.5 block font-mono text-[11px] break-all text-ink-700 dark:text-ink-300" th:text="${doc.originalSha256()}"></span>
-            </button>
-            <button type="button" class="block w-full rounded-lg bg-ink-50 p-2.5 text-left transition hover:bg-ink-100 dark:bg-ink-800/60 dark:hover:bg-ink-800" th:attr="data-copy=${doc.sanitizedSha256()}">
-              <span class="text-[11px] font-medium text-ink-500" th:text="#{info.sanitized-hash}">Sanitized</span>
-              <span class="mt-0.5 block font-mono text-[11px] break-all text-ink-700 dark:text-ink-300" th:text="${doc.sanitizedSha256()}"></span>
-            </button>
+        <!-- Highlights -->
+        <section data-tab-panel="notes" class="p-5" hidden>
+          <div class="mb-3 flex items-center justify-between">
+            <h3 class="panel-heading mb-0" th:text="#{viewer.marks.title}">Your highlights</h3>
+            <div id="mark-actions" class="flex items-center gap-1" hidden>
+              <button type="button" id="mark-clear" class="panel-action panel-action-danger" th:title="#{viewer.marks.clear}"><i data-lucide="eraser" class="size-3.5"></i><span th:text="#{viewer.marks.clear-short}">Clear</span></button>
+            </div>
           </div>
-
-          <div class="mt-6 mb-2 flex items-center justify-between">
-            <h3 class="text-xs font-semibold tracking-wider text-ink-400 uppercase" th:text="#{viewer.marks.title}">Your highlights</h3>
-            <button type="button" id="mark-clear" class="text-xs font-medium text-ink-500 hover:text-rose-600" hidden th:text="#{viewer.marks.clear}">Clear</button>
+          <div id="mark-empty" class="rounded-2xl border border-dashed border-ink-200 px-5 py-8 text-center dark:border-ink-700">
+            <span class="mx-auto grid size-11 place-items-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-600/10 dark:bg-brand-500/10 dark:text-brand-400 dark:ring-brand-400/15"><i data-lucide="highlighter" class="size-5"></i></span>
+            <p class="mt-3 text-sm leading-6 text-ink-500 dark:text-ink-400" th:text="#{viewer.marks.empty}">Select text in the document to highlight it.</p>
           </div>
-          <p id="mark-empty" class="rounded-xl border border-dashed border-ink-200 p-4 text-center text-xs leading-5 text-ink-500 dark:border-ink-700" th:text="#{viewer.marks.empty}">Select text in the document to highlight it.</p>
-          <ul id="mark-list" class="space-y-1"></ul>
-
-          <button type="button" class="btn btn-ghost btn-sm mt-6 w-full text-ink-500" data-dialog-open="shortcuts-dialog"><i data-lucide="keyboard" class="size-3.5"></i><span th:text="#{viewer.shortcuts}">Keyboard shortcuts</span></button>
+          <div id="mark-list" class="space-y-5"></div>
         </section>
+      </div>
+
+      <!-- Stays at the bottom of the Security tab, however long it gets -->
+      <div data-tab-panel="security" class="shrink-0 border-t border-ink-200 p-2 dark:border-ink-800">
+        <button type="button" class="menu-item justify-center text-rose-600 dark:text-rose-400" data-dialog-open="report-dialog"><i data-lucide="flag" class="size-4"></i><span th:text="#{viewer.report}">Report this document</span></button>
       </div>
     </aside>
   </div>
