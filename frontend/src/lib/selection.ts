@@ -291,18 +291,66 @@ export class SelectionMenu {
     this.hide();
   }
 
-  private syncSwatches(): void {
-    this.menu.querySelectorAll<HTMLElement>('[data-color]').forEach((swatch) => {
-      swatch.setAttribute('aria-pressed', String(swatch.dataset.color === this.color));
-    });
-    this.menu.querySelector<HTMLElement>('[data-current-color]')?.style.setProperty('background', this.color);
+  private storedPalette(): string[] | null {
+    try {
+      const list = JSON.parse(this.stored(PALETTE_KEY) ?? 'null') as unknown;
+      if (!Array.isArray(list)) return null;
+      const colors = list.filter((color): color is string => typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color));
+      return colors.length ? colors.slice(0, PALETTE_SIZE) : null;
+    } catch {
+      return null;
+    }
   }
 
-  private storedColor(): string {
+  private renderPalette(): void {
+    const custom = this.menu.querySelector<HTMLElement>('[data-custom-color]');
+    const row = custom?.parentElement;
+    if (!custom || !row) return;
+
+    row.querySelectorAll('[data-color]').forEach((swatch) => swatch.remove());
+
+    for (const color of this.palette) {
+      const swatch = document.createElement('button');
+      swatch.type = 'button';
+      swatch.className = 'swatch';
+      swatch.dataset.color = color;
+      swatch.style.setProperty('--c', color);
+      const name = this.names.get(color) ?? color.toUpperCase();
+      swatch.title = name;
+      swatch.setAttribute('aria-label', name);
+      row.insertBefore(swatch, custom);
+    }
+  }
+
+  private syncSwatches(): void {
+    let preset = false;
+
+    this.menu.querySelectorAll<HTMLElement>('[data-color]').forEach((swatch) => {
+      const on = swatch.dataset.color === this.color;
+      preset ||= on;
+      swatch.setAttribute('aria-pressed', String(on));
+    });
+
+    const custom = this.menu.querySelector<HTMLElement>('[data-custom-color]');
+
+    if (custom) {
+      custom.toggleAttribute('data-active', !preset);
+      custom.style.setProperty('--c', preset ? '' : this.color);
+      if (!preset && this.picker) this.picker.value = this.color;
+    }
+
+    this.menu.querySelectorAll<HTMLElement>('[data-style]').forEach((button) => {
+      const on = button.dataset.style === this.style;
+      button.setAttribute('aria-pressed', String(on));
+      button.style.setProperty('--c', this.color);
+    });
+  }
+
+  private stored(key: string): string | null {
     try {
-      return localStorage.getItem(COLOR_KEY) ?? '#facc15';
+      return localStorage.getItem(key);
     } catch {
-      return '#facc15';
+      return null;
     }
   }
 
