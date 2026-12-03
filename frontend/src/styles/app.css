@@ -75,6 +75,9 @@
     text-rendering: optimizeLegibility;
     font-feature-settings: "cv11", "ss01";
     color-scheme: light;
+    scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
+    interpolate-size: allow-keywords;
   }
 
   html.dark {
