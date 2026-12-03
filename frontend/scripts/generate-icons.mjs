@@ -42,11 +42,13 @@ async function png(svg, size, file) {
   return buffer;
 }
 
-const transparent = (size) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 32 32">${mark}</svg>`;
+const transparent = (size, art = mark) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 32 32">${art}</svg>`;
 
 const ico16 = await png(transparent(16), 16, 'favicon-16x16.png');
+const ico24 = await png(transparent(24), 24);
 const ico32 = await png(transparent(32), 32, 'favicon-32x32.png');
 const ico48 = await png(transparent(48), 48);
+const ico64 = await png(transparent(64), 64);
 await png(tile(180, 22, '#ffffff'), 180, 'apple-touch-icon.png');
 await png(transparent(192), 192, 'icon-192.png');
 await png(transparent(512), 512, 'icon-512.png');
@@ -78,8 +80,10 @@ function ico(images) {
 
 writeFileSync(resolve(out, 'favicon.ico'), ico([
   { size: 16, data: ico16 },
+  { size: 24, data: ico24 },
   { size: 32, data: ico32 },
   { size: 48, data: ico48 },
+  { size: 64, data: ico64 },
 ]));
 
 writeFileSync(resolve(out, 'site.webmanifest'), JSON.stringify({
