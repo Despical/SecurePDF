@@ -4,38 +4,48 @@
 <body class="min-h-screen">
 <header th:replace="~{fragments/layout :: header}"></header>
 
-<main>
+<main class="overflow-x-clip">
   <!-- Hero -->
-  <section class="relative overflow-hidden">
+  <section class="hero relative">
     <div class="grid-bg pointer-events-none absolute inset-0"></div>
-    <div class="glow-orb pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[820px] -translate-x-1/2"></div>
-
-    <div class="container-page relative grid items-center gap-12 pt-14 pb-20 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:pt-24">
+    <div class="container-page relative grid items-center gap-14 pt-12 pb-20 lg:grid-cols-[1.2fr_1fr] lg:gap-16 xl:gap-20 lg:pt-20 lg:pb-28">
       <div class="animate-fade-in">
-        <a href="/security" class="inline-flex items-center gap-2 rounded-full border border-brand-600/20 bg-brand-50 py-1 pr-3 pl-1 text-xs font-semibold text-brand-800 transition hover:border-brand-600/40 dark:border-brand-400/20 dark:bg-brand-500/10 dark:text-brand-200">
-          <span class="rounded-full bg-brand-600 px-2 py-0.5 text-[10px] tracking-wide text-white uppercase dark:bg-brand-400 dark:text-ink-950">CDR</span>
-          <span th:text="#{home.badge}">Content Disarm &amp; Reconstruction</span>
-          <i data-lucide="arrow-right" class="size-3.5"></i>
-        </a>
-        <h1 class="mt-6 text-4xl font-bold tracking-tight text-balance text-ink-950 sm:text-5xl lg:text-6xl dark:text-white">
-          <span th:text="#{home.hero.title1}">Open any PDF.</span>
-          <span class="block bg-gradient-to-r from-brand-600 via-emerald-500 to-teal-400 bg-clip-text text-transparent dark:from-brand-300 dark:via-emerald-300 dark:to-teal-200" th:text="#{home.hero.title2}">Leave the malware behind.</span>
+        <h1 class="font-display text-[2.75rem] leading-[1.02] font-bold tracking-[-0.035em] text-balance text-ink-950 sm:text-6xl lg:text-[3.75rem] xl:text-[4.25rem] dark:text-white">
+          <span class="block" th:text="#{home.hero.title1}">Open any PDF.</span>
+          <span class="block text-ink-400 dark:text-ink-500" th:text="#{home.hero.title2}">Leave the malware behind.</span>
         </h1>
-        <p class="mt-6 max-w-xl text-lg leading-8 text-pretty text-ink-600 dark:text-ink-300" th:text="#{home.hero.subtitle}">
+        <p class="mt-7 max-w-xl text-lg leading-8 text-pretty text-ink-600 dark:text-ink-300" th:text="#{home.hero.subtitle}">
           SecurePDF strips scripts, hidden attachments and booby-trapped actions out of a PDF, rebuilds it from scratch and lets you read it right in your browser.
         </p>
-        <ul class="mt-8 grid max-w-lg gap-3 text-sm text-ink-700 sm:grid-cols-2 dark:text-ink-300">
-          <li class="flex items-center gap-2.5"><span class="grid size-7 place-items-center rounded-lg bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"><i data-lucide="shield-check" class="size-4"></i></span><span th:text="#{home.hero.point1}">JavaScript &amp; auto actions removed</span></li>
-          <li class="flex items-center gap-2.5"><span class="grid size-7 place-items-center rounded-lg bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"><i data-lucide="scan-search" class="size-4"></i></span><span th:text="#{home.hero.point2}">Antivirus scan on every upload</span></li>
-          <li class="flex items-center gap-2.5"><span class="grid size-7 place-items-center rounded-lg bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"><i data-lucide="timer" class="size-4"></i></span><span th:text="#{home.hero.point3}">Self-destructing share links</span></li>
-          <li class="flex items-center gap-2.5"><span class="grid size-7 place-items-center rounded-lg bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"><i data-lucide="user-x" class="size-4"></i></span><span th:text="#{home.hero.point4}">No account, no tracking</span></li>
+
+        <ul class="mt-8 grid max-w-xl gap-x-6 gap-y-3 text-[15px] text-ink-700 sm:grid-cols-2 dark:text-ink-200">
+          <li th:each="n : ${#numbers.sequence(1, 4)}" class="flex items-start gap-3">
+            <i data-lucide="check" class="mark-ok mt-[3px] size-[18px] shrink-0"></i>
+            <span th:text="#{'home.hero.point' + ${n}}">Point</span>
+          </li>
         </ul>
+
+        <dl class="mt-12 flex max-w-xl divide-x divide-ink-200 border-t border-ink-200 pt-6 dark:divide-ink-800 dark:border-ink-800">
+          <div class="flex flex-1 flex-col justify-between pr-5">
+            <dt class="eyebrow-label" th:text="#{home.stats.documents}">PDFs sanitized</dt>
+            <dd class="mt-1 font-display text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl" th:attr="data-count=${stats.documents()}" th:text="${stats.documents()}">0</dd>
+          </div>
+          <div class="flex flex-1 flex-col justify-between px-5">
+            <dt class="eyebrow-label" th:text="#{home.stats.threats}">threats removed</dt>
+            <dd class="mt-1 font-display text-2xl font-semibold tracking-tight text-brand-600 tabular-nums sm:text-3xl dark:text-brand-400" th:attr="data-count=${stats.threatsRemoved()}" th:text="${stats.threatsRemoved()}">0</dd>
+          </div>
+          <div class="flex flex-1 flex-col justify-between pl-5">
+            <dt class="eyebrow-label" th:text="#{home.stats.views}">safe views</dt>
+            <dd class="mt-1 font-display text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl" th:attr="data-count=${stats.views()}" th:text="${stats.views()}">0</dd>
+          </div>
+        </dl>
       </div>
 
-      <!-- Upload card -->
-      <div class="relative animate-fade-in [animation-delay:80ms]">
-        <div class="absolute -inset-4 rounded-[2rem] bg-gradient-to-br from-brand-400/25 via-transparent to-teal-300/20 blur-2xl dark:from-brand-500/20 dark:to-teal-400/10"></div>
-        <form id="upload-form" class="card group/form relative p-5 sm:p-6" novalidate
+      <!-- Upload panel -->
+      <div class="relative animate-fade-in [animation-delay:90ms]">
+        <div class="sheet sheet-2" aria-hidden="true"></div>
+        <div class="sheet sheet-1" aria-hidden="true"></div>
+        <form id="upload-form" class="upload-panel relative" novalidate
               th:attr="data-max-bytes=${settings.maxFileSizeBytes()},data-max-mb=${settings.maxFileSizeMb()}">
 
           <div th:if="${!settings.uploadsEnabled()}" class="mb-4 flex items-center gap-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
