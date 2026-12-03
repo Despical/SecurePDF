@@ -76,11 +76,15 @@ loading.onProgress = ({ loaded, total }: { loaded: number; total: number }) => {
   if (total) progress.style.width = `${Math.min(100, (loaded / total) * 100)}%`;
 };
 
+let pdfDocument: pdfjs.PDFDocumentProxy | null = null;
+
 loading.promise.then((pdf) => {
+  pdfDocument = pdf;
   viewer.setDocument(pdf);
   linkService.setDocument(pdf, null);
   pageCount.textContent = String(pdf.numPages);
   pageInput.max = String(pdf.numPages);
+  document.querySelector('#thumb-count')!.textContent = String(pdf.numPages);
   document.querySelector('#viewer-loading')?.remove();
   progress.parentElement?.classList.add('opacity-0');
   buildThumbnails(pdf);
