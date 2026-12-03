@@ -444,70 +444,68 @@
 </dialog>
 
 <!-- Report -->
-<dialog id="report-dialog" class="dialog">
-  <form id="report-form" class="p-6">
-    <span class="grid size-11 place-items-center rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"><i data-lucide="flag" class="size-5"></i></span>
-    <h2 class="mt-4 text-lg font-semibold" th:text="#{report.title}">Report this document</h2>
-    <p class="mt-1.5 text-sm text-ink-600 dark:text-ink-400" th:text="#{report.text}">Our moderators will review it. Reports are anonymous.</p>
-    <fieldset class="mt-5 grid grid-cols-2 gap-2">
-      <label th:each="reason, it : ${reportReasons}" class="flex cursor-pointer items-center gap-2 rounded-xl border border-ink-200 px-3 py-2.5 text-sm has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50 dark:border-ink-700 dark:has-[:checked]:bg-brand-500/10">
-        <input type="radio" name="reason" th:value="${reason}" th:checked="${it.first}" class="accent-brand-600">
-        <span th:text="#{'report.reason.' + ${reason}}">Malware</span>
-      </label>
-    </fieldset>
-    <label for="report-details" class="label mt-4" th:text="#{report.details}">Details (optional)</label>
-    <textarea id="report-details" name="details" rows="3" maxlength="2000" class="input"></textarea>
-    <div class="mt-6 flex justify-end gap-2">
-      <button type="button" class="btn btn-secondary" data-dialog-close th:text="#{common.cancel}">Cancel</button>
-      <button type="submit" class="btn btn-danger"><i data-lucide="flag" class="size-4"></i><span th:text="#{report.submit}">Send report</span></button>
+<dialog id="report-dialog" class="modal modal-wide" aria-labelledby="report-title">
+  <form id="report-form">
+    <header class="dialog-head">
+      <div class="min-w-0">
+        <h2 id="report-title" class="dialog-title" th:text="#{report.title}">Report this document</h2>
+        <p class="dialog-sub" th:text="#{report.text}">Moderators will review it. Reports are anonymous.</p>
+      </div>
+      <button type="button" class="dialog-x" data-dialog-close th:aria-label="#{common.close}"><i data-lucide="x" class="size-4"></i></button>
+    </header>
+
+    <div class="dialog-body space-y-5">
+      <fieldset>
+        <legend class="label" th:text="#{report.reason}">What is wrong with it?</legend>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <label th:each="reason, it : ${reportReasons}" class="report-reason">
+            <input type="radio" name="reason" th:value="${reason}" th:checked="${it.first}" class="peer sr-only">
+            <span class="report-radio" aria-hidden="true"></span>
+            <span class="min-w-0">
+              <span class="block text-sm font-medium text-ink-900 dark:text-white" th:text="#{'report.reason.' + ${reason}}">Malware</span>
+              <span class="mt-0.5 block text-xs leading-4 text-ink-500 dark:text-ink-400" th:text="#{'report.reason.' + ${reason} + '.hint'}">Tries to harm a device</span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div>
+        <div class="flex items-baseline justify-between">
+          <label for="report-details" class="label" th:text="#{report.details}">Details (optional)</label>
+          <span class="text-xs tabular-nums text-ink-400" data-report-count>0 / 2000</span>
+        </div>
+        <textarea id="report-details" name="details" rows="4" maxlength="2000" class="input resize-none" th:placeholder="#{report.details-placeholder}"></textarea>
+      </div>
     </div>
+
+    <footer class="dialog-foot justify-end">
+      <button type="button" class="btn btn-secondary" data-dialog-close th:text="#{common.cancel}">Cancel</button>
+      <button type="submit" class="btn btn-danger" th:text="#{report.submit}">Send report</button>
+    </footer>
   </form>
 </dialog>
 
-<!-- Created -->
-<dialog id="created-dialog" class="dialog">
-  <div class="p-6">
-    <div class="flex items-center gap-3">
-      <span class="grid size-11 place-items-center rounded-xl bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"><i data-lucide="circle-check" class="size-5"></i></span>
-      <div>
-        <h2 class="text-lg font-semibold" th:text="#{created.title}">Your PDF is safe to share</h2>
-        <p class="text-sm text-ink-500" th:text="#{created.text}">Anyone with the link can open the sanitized copy.</p>
-      </div>
-    </div>
-    <label for="created-link" class="label mt-6" th:text="#{viewer.share.link}">Share link</label>
-    <div class="flex gap-2">
-      <input id="created-link" class="input font-mono text-xs" readonly th:value="${doc.shareUrl()}">
-      <button type="button" class="btn btn-primary shrink-0" data-copy="#created-link"><i data-lucide="copy" class="size-4"></i><span th:text="#{common.copy}">Copy</span></button>
-    </div>
-    <div data-delete-row>
-      <label for="created-delete" class="label mt-4" th:text="#{created.delete}">Private delete link</label>
-      <div class="flex gap-2">
-        <input id="created-delete" class="input font-mono text-[11px]" readonly data-delete-link>
-        <button type="button" class="btn btn-secondary shrink-0" data-copy="#created-delete"><i data-lucide="copy" class="size-4"></i></button>
-      </div>
-      <p class="hint" th:text="#{created.delete-hint}">Save it somewhere safe. It is the only way to remove the document early.</p>
-    </div>
-    <div class="mt-6 flex justify-end"><button type="button" class="btn btn-secondary" data-dialog-close th:text="#{created.continue}">Open document</button></div>
-  </div>
-</dialog>
+<!-- Share -->
+<dialog th:replace="~{fragments/share :: dialog}"></dialog>
 
 <!-- Shortcuts -->
-<dialog id="shortcuts-dialog" class="dialog">
-  <div class="p-6">
-    <h2 class="text-lg font-semibold" th:text="#{viewer.shortcuts}">Keyboard shortcuts</h2>
-    <dl class="mt-4 grid grid-cols-[1fr_auto] gap-x-6 gap-y-2.5 text-sm">
-      <dt th:text="#{shortcut.search}">Search</dt><dd><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">F</kbd></dd>
-      <dt th:text="#{shortcut.next}">Next page</dt><dd><kbd class="kbd">J</kbd> / <kbd class="kbd">N</kbd></dd>
-      <dt th:text="#{shortcut.prev}">Previous page</dt><dd><kbd class="kbd">K</kbd> / <kbd class="kbd">P</kbd></dd>
-      <dt th:text="#{shortcut.zoom}">Zoom</dt><dd><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">+</kbd> / <kbd class="kbd">−</kbd></dd>
-      <dt th:text="#{shortcut.fit}">Fit width</dt><dd><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">0</kbd></dd>
-      <dt th:text="#{shortcut.rotate}">Rotate</dt><dd><kbd class="kbd">R</kbd></dd>
-      <dt th:text="#{shortcut.panel}">Side panel</dt><dd><kbd class="kbd">I</kbd></dd>
-      <dt th:text="#{shortcut.thumbs}">Thumbnails</dt><dd><kbd class="kbd">T</kbd></dd>
-      <dt th:text="#{shortcut.first-last}">First / last page</dt><dd><kbd class="kbd">Home</kbd> / <kbd class="kbd">End</kbd></dd>
-    </dl>
-    <div class="mt-6 flex justify-end"><button type="button" class="btn btn-secondary" data-dialog-close th:text="#{common.close}">Close</button></div>
-  </div>
+<dialog id="shortcuts-dialog" class="modal" aria-labelledby="shortcuts-title">
+  <header class="dialog-head">
+    <h2 id="shortcuts-title" class="dialog-title" th:text="#{viewer.shortcuts}">Keyboard shortcuts</h2>
+    <button type="button" class="dialog-x" data-dialog-close th:aria-label="#{common.close}"><i data-lucide="x" class="size-4"></i></button>
+  </header>
+  <dl class="shortcut-list">
+    <div><dt th:text="#{shortcut.search}">Search</dt><dd><kbd class="kbd">Ctrl</kbd><kbd class="kbd">F</kbd></dd></div>
+    <div><dt th:text="#{shortcut.next}">Next page</dt><dd><kbd class="kbd">J</kbd><span>/</span><kbd class="kbd">N</kbd></dd></div>
+    <div><dt th:text="#{shortcut.prev}">Previous page</dt><dd><kbd class="kbd">K</kbd><span>/</span><kbd class="kbd">P</kbd></dd></div>
+    <div><dt th:text="#{shortcut.first-last}">First / last page</dt><dd><kbd class="kbd">Home</kbd><span>/</span><kbd class="kbd">End</kbd></dd></div>
+    <div><dt th:text="#{shortcut.zoom}">Zoom</dt><dd><kbd class="kbd">Ctrl</kbd><kbd class="kbd">+</kbd><span>/</span><kbd class="kbd">−</kbd></dd></div>
+    <div><dt th:text="#{shortcut.fit}">Fit width</dt><dd><kbd class="kbd">Ctrl</kbd><kbd class="kbd">0</kbd></dd></div>
+    <div><dt th:text="#{shortcut.rotate}">Rotate</dt><dd><kbd class="kbd">R</kbd></dd></div>
+    <div><dt th:text="#{shortcut.present}">Presentation</dt><dd><kbd class="kbd">F5</kbd></dd></div>
+    <div><dt th:text="#{shortcut.thumbs}">Thumbnails</dt><dd><kbd class="kbd">T</kbd></dd></div>
+    <div><dt th:text="#{viewer.shortcuts}">Keyboard shortcuts</dt><dd><kbd class="kbd">?</kbd></dd></div>
+  </dl>
 </dialog>
 </body>
 </html>

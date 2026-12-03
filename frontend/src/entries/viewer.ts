@@ -1292,15 +1292,16 @@ async function withBusy(button: HTMLButtonElement | null, task: () => Promise<vo
 /* Share, report, delete                                               */
 /* ------------------------------------------------------------------ */
 
-document.querySelector('#native-share')?.addEventListener('click', () => {
-  if (navigator.share) {
-    void navigator.share({ title: doc.name, url: doc.shareUrl }).catch(() => undefined);
-  } else {
-    void copyText(doc.shareUrl);
-  }
-});
-
 const reportForm = document.querySelector<HTMLFormElement>('#report-form');
+
+const reportDetails = reportForm?.querySelector<HTMLTextAreaElement>('#report-details');
+const reportCount = reportForm?.querySelector<HTMLElement>('[data-report-count]');
+
+function updateReportCount(): void {
+  if (reportDetails && reportCount) reportCount.textContent = `${reportDetails.value.length} / ${reportDetails.maxLength}`;
+}
+
+reportDetails?.addEventListener('input', updateReportCount);
 
 reportForm?.addEventListener('submit', (event) => {
   event.preventDefault();
@@ -1314,7 +1315,8 @@ reportForm?.addEventListener('submit', (event) => {
     });
     reportForm.closest('dialog')?.close();
     reportForm.reset();
-    toast(t('viewer.report.sent'), 'flag');
+    toast(t('viewer.report.sent'), 'check');
+    updateReportCount();
   });
 });
 

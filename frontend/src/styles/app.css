@@ -869,6 +869,47 @@
     display: block;
   }
 
+  /* Report dialog: each reason is a selectable row with a short explanation. */
+  .report-reason {
+    @apply relative flex cursor-pointer items-start gap-3 rounded-xl border border-ink-200 px-3.5 py-3 transition
+      hover:border-ink-300 hover:bg-ink-50 has-[:checked]:border-rose-400 has-[:checked]:bg-rose-50/60
+      has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-rose-500/15
+      dark:border-ink-800 dark:hover:border-ink-700 dark:hover:bg-ink-900 dark:has-[:checked]:border-rose-500/60
+      dark:has-[:checked]:bg-rose-500/10;
+  }
+
+  .report-radio {
+    @apply mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border border-ink-300 bg-white transition
+      peer-checked:border-rose-500 dark:border-ink-600 dark:bg-ink-900 dark:peer-checked:border-rose-400;
+  }
+
+  .report-radio::after {
+    content: "";
+    @apply size-2 scale-0 rounded-full bg-rose-500 transition-transform dark:bg-rose-400;
+  }
+
+  .peer:checked ~ .report-radio::after {
+    @apply scale-100;
+  }
+
+  .confirm-pop {
+    @apply fixed z-[130] grid w-[min(22rem,calc(100vw-24px))] gap-3 rounded-xl border
+      border-ink-200 bg-white p-3.5 shadow-[0_18px_50px_-12px_rgb(11_14_22/0.3)]
+      dark:border-ink-700 dark:bg-ink-900 dark:shadow-[0_18px_55px_rgb(0_0_0/0.65)];
+    inset: auto;
+    margin: 0;
+    overflow: visible;
+    animation: select-in 0.14s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  }
+
+  .confirm-pop[data-side="top"] {
+    animation-name: pop-up;
+  }
+
+  .confirm-pop-actions {
+    @apply flex justify-end gap-2;
+  }
+
   /* Viewer chrome */
   .modal-wide {
     width: min(94vw, 34rem);
