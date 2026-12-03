@@ -375,7 +375,7 @@ eventBus.on('updatefindmatchescount', ({ matchesCount }: { matchesCount: { curre
 
 eventBus.on('updatefindcontrolstate', ({ state, matchesCount }: { state: number; matchesCount: { current: number; total: number } }) => {
   const notFound = state === 1;
-  searchInput.classList.toggle('!border-rose-400', notFound && searchInput.value.length > 0);
+  searchInput.classList.toggle('not-found', notFound && searchInput.value.length > 0);
   searchCount.textContent = notFound && searchInput.value
     ? t('viewer.search.none')
     : matchesCount.total ? t('viewer.search.count', matchesCount.current, matchesCount.total) : '';

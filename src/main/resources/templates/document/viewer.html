@@ -111,6 +111,18 @@
         <button type="button" data-open-tab="security" class="rounded-full bg-amber-600 px-2.5 py-1 font-semibold text-white hover:bg-amber-700 dark:bg-amber-400 dark:text-amber-950" th:text="#{viewer.banner.details}">Details</button>
       </div>
 
+      <!-- Find bar -->
+      <div id="search-bar" class="find-bar" role="search" hidden>
+        <i data-lucide="search" class="size-4 shrink-0 text-ink-400"></i>
+        <input id="search-input" type="search" class="find-input" th:placeholder="#{viewer.search.placeholder}" th:aria-label="#{viewer.search}" autocomplete="off">
+        <span id="search-count" class="shrink-0 text-xs text-ink-400 tabular-nums"></span>
+        <span class="h-5 w-px shrink-0 bg-ink-200 dark:bg-ink-700"></span>
+        <button type="button" id="search-case" class="find-btn font-mono text-[11px] font-bold" aria-pressed="false" th:title="#{viewer.search.case}">Aa</button>
+        <button type="button" id="search-prev" class="find-btn" th:title="#{viewer.search.prev}"><i data-lucide="chevron-up" class="size-4"></i></button>
+        <button type="button" id="search-next" class="find-btn" th:title="#{viewer.search.next}"><i data-lucide="chevron-down" class="size-4"></i></button>
+        <button type="button" id="search-close" class="find-btn" th:title="#{common.close}"><i data-lucide="x" class="size-4"></i></button>
+      </div>
+
       <div id="viewerContainer" tabindex="0">
         <div id="viewer" class="pdfViewer"></div>
       </div>

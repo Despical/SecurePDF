@@ -904,6 +904,32 @@
     .viewer-file { max-width: calc(100% - 11rem); }
   }
 
+  /* Find bar, floating over the document */
+  .find-bar {
+    @apply absolute top-3 right-4 z-20 flex w-[min(26rem,calc(100%-2rem))] items-center gap-2 rounded-xl border border-ink-200
+      bg-white/95 py-1.5 pr-1.5 pl-3 shadow-[0_12px_32px_-12px_rgb(11_14_22/0.35)] backdrop-blur animate-pop-in
+      dark:border-ink-700 dark:bg-ink-900/95;
+  }
+
+  .find-bar[hidden] {
+    display: none;
+  }
+
+  .find-input {
+    @apply h-8 min-w-0 flex-1 bg-transparent text-sm text-ink-900 outline-none placeholder:text-ink-400 dark:text-white
+      [&::-webkit-search-cancel-button]:hidden;
+  }
+
+  .find-input.not-found {
+    @apply text-rose-600 dark:text-rose-400;
+  }
+
+  .find-btn {
+    @apply grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-ink-500 transition hover:bg-ink-100
+      hover:text-ink-900 aria-pressed:bg-brand-500/10 aria-pressed:text-brand-700 dark:text-ink-400 dark:hover:bg-ink-800
+      dark:hover:text-white dark:aria-pressed:text-brand-300;
+  }
+
   /* What we take out: before / after */
   .cmp {
     @apply grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1fr)] lg:gap-0;
