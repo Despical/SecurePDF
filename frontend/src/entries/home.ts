@@ -291,10 +291,15 @@ form?.addEventListener('submit', (event) => {
   upload();
 });
 
-document.querySelector('#toggle-password')?.addEventListener('click', () => {
-  const input = document.querySelector<HTMLInputElement>('#password');
-  if (input) input.type = input.type === 'password' ? 'text' : 'password';
+// Coming back with the browser's back button restores the page from cache: start clean.
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) {
+    busy = false;
+    setStage('idle');
+    clearFile();
+  }
 });
+
 
 /* ------------------------------------------------------------------ */
 /* Uploads from this browser                                           */
