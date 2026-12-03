@@ -374,18 +374,43 @@ showExpiry(document.querySelector<HTMLTimeElement>('time[data-expires]')!.dateTi
 function buildThumbnails(pdf: pdfjs.PDFDocumentProxy): void {
   const list = document.querySelector<HTMLElement>('#thumbnail-list')!;
   const count = Math.min(pdf.numPages, 500);
+  // Rearranging needs every page in the rail.
+  const editable = pdf.numPages <= count;
   const fragment = document.createDocumentFragment();
 
   for (let number = 1; number <= count; number++) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'spdf-thumb group block w-full rounded-lg p-1.5 text-center transition hover:bg-ink-100 dark:hover:bg-ink-800';
+    const button = document.createElement('div');
+    button.className = 'spdf-thumb';
     button.dataset.page = String(number);
-    button.innerHTML = `<div class="aspect-[3/4] overflow-hidden rounded-md bg-white shadow-sm ring-1 ring-ink-200 dark:ring-ink-700"></div>
-      <span class="mt-1 block text-[11px] font-medium text-ink-500">${number}</span>`;
-    button.addEventListener('click', () => {
+    button.tabIndex = 0;
+    if (editable) button.dataset.sortable = 'true';
+    button.setAttribute('role', 'button');
+    button.setAttribute('aria-label', t('viewer.page-label', number));
+    button.innerHTML = `<div class="aspect-[3/4]"></div><span>${number}</span>`;
+    button.addEventListener('click', (event) => {
+      // The click that ends a drag does not jump to the page.
+      if (justDragged) {
+        event.preventDefault();
+        return;
+      }
       viewer.currentPageNumber = number;
     });
+    button.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        viewer.currentPageNumber = number;
+      } else if (editable && (event.key === 'Delete' || event.key === 'Backspace')) {
+        event.preventDefault();
+        event.stopPropagation();
+        setRemoved(button, !button.classList.contains('is-removed'));
+      }
+    });
+    if (editable) {
+      button.addEventListener('contextmenu', (event) => {
+        event.preventDefault();
+        openThumbMenu(button, event.clientX, event.clientY);
+      });
+    }
     fragment.append(button);
   }
 
@@ -413,15 +438,232 @@ function buildThumbnails(pdf: pdfjs.PDFDocumentProxy): void {
   }, { root: list, rootMargin: '200px' });
 
   list.querySelectorAll('.spdf-thumb').forEach((thumb) => observer.observe(thumb));
+  highlightThumbnail(viewer.currentPageNumber || 1);
 }
+
+/* ------------------------------------------------------------------ */
+/* Rearranging pages (into a downloaded copy)                          */
+/* ------------------------------------------------------------------ */
+
+// Pages are dragged straight in the rail and removed from the right click
+// menu. Once anything differs from the document, a bar offers the copy.
+const thumbList = document.querySelector<HTMLElement>('#thumbnail-list')!;
+const pagesBar = thumbs.querySelector<HTMLElement>('[data-pages-bar]')!;
+const thumbMenu = document.querySelector<HTMLElement>('#thumb-menu')!;
+let menuTarget: HTMLElement | null = null;
+
+function thumbItems(): HTMLElement[] {
+  return Array.from(thumbList.querySelectorAll<HTMLElement>('.spdf-thumb'));
+}
+
+function updatePagesBar(): void {
+  const changed = thumbItems().some((item, index) => item.classList.contains('is-removed') || Number(item.dataset.page) !== index + 1);
+  pagesBar.hidden = !changed;
+}
+
+function setRemoved(item: HTMLElement, removed: boolean): void {
+  item.classList.toggle('is-removed', removed);
+  updatePagesBar();
+}
+
+function resetPages(): void {
+  const items = thumbItems();
+  slide(items, () => {
+    [...items].sort((a, b) => Number(a.dataset.page) - Number(b.dataset.page)).forEach((item) => {
+      item.classList.remove('is-removed');
+      thumbList.append(item);
+    });
+  });
+  updatePagesBar();
+}
+
+function closeThumbMenu(): void {
+  thumbMenu.hidden = true;
+  menuTarget?.classList.remove('is-menu-target');
+  menuTarget = null;
+}
+
+function openThumbMenu(item: HTMLElement, x: number, y: number): void {
+  closeThumbMenu();
+  menuTarget = item;
+  item.classList.add('is-menu-target');
+  const removed = item.classList.contains('is-removed');
+  thumbMenu.querySelector<HTMLElement>('[data-thumb-action="remove"]')!.hidden = removed;
+  thumbMenu.querySelector<HTMLElement>('[data-thumb-action="restore"]')!.hidden = !removed;
+  thumbMenu.hidden = false;
+  const margin = 8;
+  thumbMenu.style.left = `${Math.min(x, window.innerWidth - thumbMenu.offsetWidth - margin)}px`;
+  thumbMenu.style.top = `${Math.min(y, window.innerHeight - thumbMenu.offsetHeight - margin)}px`;
+  thumbMenu.querySelector<HTMLElement>('.menu-item:not([hidden])')?.focus({ preventScroll: true });
+}
+
+thumbMenu.addEventListener('click', (event) => {
+  const action = (event.target as Element).closest<HTMLElement>('[data-thumb-action]')?.dataset.thumbAction;
+  const item = menuTarget;
+  closeThumbMenu();
+  if (!action || !item) return;
+  setRemoved(item, action === 'remove');
+  item.focus({ preventScroll: true });
+});
+
+document.addEventListener('pointerdown', (event) => {
+  if (!thumbMenu.hidden && !thumbMenu.contains(event.target as Node)) closeThumbMenu();
+}, true);
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !thumbMenu.hidden) {
+    event.preventDefault();
+    event.stopPropagation();
+    const item = menuTarget;
+    closeThumbMenu();
+    item?.focus({ preventScroll: true });
+  }
+}, true);
+thumbList.addEventListener('scroll', closeThumbMenu);
+window.addEventListener('resize', closeThumbMenu);
+
+thumbs.querySelector('[data-pages-reset]')!.addEventListener('click', resetPages);
+
+/*
+ * Sorting with the pointer: the page lifts off and follows the cursor while the
+ * other pages slide out of its way, like moving a real sheet.
+ */
+interface Drag {
+  item: HTMLElement;
+  pointerId: number;
+  startX: number;
+  startY: number;
+  grabY: number;
+  active: boolean;
+  lastY: number;
+  scrollTimer: number;
+}
+
+let drag: Drag | null = null;
+let justDragged = false;
+
+function slide(items: HTMLElement[], change: () => void): void {
+  const before = new Map(items.map((item) => [item, item.getBoundingClientRect().top]));
+  change();
+  for (const item of items) {
+    const delta = before.get(item)! - item.getBoundingClientRect().top;
+    if (!delta) continue;
+    item.animate([{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0)' }], {
+      duration: 200,
+      easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+    });
+  }
+}
+
+function followPointer(state: Drag): void {
+  const { item } = state;
+  // Where the page would sit without a transform, so it stays under the cursor.
+  item.style.transform = 'none';
+  const top = item.getBoundingClientRect().top;
+  item.style.transform = `translateY(${state.lastY - state.grabY - top}px) scale(1.04)`;
+}
+
+function reorderTo(state: Drag): void {
+  const others = thumbItems().filter((item) => item !== state.item);
+  const centre = state.lastY - state.grabY + state.item.offsetHeight / 2;
+  const next = others.find((item) => {
+    const box = item.getBoundingClientRect();
+    return centre < box.top + box.height / 2;
+  });
+  const current = state.item.nextElementSibling;
+
+  if ((next ?? null) === current) return;
+
+  slide(others, () => {
+    if (next) next.before(state.item); else thumbList.append(state.item);
+  });
+}
+
+function autoScroll(state: Drag): void {
+  const box = thumbList.getBoundingClientRect();
+  const edge = 48;
+  const speed = state.lastY < box.top + edge
+    ? -Math.ceil((box.top + edge - state.lastY) / 4)
+    : state.lastY > box.bottom - edge ? Math.ceil((state.lastY - box.bottom + edge) / 4) : 0;
+
+  if (speed) {
+    thumbList.scrollTop += speed;
+    reorderTo(state);
+    followPointer(state);
+  }
+
+  state.scrollTimer = requestAnimationFrame(() => autoScroll(state));
+}
+
+function endDrag(cancelled = false): void {
+  const state = drag;
+  drag = null;
+
+  if (!state) return;
+  cancelAnimationFrame(state.scrollTimer);
+
+  if (!state.active) return;
+
+  justDragged = true;
+  setTimeout(() => { justDragged = false; });
+  const { item } = state;
+  const from = item.style.transform;
+  item.style.transform = '';
+  item.classList.remove('is-lifted');
+  thumbList.classList.remove('is-sorting');
+  item.animate([{ transform: from }, { transform: 'none' }], { duration: 180, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+  if (!cancelled) updatePagesBar();
+}
+
+thumbList.addEventListener('pointerdown', (event) => {
+  const item = (event.target as Element).closest<HTMLElement>('.spdf-thumb[data-sortable]');
+  if (!item || event.button !== 0 || event.pointerType === 'touch') return;
+  drag = { item, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, grabY: 0, active: false, lastY: event.clientY, scrollTimer: 0 };
+});
+
+window.addEventListener('pointermove', (event) => {
+  const state = drag;
+  if (!state || event.pointerId !== state.pointerId) return;
+  state.lastY = event.clientY;
+
+  if (!state.active) {
+    if (Math.hypot(event.clientX - state.startX, event.clientY - state.startY) < 6) return;
+    state.active = true;
+    state.grabY = state.startY - state.item.getBoundingClientRect().top;
+    closeThumbMenu();
+    state.item.classList.add('is-lifted');
+    thumbList.classList.add('is-sorting');
+    state.scrollTimer = requestAnimationFrame(() => autoScroll(state));
+  }
+
+  event.preventDefault();
+  reorderTo(state);
+  followPointer(state);
+});
+
+window.addEventListener('pointerup', (event) => {
+  if (drag && event.pointerId === drag.pointerId) endDrag();
+});
+window.addEventListener('pointercancel', () => endDrag(true));
+window.addEventListener('blur', () => endDrag(true));
+
+thumbs.querySelector<HTMLButtonElement>('[data-pages-download]')!.addEventListener('click', (event) => {
+  const pages = Array.from(thumbList.querySelectorAll<HTMLElement>('.spdf-thumb:not(.is-removed)')).map((item) => Number(item.dataset.page));
+
+  if (pages.length === 0) {
+    toast(t('viewer.pages.empty'), 'circle-x', 'error');
+    return;
+  }
+
+  void downloadCopy(event.currentTarget as HTMLButtonElement, pages);
+});
 
 function highlightThumbnail(number: number): void {
   document.querySelectorAll<HTMLElement>('.spdf-thumb').forEach((thumb) => {
     const active = Number(thumb.dataset.page) === number;
-    thumb.classList.toggle('bg-brand-50', active);
-    thumb.classList.toggle('dark:bg-brand-500/10', active);
+    thumb.classList.toggle('is-current', active);
+    if (active) thumb.setAttribute('aria-current', 'page'); else thumb.removeAttribute('aria-current');
 
-    if (active && !thumbs.hidden) {
+    if (active && thumbsOpen) {
       thumb.scrollIntoView({ block: 'nearest' });
     }
   });

@@ -84,24 +84,28 @@
     </div>
   </header>
 
-  <!-- Search bar -->
-  <div id="search-bar" class="relative z-20 flex shrink-0 items-center gap-2 border-b border-ink-200 bg-white px-3 py-2 animate-fade-in dark:border-ink-800 dark:bg-ink-900" hidden>
-    <div class="relative w-full max-w-md">
-      <i data-lucide="search" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-400"></i>
-      <input id="search-input" type="search" class="input py-1.5 pl-9" th:placeholder="#{viewer.search.placeholder}" autocomplete="off">
-    </div>
-    <span id="search-count" class="min-w-20 text-xs text-ink-500 tabular-nums"></span>
-    <button type="button" id="search-case" class="icon-btn size-8 font-mono text-xs font-bold" aria-pressed="false" th:title="#{viewer.search.case}">Aa</button>
-    <button type="button" id="search-prev" class="icon-btn size-8" th:title="#{viewer.search.prev}"><i data-lucide="chevron-up" class="size-4"></i></button>
-    <button type="button" id="search-next" class="icon-btn size-8" th:title="#{viewer.search.next}"><i data-lucide="chevron-down" class="size-4"></i></button>
-    <button type="button" id="search-close" class="icon-btn ml-auto size-8" th:title="#{common.close}"><i data-lucide="x" class="size-4"></i></button>
-  </div>
-
   <div class="relative flex min-h-0 flex-1">
     <!-- Thumbnails -->
-    <aside id="thumbnails" class="hidden w-40 shrink-0 overflow-y-auto border-r border-ink-200 bg-white/60 p-2 lg:block dark:border-ink-800 dark:bg-ink-900/40" th:aria-label="#{viewer.thumbnails}">
-      <div id="thumbnail-list" class="space-y-1"></div>
+    <aside id="thumbnails" class="thumb-rail hidden lg:flex" th:aria-label="#{viewer.thumbnails}">
+      <div class="thumb-rail-inner">
+        <div class="thumb-rail-head">
+          <span th:text="#{viewer.pages}">Pages</span>
+          <span id="thumb-count" class="ml-auto tabular-nums text-ink-300 dark:text-ink-600"></span>
+        </div>
+        <div id="thumbnail-list" class="min-h-0 flex-1 space-y-1 overflow-y-auto px-2.5 pb-4"></div>
+        <div class="thumb-edit-bar" data-pages-bar hidden>
+          <p class="text-xs leading-5 text-ink-500 dark:text-ink-400" th:text="#{viewer.pages.hint}">Your changes go into a downloaded copy.</p>
+          <button type="button" class="btn btn-primary btn-sm w-full" data-pages-download><i data-lucide="download" class="size-3.5"></i><span th:text="#{viewer.pages.download}">Download copy</span></button>
+          <button type="button" class="btn btn-secondary btn-sm w-full" data-pages-reset th:text="#{viewer.pages.reset}">Reset</button>
+        </div>
+      </div>
     </aside>
+
+    <!-- Page actions (right click on a thumbnail) -->
+    <div id="thumb-menu" class="menu-pop fixed z-50 w-48" role="menu" hidden>
+      <button type="button" role="menuitem" class="menu-item text-rose-600 dark:text-rose-400" data-thumb-action="remove"><i data-lucide="trash-2" class="size-4"></i><span th:text="#{viewer.pages.delete}">Delete page</span><kbd class="kbd ml-auto">Del</kbd></button>
+      <button type="button" role="menuitem" class="menu-item" data-thumb-action="restore"><i data-lucide="undo-2" class="size-4"></i><span th:text="#{viewer.pages.restore}">Put page back</span></button>
+    </div>
 
     <!-- Document -->
     <main class="relative min-w-0 flex-1">
