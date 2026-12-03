@@ -1,5 +1,6 @@
 import { renderIcons, icon } from './icons';
 import { formatDate, relativeTime, t } from './i18n';
+import { enhanceSelects } from './select';
 
 /* ------------------------------------------------------------------ */
 /* Theme                                                               */
