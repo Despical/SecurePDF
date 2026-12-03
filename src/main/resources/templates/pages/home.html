@@ -53,22 +53,23 @@
             <span th:text="#{home.upload.disabled}">Uploads are paused right now.</span>
           </div>
 
-          <div id="dropzone" tabindex="0" role="button" th:aria-label="#{home.upload.choose}"
-               class="group relative flex cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-ink-200 bg-ink-50/60 px-6 py-10 text-center transition
-                      hover:border-brand-400 hover:bg-brand-50/40
-                      [&.is-dragging]:scale-[1.01] [&.is-dragging]:border-brand-500 [&.is-dragging]:bg-brand-50
-                      [&.has-file]:border-solid [&.has-file]:border-brand-500/50 [&.has-file]:bg-brand-50/30
-                      dark:border-ink-700 dark:bg-ink-900/40 dark:hover:border-brand-400/70 dark:hover:bg-brand-500/5
-                      dark:[&.is-dragging]:bg-brand-500/10 dark:[&.has-file]:bg-brand-500/5">
-            <div class="relative grid size-16 place-items-center rounded-2xl bg-white text-brand-600 shadow-(--shadow-glow) ring-1 ring-ink-200/70 transition group-hover:-translate-y-0.5 dark:bg-ink-900 dark:text-brand-300 dark:ring-ink-700">
-              <i data-lucide="cloud-upload" class="size-7"></i>
+          <div id="dropzone" tabindex="0" role="button" th:aria-label="#{home.upload.choose}" class="dropzone group">
+            <div class="doc-glyph" aria-hidden="true">
+              <span class="doc-glyph-fold"></span>
+              <span class="doc-glyph-line w-[70%]"></span>
+              <span class="doc-glyph-line w-[85%]"></span>
+              <span class="doc-glyph-line w-[55%]"></span>
+              <span class="doc-glyph-line w-[78%]"></span>
+              <span class="doc-glyph-line w-[40%]"></span>
+              <span class="doc-glyph-scan"></span>
+              <span class="doc-glyph-done"><i data-lucide="check" class="size-5"></i></span>
             </div>
-            <p class="mt-5 text-base font-semibold text-ink-900 dark:text-white">
-              <span th:text="#{home.upload.drop}">Drop a PDF here</span>
-              <span class="font-normal text-ink-500 dark:text-ink-400" th:text="#{home.upload.or}">or</span>
-              <span class="text-brand-700 underline decoration-brand-600/30 underline-offset-4 dark:text-brand-300" th:text="#{home.upload.browse}">browse</span>
+            <p class="mt-6 text-base font-semibold text-ink-900 dark:text-white" th:text="#{home.upload.drop}">Drop a PDF here</p>
+            <p class="mt-1 text-sm text-ink-500 dark:text-ink-400">
+              <span th:text="#{home.upload.or}">or</span>
+              <span class="font-medium text-ink-900 underline decoration-ink-300 underline-offset-4 transition group-hover:decoration-brand-500 dark:text-white dark:decoration-ink-600" th:text="#{home.upload.browse}">browse</span>
             </p>
-            <p class="mt-1.5 text-xs text-ink-500 dark:text-ink-400" th:text="#{home.upload.limits(${settings.maxFileSizeMb()}, ${settings.maxPages()})}">Up to 50 MB · 2000 pages · Ctrl+V works too</p>
+            <p class="mt-4 font-mono text-xs text-ink-400" th:text="#{home.upload.limits(${settings.maxFileSizeMb()}, ${settings.maxPages()})}">Up to 50 MB · 2000 pages</p>
             <input id="file-input" type="file" accept="application/pdf,.pdf" class="sr-only" tabindex="-1">
           </div>
 
@@ -92,8 +93,8 @@
               <span class="flex items-center gap-2 text-ink-700 dark:text-ink-200"><i data-lucide="loader-circle" class="size-3.5 animate-spin text-brand-500"></i><span data-label></span></span>
               <span class="tabular-nums text-ink-500" data-percent></span>
             </div>
-            <div class="h-2 overflow-hidden rounded-full bg-ink-100 dark:bg-ink-800">
-              <div data-bar class="h-full rounded-full bg-gradient-to-r from-brand-500 to-teal-400 transition-[width] duration-300" style="width:0"></div>
+            <div class="h-1.5 overflow-hidden rounded-full bg-ink-100 dark:bg-ink-800">
+              <div data-bar class="h-full rounded-full bg-brand-500 transition-[width] duration-300" style="width:0"></div>
             </div>
           </div>
 
