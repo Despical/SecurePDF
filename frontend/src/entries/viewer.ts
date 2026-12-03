@@ -355,6 +355,18 @@ document.querySelectorAll<HTMLElement>('[data-open-tab]').forEach((button) => {
   button.addEventListener('click', () => showTab(button.dataset.openTab!));
 });
 
+const expiryLine = document.querySelector<HTMLElement>('[data-expiry-line]');
+
+function showExpiry(iso: string): void {
+  if (expiryLine) expiryLine.textContent = t('viewer.expires-line', relativeTime(iso));
+  document.querySelectorAll<HTMLTimeElement>('time[data-relative][data-expires]').forEach((time) => {
+    time.dateTime = iso;
+    time.textContent = relativeTime(iso);
+  });
+}
+
+showExpiry(document.querySelector<HTMLTimeElement>('time[data-expires]')!.dateTime);
+
 /* ------------------------------------------------------------------ */
 /* Thumbnails                                                          */
 /* ------------------------------------------------------------------ */
