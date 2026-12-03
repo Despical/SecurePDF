@@ -41,6 +41,14 @@ export class MarkStore {
     this.save();
   }
 
+  toggle(id: string): boolean {
+    const mark = this.marks.find((candidate) => candidate.id === id);
+    if (!mark) return false;
+    mark.hidden = !mark.hidden;
+    this.save();
+    return !mark.hidden;
+  }
+
   remove(id: string): void {
     this.marks = this.marks.filter((mark) => mark.id !== id);
     this.save();
