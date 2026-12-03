@@ -27,6 +27,7 @@ import dev.despical.securepdf.document.DocumentMapper;
 import dev.despical.securepdf.document.DocumentRepository;
 import dev.despical.securepdf.document.DocumentService;
 import dev.despical.securepdf.pdf.MetadataEditor;
+import dev.despical.securepdf.pdf.PageEditor;
 import dev.despical.securepdf.report.AbuseReportService;
 import dev.despical.securepdf.report.ReportRequest;
 import dev.despical.securepdf.stats.StatsService;
@@ -54,6 +55,7 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -77,6 +79,7 @@ public class DocumentApiController {
     private final DocumentRepository documents;
     private final DocumentMapper mapper;
     private final MetadataEditor metadataEditor;
+    private final PageEditor pageEditor;
     private final AccessTokenService tokens;
     private final AbuseReportService reports;
     private final StatsService stats;
@@ -128,6 +131,21 @@ public class DocumentApiController {
         DocumentService.StoredFile file = documentService.resolveFile(id, token);
         MetadataEditor.MetadataChanges changes = mapper.toChanges(request);
         return pdfDownload(file.downloadName(), output -> metadataEditor.writeEdited(file.path(), changes, output));
+    }
+
+    @Operation(summary = "Download a copy with pages reordered or removed")
+    @PostMapping(path = "/documents/{id}/pages", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<StreamingResponseBody> rearrangePages(@PathVariable UUID id,
+                                                                @RequestHeader(ACCESS_TOKEN_HEADER) String token,
+                                                                @Valid @RequestBody PageOrderRequest request) {
+        // Checked before streaming starts; the editor also checks against the page count.
+        if (request.pages().stream().anyMatch(page -> page == null || page < 1)
+            || request.pages().stream().distinct().count() != request.pages().size()) {
+            throw ApiException.badRequest(ErrorCode.VALIDATION);
+        }
+
+        DocumentService.StoredFile file = documentService.resolveFile(id, token);
+        return pdfDownload(file.downloadName(), output -> pageEditor.writeReordered(file.path(), request.pages(), output));
     }
 
     @Operation(summary = "Download a copy without any metadata")
