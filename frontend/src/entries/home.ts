@@ -193,18 +193,10 @@ function upload(): void {
         removedCount: body.removedCount,
         createdAt: new Date().toISOString(),
         oneTime: body.oneTime,
+        sha256: fileHash ?? undefined,
       });
 
-      // One time links are burned by the first view, so do not open them automatically.
-      if (body.oneTime) {
-        setStage('idle');
-        showCreatedOneTime(body);
-        clearFile();
-        renderRecent();
-        return;
-      }
-
-      window.location.href = `/d/${body.id}?new=1`;
+      window.location.href = viewerPath(body.id);
       return;
     }
 
@@ -230,15 +222,6 @@ function upload(): void {
 
   setStage('uploading', 0);
   xhr.send(data);
-}
-
-function showCreatedOneTime(body: UploadResponse): void {
-  const dialog = document.querySelector<HTMLDialogElement>('#onetime-dialog');
-
-  if (!dialog) return;
-
-  dialog.querySelector<HTMLInputElement>('[data-share]')!.value = body.url;
-  dialog.showModal();
 }
 
 /* ------------------------------------------------------------------ */
