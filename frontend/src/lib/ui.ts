@@ -20,11 +20,21 @@ export function themeChoice(): ThemeChoice {
 
 export function applyTheme(choice: ThemeChoice): void {
   const dark = choice === 'dark' || (choice === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.documentElement.classList.toggle('dark', dark);
+  const root = document.documentElement;
+
+  // Switch in one step: without this every element with a colour transition fades
+  // separately and the page looks broken for a moment.
+  if (root.classList.contains('dark') !== dark) {
+    root.classList.add('theme-switching');
+    root.classList.toggle('dark', dark);
+    void root.offsetWidth;
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
+  }
+
+  document.documentElement.dataset.theme = choice;
 
   try {
-    if (choice === 'system') localStorage.removeItem(THEME_KEY);
-    else localStorage.setItem(THEME_KEY, choice);
+    localStorage.setItem(THEME_KEY, choice);
   } catch {
     /* private mode */
   }

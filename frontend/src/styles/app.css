@@ -442,3 +442,20 @@
     @apply rotate-180 text-ink-900 dark:text-white;
   }
 }
+/*
+ * Outside any layer on purpose: pdf.js sets `color-scheme: light dark` on :root,
+ * which would give light pages dark scrollbars and form controls on a dark OS.
+ */
+html:not(.dark) {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
