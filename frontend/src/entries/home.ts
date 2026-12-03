@@ -60,8 +60,9 @@ function setFile(candidate: File | null): void {
   }
 
   dropzone?.classList.add('has-file');
-  submit?.removeAttribute('disabled');
-  submit?.focus();
+
+  // No extra button: a picked or dropped PDF goes straight to the viewer.
+  upload();
 }
 
 function clearFile(): void {
@@ -110,16 +111,13 @@ function upload(): void {
 
   busy = true;
   hideError();
-  submit?.setAttribute('disabled', '');
 
   const data = new FormData();
+  // Share settings (lifetime, password, one-time) are chosen later, from the viewer's Share dialog.
   data.append('file', file);
-  data.append('retentionDays', (form.querySelector<HTMLSelectElement>('[name=retentionDays]')?.value) ?? '');
-  const password = form.querySelector<HTMLInputElement>('[name=password]')?.value ?? '';
-  if (password) data.append('password', password);
-  data.append('oneTime', String(form.querySelector<HTMLInputElement>('[name=oneTime]')?.checked ?? false));
 
   const xhr = new XMLHttpRequest();
+  pending = xhr;
   xhr.open('POST', '/api/v1/documents');
   xhr.setRequestHeader('Idempotency-Key', idempotencyKey ?? crypto.randomUUID());
   xhr.setRequestHeader('Accept', 'application/json');
@@ -164,7 +162,7 @@ function upload(): void {
     }
 
     setStage('idle');
-    submit?.removeAttribute('disabled');
+    clearFile();
     const problem = xhr.response as { detail?: string; code?: string } | null;
 
     // A different key next time: the server did not store failed attempts, but a
@@ -179,7 +177,7 @@ function upload(): void {
   xhr.addEventListener('error', () => {
     busy = false;
     setStage('idle');
-    submit?.removeAttribute('disabled');
+    clearFile();
     showError(t('error.network'));
   });
 

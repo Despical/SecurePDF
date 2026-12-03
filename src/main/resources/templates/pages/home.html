@@ -72,8 +72,8 @@
             <input id="file-input" type="file" accept="application/pdf,.pdf" class="sr-only" tabindex="-1">
           </div>
 
-          <div id="selected-file" class="mt-4 flex items-center gap-3 rounded-xl border border-ink-200 bg-white px-3.5 py-3 animate-pop-in dark:border-ink-700 dark:bg-ink-900" hidden>
-            <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300"><i data-lucide="file-text" class="size-5"></i></span>
+          <div id="selected-file" class="mt-3 flex items-center gap-3 rounded-xl bg-ink-50 px-3.5 py-3 animate-pop-in dark:bg-ink-800/60" hidden>
+            <span class="file-tile" aria-hidden="true"><i data-lucide="file-text" class="size-5"></i></span>
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm font-semibold" data-name></p>
               <p class="text-xs text-ink-500" data-size></p>
@@ -81,43 +81,10 @@
             <button type="button" id="clear-file" class="icon-btn" th:aria-label="#{home.upload.remove}"><i data-lucide="x" class="size-4"></i></button>
           </div>
 
-          <details class="group/opts mt-4 rounded-xl border border-ink-200 dark:border-ink-800">
-            <summary class="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium text-ink-700 select-none dark:text-ink-200 [&::-webkit-details-marker]:hidden">
-              <i data-lucide="sliders-horizontal" class="size-4 text-ink-400"></i>
-              <span th:text="#{home.options.title}">Link options</span>
-              <span class="ml-auto text-xs font-normal text-ink-400" th:text="#{home.options.hint}">expiry, password, one-time</span>
-              <i data-lucide="chevron-down" class="size-4 text-ink-400 transition group-open/opts:rotate-180"></i>
-            </summary>
-            <div class="grid gap-4 border-t border-ink-200 px-4 py-4 sm:grid-cols-2 dark:border-ink-800">
-              <div>
-                <label for="retention" class="label" th:text="#{home.options.retention}">Delete after</label>
-                <select id="retention" name="retentionDays" class="input">
-                  <option th:each="days : ${retentionChoices}" th:value="${days}"
-                          th:selected="${days == settings.defaultRetentionDays()}"
-                          th:text="${days == 1} ? #{home.options.day} : #{home.options.days(${days})}">7 days</option>
-                </select>
-              </div>
-              <div>
-                <label for="password" class="label" th:text="#{home.options.password}">Password</label>
-                <div class="relative">
-                  <input id="password" name="password" type="password" maxlength="128" autocomplete="new-password" class="input pr-10" th:placeholder="#{home.options.password-placeholder}">
-                  <button type="button" id="toggle-password" class="absolute inset-y-0 right-0 grid w-10 place-items-center text-ink-400 hover:text-ink-700 dark:hover:text-ink-200" th:aria-label="#{home.options.show-password}"><i data-lucide="eye" class="size-4"></i></button>
-                </div>
-              </div>
-              <label class="flex cursor-pointer items-start gap-3 sm:col-span-2">
-                <input type="checkbox" name="oneTime" class="peer sr-only">
-                <span class="relative mt-0.5 h-5 w-9 shrink-0 rounded-full bg-ink-200 transition after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-brand-600 peer-checked:after:translate-x-4 peer-focus-visible:ring-4 peer-focus-visible:ring-brand-500/20 dark:bg-ink-700"></span>
-                <span>
-                  <span class="block text-sm font-medium" th:text="#{home.options.one-time}">Burn after reading</span>
-                  <span class="block text-xs text-ink-500 dark:text-ink-400" th:text="#{home.options.one-time-hint}">The link stops working after it is opened once.</span>
-                </span>
-              </label>
-            </div>
-          </details>
-
-          <div id="upload-error" class="mt-4 flex items-start gap-3 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800 animate-pop-in dark:bg-rose-500/10 dark:text-rose-200" role="alert" hidden>
+          <div id="upload-error" class="mt-3 flex items-start gap-3 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800 animate-pop-in dark:bg-rose-500/10 dark:text-rose-200" role="alert" hidden>
             <i data-lucide="circle-x" class="mt-0.5 size-4 shrink-0"></i>
-            <span data-message></span>
+            <span class="min-w-0 flex-1" data-message></span>
+            <a data-action hidden class="shrink-0 font-semibold underline underline-offset-2 hover:no-underline"></a>
           </div>
 
           <div id="upload-progress" class="mt-4" hidden>
@@ -130,13 +97,9 @@
             </div>
           </div>
 
-          <button id="upload-submit" type="submit" class="btn btn-primary mt-5 w-full py-3 text-[15px]" disabled>
-            <i data-lucide="shield-check" class="size-[18px]"></i>
-            <span th:text="#{home.upload.submit}">Sanitize &amp; open</span>
-          </button>
-          <p class="mt-3 text-center text-[11px] text-ink-400">
+          <p class="mt-4 text-center text-xs text-ink-400">
             <span th:text="#{home.upload.terms1}">By uploading you agree to the</span>
-            <a href="/terms" class="underline underline-offset-2 hover:text-ink-600" th:text="#{footer.terms}">Terms</a>.
+            <a href="/terms" class="underline underline-offset-2 hover:text-ink-600 dark:hover:text-ink-200" th:text="#{footer.terms}">Terms</a>.
           </p>
         </form>
       </div>
