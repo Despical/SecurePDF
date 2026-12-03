@@ -1,24 +1,19 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${lang}">
-<head th:replace="~{fragments/layout :: head(#{error.page.title}, ${message}, 'src/entries/page.ts')}"></head>
+<head th:replace="~{fragments/layout :: head(${code == 'GONE'} ? #{error.page.gone} : (${status == 404} ? #{error.page.not-found} : #{error.page.title}), ${message}, 'src/entries/page.ts')}"></head>
 <body class="flex min-h-screen flex-col">
 <header th:replace="~{fragments/layout :: header}"></header>
-<main class="relative flex flex-1 items-center justify-center px-4 py-20"
+<main class="error-main relative isolate flex min-h-[calc(100svh-3rem)] items-center justify-center overflow-hidden px-4 pt-10 pb-20"
       th:with="gone=${code == 'GONE'}">
-  <div class="grid-bg pointer-events-none absolute inset-0"></div>
+  <div class="error-bg" aria-hidden="true"></div>
   <div class="relative max-w-lg text-center animate-fade-in">
-    <p class="bg-gradient-to-b from-ink-300 to-ink-100 bg-clip-text text-8xl font-black tracking-tighter text-transparent tabular-nums dark:from-ink-600 dark:to-ink-900" th:text="${status}">404</p>
-    <span class="mx-auto -mt-6 grid size-14 place-items-center rounded-2xl bg-white shadow-lg ring-1 ring-ink-200 dark:bg-ink-900 dark:ring-ink-700"
-          th:classappend="${gone} ? 'text-amber-500' : (${status >= 500} ? 'text-rose-500' : 'text-ink-500')">
-      <i th:attr="data-lucide=${gone} ? 'hourglass' : (${status == 404} ? 'file-question' : (${status == 429} ? 'gauge' : (${status >= 500} ? 'server-crash' : 'circle-alert')))" class="size-7"></i>
-    </span>
-    <h1 class="mt-6 text-2xl font-semibold tracking-tight" th:text="${gone} ? #{error.page.gone} : (${status == 404} ? #{error.page.not-found} : #{error.page.title})">Something went wrong</h1>
-    <p class="mt-3 text-ink-600 dark:text-ink-400" th:text="${message}">The page you are looking for does not exist.</p>
-    <div class="mt-8 flex justify-center gap-2">
-      <a href="/" class="btn btn-primary"><i data-lucide="upload" class="size-4"></i><span th:text="#{error.page.upload}">Open a PDF</span></a>
-      <a href="/security" class="btn btn-secondary" th:text="#{nav.security}">Security</a>
+    <div class="pointer-events-none select-none" aria-hidden="true">
+      <p class="error-num" th:text="${status}">404</p>
+      <p class="error-code" th:text="${code}">NOT_FOUND</p>
     </div>
-    <p class="mt-10 font-mono text-[11px] text-ink-400" th:text="${code}">NOT_FOUND</p>
+    <h1 class="mt-8 text-2xl font-semibold tracking-tight" th:text="${gone} ? #{error.page.gone} : (${status == 404} ? #{error.page.not-found} : #{error.page.title})">Something went wrong</h1>
+    <p class="mt-3 text-ink-600 dark:text-ink-400" th:text="${message}">The page you are looking for does not exist.</p>
+    <a href="/" class="btn btn-primary mt-8"><i data-lucide="upload" class="size-4"></i><span th:text="#{error.page.upload}">Open a PDF</span></a>
   </div>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>

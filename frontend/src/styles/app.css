@@ -281,6 +281,33 @@
     mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 40%, transparent 100%);
   }
 
+  /* Error pages: a dot field over the whole page, brightest in the middle and
+     fading towards the edges without ever disappearing, under a soft spotlight. */
+  /* The dots run right up to the footer, so drop the footer's usual gap (a utility, hence !important). */
+  .error-main + footer {
+    margin-top: 0 !important;
+  }
+
+  .error-bg {
+    position: absolute;
+    /* The first row sits one dot spacing (22px) below the header line. */
+    inset: 21px 0 0;
+    z-index: -1;
+    background: radial-gradient(circle at 1px 1px, rgb(102 113 140 / 0.38) 1px, transparent 0) 10px 0 / 22px 22px;
+    /* Fading towards the edges without ever ending. */
+    mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 20%, rgb(0 0 0 / 0.28) 100%);
+  }
+
+  .error-num {
+    @apply bg-gradient-to-b from-ink-500 to-ink-300 bg-clip-text text-8xl font-black tracking-tighter text-transparent tabular-nums
+      dark:from-ink-300 dark:to-ink-600;
+  }
+
+  .error-code {
+    @apply -mt-1 bg-gradient-to-b from-ink-500 to-ink-300 bg-clip-text text-2xl font-bold tracking-wide text-transparent
+      dark:from-ink-300 dark:to-ink-600;
+  }
+
   .glow-orb {
     background: radial-gradient(closest-side, rgb(16 185 138 / 0.28), transparent);
     filter: blur(20px);
