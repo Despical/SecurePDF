@@ -311,14 +311,75 @@
   }
 
   .menu-pop {
-    @apply rounded-2xl border border-ink-200 bg-white/95 p-1.5 shadow-2xl backdrop-blur-xl animate-pop-in
-      dark:border-ink-700 dark:bg-ink-900/95;
+    @apply rounded-2xl border border-ink-200 bg-white p-1.5 shadow-2xl animate-pop-in
+      dark:border-ink-700 dark:bg-ink-900;
   }
 
-  .dialog {
-    @apply m-auto w-[min(92vw,30rem)] rounded-2xl border border-ink-200 bg-white p-0 text-ink-900 shadow-2xl
-      backdrop:bg-ink-950/50 backdrop:backdrop-blur-sm open:animate-pop-in
-      dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100;
+  .modal {
+    @apply m-auto w-[min(92vw,30rem)] overflow-hidden rounded-2xl border border-ink-200/80 bg-white p-0 text-ink-900
+      shadow-[0_24px_70px_-20px_rgb(11_14_22/0.35)] backdrop:bg-ink-950/45 open:animate-pop-in
+      dark:border-white/10 dark:bg-ink-950 dark:text-ink-100 dark:shadow-[0_24px_70px_-20px_rgb(0_0_0/0.9)]
+      dark:backdrop:bg-black/60;
+  }
+
+  .dialog-head {
+    @apply flex items-start justify-between gap-4 border-b border-ink-200/80 px-6 pt-5 pb-4 dark:border-white/[0.07];
+  }
+
+  .dialog-title {
+    @apply font-display text-lg font-semibold tracking-tight text-ink-950 dark:text-white;
+  }
+
+  .dialog-sub {
+    @apply mt-0.5 text-sm text-ink-500 dark:text-ink-400;
+  }
+
+  .dialog-x {
+    @apply -mt-0.5 -mr-2 grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-ink-400 transition
+      hover:bg-ink-100 hover:text-ink-900 dark:hover:bg-white/[0.06] dark:hover:text-white;
+  }
+
+  .dialog-body {
+    @apply px-6 py-5;
+  }
+
+  .dialog-foot {
+    @apply flex items-center justify-between gap-3 border-t border-ink-200/80 bg-ink-50/70 px-6 py-3.5
+      dark:border-white/[0.07] dark:bg-white/[0.02];
+  }
+
+  .dialog-foot[hidden] {
+    display: none;
+  }
+
+  .shortcut-list {
+    @apply divide-y divide-ink-100 px-6 py-2 text-sm dark:divide-white/[0.06];
+  }
+
+  .shortcut-list > div {
+    @apply flex items-center justify-between gap-6 py-2.5;
+  }
+
+  .shortcut-list dt {
+    @apply text-ink-700 dark:text-ink-200;
+  }
+
+  .shortcut-list dd {
+    @apply flex items-center gap-1 text-xs text-ink-400;
+  }
+
+  .field-group {
+    @apply flex overflow-hidden rounded-xl border border-ink-200 bg-white transition focus-within:border-brand-500
+      focus-within:ring-4 focus-within:ring-brand-500/15 dark:border-ink-700 dark:bg-ink-900;
+  }
+
+  .field-group-input {
+    @apply min-w-0 flex-1 bg-transparent px-3.5 py-2.5 text-ink-700 outline-none dark:text-ink-200;
+  }
+
+  .field-group-btn {
+    @apply flex shrink-0 cursor-pointer items-center gap-2 border-l border-ink-200 bg-ink-50 px-4 text-sm font-semibold
+      text-ink-800 transition hover:bg-ink-100 dark:border-ink-700 dark:bg-ink-800 dark:text-white dark:hover:bg-ink-700;
   }
 
   .tab {
