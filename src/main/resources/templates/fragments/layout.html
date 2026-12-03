@@ -80,12 +80,8 @@
            th:classappend="${lang == 'tr'} ? 'bg-ink-900 text-white dark:bg-white dark:text-ink-950' : 'text-ink-500 hover:text-ink-900 dark:hover:text-white'">TR</a>
       </div>
       <button type="button" class="icon-btn" data-theme-toggle th:title="#{nav.theme}" th:aria-label="#{nav.theme}">
-        <i data-lucide="sun" class="size-[18px] dark:hidden"></i>
-        <i data-lucide="moon" class="hidden size-[18px] dark:block"></i>
+        <i data-lucide="sun" class="theme-ic theme-ic-light size-[18px]"></i><i data-lucide="moon" class="theme-ic theme-ic-dark size-[18px]"></i><i data-lucide="sun-moon" class="theme-ic theme-ic-system size-[18px]"></i>
       </button>
-      <a href="https://github.com/Despical/SecurePDF" class="icon-btn hidden sm:inline-flex" rel="noopener" target="_blank" th:title="#{nav.source}" th:aria-label="#{nav.source}">
-        <i data-lucide="code" class="size-[18px]"></i>
-      </a>
       <button type="button" class="icon-btn md:hidden" data-toggle="mobile-nav" aria-expanded="false" th:aria-label="#{nav.menu}">
         <i data-lucide="menu" class="size-5"></i>
       </button>

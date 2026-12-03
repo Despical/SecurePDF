@@ -441,6 +441,17 @@
   .faq-item[open] .faq-chevron {
     @apply rotate-180 text-ink-900 dark:text-white;
   }
+
+  /* Theme button: one icon for each choice (light, dark, follow the system). */
+  .theme-ic {
+    display: none;
+  }
+
+  html[data-theme="light"] .theme-ic-light,
+  html[data-theme="dark"] .theme-ic-dark,
+  html[data-theme="system"] .theme-ic-system {
+    display: block;
+  }
 }
 /*
  * Outside any layer on purpose: pdf.js sets `color-scheme: light dark` on :root,
