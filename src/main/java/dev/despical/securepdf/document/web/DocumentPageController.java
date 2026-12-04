@@ -18,21 +18,21 @@
 
 package dev.despical.securepdf.document.web;
 
-import dev.despical.securepdf.blob.PdfBlob;
-import dev.despical.securepdf.common.ClientIp;
-import dev.despical.securepdf.common.ShortId;
+import dev.despical.securepdf.blob.PDFBlob;
+import dev.despical.securepdf.common.ClientIP;
+import dev.despical.securepdf.common.ShortID;
+import dev.despical.securepdf.common.error.APIException;
 import dev.despical.securepdf.config.AppProperties;
 import dev.despical.securepdf.document.AccessTokenService;
 import dev.despical.securepdf.document.Document;
 import dev.despical.securepdf.document.DocumentService;
 import dev.despical.securepdf.document.ViewLog;
-import dev.despical.securepdf.qr.QrCodeService;
+import dev.despical.securepdf.qr.QRCodeService;
 import dev.despical.securepdf.ratelimit.RateLimitService;
 import dev.despical.securepdf.report.ReportReason;
 import dev.despical.securepdf.settings.SettingsService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import dev.despical.securepdf.common.error.ApiException;
 import org.springframework.http.HttpStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
@@ -67,7 +67,7 @@ public class DocumentPageController {
 
     private final DocumentService documentService;
     private final AccessTokenService tokens;
-    private final QrCodeService qrCodes;
+    private final QRCodeService qrCodes;
     private final RateLimitService rateLimits;
     private final AppProperties properties;
     private final SettingsService settings;
@@ -79,7 +79,7 @@ public class DocumentPageController {
         Document document = documentService.requireLive(id);
 
         // Old long links still open, under the short address (the unlock cookie is scoped to it).
-        String shortId = ShortId.encode(id);
+        String shortId = ShortID.encode(id);
         if (!request.getRequestURI().endsWith("/d/" + shortId)) {
             return "redirect:/d/" + shortId;
         }
@@ -87,7 +87,7 @@ public class DocumentPageController {
 
         if (document.isPasswordProtected()
             && !tokens.verify(AccessTokenService.Purpose.UNLOCK, id, unlockToken)) {
-            model.addAttribute("documentId", ShortId.encode(id));
+            model.addAttribute("documentId", ShortID.encode(id));
             model.addAttribute("filename", document.getOriginalFilename());
             return "document/unlock";
         }
@@ -105,15 +105,15 @@ public class DocumentPageController {
         Document document = documentService.requireLive(id);
 
         if (!document.isPasswordProtected()) {
-            return "redirect:/d/" + ShortId.encode(id);
+            return "redirect:/d/" + ShortID.encode(id);
         }
 
         // Ten tries per visitor and link every fifteen minutes; then the page says to wait.
         try {
-            rateLimits.consume(RateLimitService.Limit.UNLOCK, ClientIp.of(request) + ':' + id, response);
-        } catch (ApiException exception) {
+            rateLimits.consume(RateLimitService.Limit.UNLOCK, ClientIP.of(request) + ':' + id, response);
+        } catch (APIException exception) {
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
-            model.addAttribute("documentId", ShortId.encode(id));
+            model.addAttribute("documentId", ShortID.encode(id));
             model.addAttribute("filename", document.getOriginalFilename());
             model.addAttribute("limited", true);
             return "document/unlock";
@@ -121,7 +121,7 @@ public class DocumentPageController {
 
         if (!documentService.checkPassword(document, password)) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            model.addAttribute("documentId", ShortId.encode(id));
+            model.addAttribute("documentId", ShortID.encode(id));
             model.addAttribute("filename", document.getOriginalFilename());
             model.addAttribute("invalid", true);
             return "document/unlock";
@@ -132,16 +132,16 @@ public class DocumentPageController {
             .httpOnly(true)
             .secure(properties.security().secureCookies())
             .sameSite("Strict")
-            .path("/d/" + ShortId.encode(id))
+            .path("/d/" + ShortID.encode(id))
             .maxAge(UNLOCK_TTL)
             .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
-        return "redirect:/d/" + ShortId.encode(id);
+        return "redirect:/d/" + ShortID.encode(id);
     }
 
     @GetMapping("/d/{id}/delete")
     public String deletePage(@PathVariable UUID id, Model model) {
-        model.addAttribute("documentId", ShortId.encode(id));
+        model.addAttribute("documentId", ShortID.encode(id));
         return "document/delete";
     }
 
@@ -149,11 +149,11 @@ public class DocumentPageController {
     public ResponseEntity<String> qr(@PathVariable UUID id) {
         return ResponseEntity.ok()
             .cacheControl(CacheControl.maxAge(Duration.ofDays(1)).cachePublic())
-            .body(qrCodes.svg(properties.baseUrlNoSlash() + "/d/" + ShortId.encode(id)));
+            .body(qrCodes.svg(properties.baseUrlNoSlash() + "/d/" + ShortID.encode(id)));
     }
 
     private DocumentView toView(Document document) {
-        PdfBlob blob = document.getBlob();
+        PDFBlob blob = document.getBlob();
         UUID id = document.getId();
         String token = tokens.issue(AccessTokenService.Purpose.FILE, id);
         String fileUrl = document.fileUrl(token);
@@ -162,7 +162,7 @@ public class DocumentPageController {
         return new DocumentView(
             id,
             document.getOriginalFilename(),
-            properties.baseUrlNoSlash() + "/d/" + ShortId.encode(id),
+            properties.baseUrlNoSlash() + "/d/" + ShortID.encode(id),
             fileUrl,
             fileUrl + "&download=true",
             token,
@@ -171,7 +171,8 @@ public class DocumentPageController {
             document.isOneTime(),
             document.isPasswordProtected(),
             document.isEditable(),
-            document.getForkedFrom() == null ? null : ShortId.encode(document.getForkedFrom()),
+            document.getForkedFrom() == null ? null : ShortID.encode(document.getForkedFrom()),
+            document.getMarks(),
             document.getViewCount() + 1,
             document.getDownloadCount(),
             blob.getOriginalSize(),

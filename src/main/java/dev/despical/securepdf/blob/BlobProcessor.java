@@ -19,12 +19,12 @@
 package dev.despical.securepdf.blob;
 
 import dev.despical.securepdf.common.Hashing;
-import dev.despical.securepdf.common.error.ApiException;
+import dev.despical.securepdf.common.error.APIException;
 import dev.despical.securepdf.common.error.ErrorCode;
 import dev.despical.securepdf.config.AppProperties;
 import dev.despical.securepdf.document.ProcessingGate;
-import dev.despical.securepdf.pdf.PdfSanitizer;
-import dev.despical.securepdf.pdf.ThreatReport;
+import dev.despical.securepdf.pdf.sanitize.PDFSanitizer;
+import dev.despical.securepdf.pdf.sanitize.ThreatReport;
 import dev.despical.securepdf.scan.VirusScanner;
 import dev.despical.securepdf.storage.StorageService;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -48,7 +48,7 @@ import java.time.Instant;
 import java.util.Optional;
 
 /**
- * Turns an uploaded file into a {@link PdfBlob}: virus scan, CDR, content
+ * Turns an uploaded file into a {@link PDFBlob}: virus scan, CDR, content
  * addressed storage. If the same original bytes were processed before and the
  * sanitized file is still on disk, the existing blob is returned immediately.
  *
@@ -61,8 +61,8 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class BlobProcessor {
 
-    private final PdfBlobRepository repository;
-    private final PdfSanitizer sanitizer;
+    private final PDFBlobRepository repository;
+    private final PDFSanitizer sanitizer;
     private final VirusScanner scanner;
     private final StorageService storage;
     private final ProcessingGate gate;
@@ -78,23 +78,23 @@ public class BlobProcessor {
      * @return the blob and whether it was reused
      */
     public Outcome process(String originalSha256, Path upload, int maxPages) {
-        Optional<PdfBlob> existing = repository.findById(originalSha256);
+        Optional<PDFBlob> existing = repository.findById(originalSha256);
 
         if (existing.isPresent() && existing.get().isFilePresent()
             && storage.exists(existing.get().getStorageKey())) {
-            PdfBlob blob = existing.get();
+            PDFBlob blob = existing.get();
             touch(blob);
             meterRegistry.counter("securepdf.uploads", "result", "deduplicated").increment();
             return new Outcome(blob, true);
         }
 
-        PdfBlob blob = gate.run(() -> createBlob(originalSha256, upload, maxPages, existing.orElse(null)));
+        PDFBlob blob = gate.run(() -> createBlob(originalSha256, upload, maxPages, existing.orElse(null)));
         meterRegistry.counter("securepdf.uploads", "result", "processed").increment();
         meterRegistry.counter("securepdf.threats", "level", blob.getRiskLevel().name()).increment();
         return new Outcome(blob, false);
     }
 
-    private PdfBlob createBlob(String originalSha256, Path upload, int maxPages, PdfBlob previous)
+    private PDFBlob createBlob(String originalSha256, Path upload, int maxPages, PDFBlob previous)
         throws IOException {
         Timer.Sample sample = Timer.start(meterRegistry);
         long started = System.nanoTime();
@@ -103,7 +103,7 @@ public class BlobProcessor {
         Path sanitized = storage.createTempFile(".pdf");
 
         try {
-            PdfSanitizer.Result result = sanitizer.sanitize(upload, sanitized, maxPages);
+            PDFSanitizer.Result result = sanitizer.sanitize(upload, sanitized, maxPages);
             ThreatReport report = result.toReport(engine);
             String sanitizedSha = sha256(sanitized);
             // Keyed by the original hash: two different uploads may sanitize to identical bytes,
@@ -114,7 +114,7 @@ public class BlobProcessor {
             storage.store(key, sanitized);
 
             Instant now = Instant.now();
-            PdfBlob blob = previous == null ? new PdfBlob() : previous;
+            PDFBlob blob = previous == null ? new PDFBlob() : previous;
             blob.setFresh(previous == null);
             blob.setOriginalSha256(originalSha256);
             blob.setSanitizedSha256(sanitizedSha);
@@ -149,9 +149,9 @@ public class BlobProcessor {
      * Two uploads of the same new file may race. The loser simply adopts the
      * row the winner inserted, the stored file is identical by construction.
      */
-    private PdfBlob save(PdfBlob blob) {
+    private PDFBlob save(PDFBlob blob) {
         try {
-            return transactions.execute(status -> repository.save(blob));
+            return transactions.execute(_ -> repository.save(blob));
         } catch (DataIntegrityViolationException exception) {
             return repository.findById(blob.getOriginalSha256()).orElseThrow(() -> exception);
         }
@@ -164,7 +164,7 @@ public class BlobProcessor {
             if (!result.clean()) {
                 log.warn("Rejected upload, antivirus signature {}", result.signature());
                 meterRegistry.counter("securepdf.uploads", "result", "malware").increment();
-                throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.MALWARE_DETECTED,
+                throw new APIException(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.MALWARE_DETECTED,
                     result.signature());
             }
 
@@ -176,12 +176,12 @@ public class BlobProcessor {
             }
 
             log.error("Antivirus unavailable, rejecting upload", exception);
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, ErrorCode.SCAN_UNAVAILABLE);
+            throw new APIException(HttpStatus.SERVICE_UNAVAILABLE, ErrorCode.SCAN_UNAVAILABLE);
         }
     }
 
-    private void touch(PdfBlob blob) {
-        transactions.executeWithoutResult(status -> repository.findById(blob.getOriginalSha256())
+    private void touch(PDFBlob blob) {
+        transactions.executeWithoutResult(_ -> repository.findById(blob.getOriginalSha256())
             .ifPresent(loaded -> loaded.setLastUsedAt(Instant.now())));
     }
 
@@ -220,6 +220,6 @@ public class BlobProcessor {
      * @param blob         the processed or reused blob
      * @param deduplicated true when no processing was necessary
      */
-    public record Outcome(PdfBlob blob, boolean deduplicated) {
+    public record Outcome(PDFBlob blob, boolean deduplicated) {
     }
 }

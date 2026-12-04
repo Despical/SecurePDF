@@ -18,8 +18,8 @@
 
 package dev.despical.securepdf.cleanup;
 
-import dev.despical.securepdf.blob.PdfBlob;
-import dev.despical.securepdf.blob.PdfBlobRepository;
+import dev.despical.securepdf.blob.PDFBlob;
+import dev.despical.securepdf.blob.PDFBlobRepository;
 import dev.despical.securepdf.document.Document;
 import dev.despical.securepdf.document.DocumentRepository;
 import dev.despical.securepdf.document.DocumentStatus;
@@ -65,7 +65,7 @@ public class RetentionJob {
     private static final Duration ORPHAN_GRACE = Duration.ofMinutes(10);
 
     private final DocumentRepository documents;
-    private final PdfBlobRepository blobs;
+    private final PDFBlobRepository blobs;
     private final PageLayoutService pageLayouts;
     private final StorageService storage;
     private final TransactionTemplate transactions;
@@ -87,6 +87,7 @@ public class RetentionJob {
     public Result runOnce() {
         int expired = expireDocuments();
         int purged = purgeOrphans() + purgePageFiles();
+
         meterRegistry.counter("securepdf.retention.expired").increment(expired);
         meterRegistry.counter("securepdf.retention.purged").increment(purged);
         return new Result(expired, purged);
@@ -97,7 +98,7 @@ public class RetentionJob {
 
         while (true) {
             Instant now = Instant.now();
-            Integer changed = transactions.execute(status -> {
+            Integer changed = transactions.execute(_ -> {
                 List<UUID> ids = documents.findExpiredIds(List.of(DocumentStatus.ACTIVE, DocumentStatus.CONSUMED),
                     now, PageRequest.of(0, BATCH));
                 return ids.isEmpty() ? 0 : documents.expire(ids, now);
@@ -113,10 +114,10 @@ public class RetentionJob {
     }
 
     private int purgeOrphans() {
-        List<PdfBlob> orphans = blobs.findOrphaned(Instant.now().minus(ORPHAN_GRACE));
+        List<PDFBlob> orphans = blobs.findOrphaned(Instant.now().minus(ORPHAN_GRACE));
         int purged = 0;
 
-        for (PdfBlob blob : orphans) {
+        for (PDFBlob blob : orphans) {
             try {
                 storage.delete(blob.getStorageKey());
             } catch (IOException exception) {
@@ -124,7 +125,7 @@ public class RetentionJob {
                 continue;
             }
 
-            transactions.executeWithoutResult(status -> blobs.findById(blob.getOriginalSha256()).ifPresent(managed -> {
+            transactions.executeWithoutResult(_ -> blobs.findById(blob.getOriginalSha256()).ifPresent(managed -> {
                 managed.setFilePresent(false);
                 managed.setPurgedAt(Instant.now());
             }));
@@ -138,7 +139,7 @@ public class RetentionJob {
         List<Document> closed = documents.findClosedWithPageFile(List.of(DocumentStatus.ACTIVE, DocumentStatus.CONSUMED));
 
         for (Document document : closed) {
-            transactions.executeWithoutResult(status -> documents.findById(document.getId()).ifPresent(pageLayouts::discard));
+            transactions.executeWithoutResult(_ -> documents.findById(document.getId()).ifPresent(pageLayouts::discard));
         }
 
         return closed.size();

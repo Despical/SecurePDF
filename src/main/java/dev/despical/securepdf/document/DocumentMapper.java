@@ -18,11 +18,11 @@
 
 package dev.despical.securepdf.document;
 
-import dev.despical.securepdf.blob.PdfBlob;
-import dev.despical.securepdf.document.api.DocumentStatusResponse;
-import dev.despical.securepdf.document.api.MetadataUpdateRequest;
-import dev.despical.securepdf.document.api.UploadResponse;
-import dev.despical.securepdf.pdf.MetadataEditor;
+import dev.despical.securepdf.blob.PDFBlob;
+import dev.despical.securepdf.document.api.request.MetadataUpdateRequest;
+import dev.despical.securepdf.document.api.response.DocumentStatusResponse;
+import dev.despical.securepdf.document.api.response.UploadResponse;
+import dev.despical.securepdf.pdf.edit.MetadataEditor;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -37,8 +37,8 @@ import org.mapstruct.Mapping;
 public interface DocumentMapper {
 
     @Mapping(target = "id", source = "document.id")
-    @Mapping(target = "url", expression = "java(baseUrl + \"/d/\" + dev.despical.securepdf.common.ShortId.encode(document.getId()))")
-    @Mapping(target = "deleteUrl", expression = "java(baseUrl + \"/d/\" + dev.despical.securepdf.common.ShortId.encode(document.getId()) + \"/delete#\" + deleteToken)")
+    @Mapping(target = "url", expression = "java(baseUrl + \"/d/\" + dev.despical.securepdf.common.ShortID.encode(document.getId()))")
+    @Mapping(target = "deleteUrl", expression = "java(baseUrl + \"/d/\" + dev.despical.securepdf.common.ShortID.encode(document.getId()) + \"/delete#\" + deleteToken)")
     @Mapping(target = "deleteToken", source = "deleteToken")
     @Mapping(target = "expiresAt", source = "document.expiresAt")
     @Mapping(target = "oneTime", source = "document.oneTime")
@@ -49,8 +49,13 @@ public interface DocumentMapper {
     @Mapping(target = "removedCount", source = "blob.removedCount")
     @Mapping(target = "pageCount", source = "blob.pageCount")
     @Mapping(target = "size", source = "blob.sanitizedSize")
-    UploadResponse toUploadResponse(Document document, PdfBlob blob, String deleteToken, boolean deduplicated,
-                                    String baseUrl);
+    UploadResponse toUploadResponse(
+        Document document,
+        PDFBlob blob,
+        String deleteToken,
+        boolean deduplicated,
+        String baseUrl
+    );
 
     DocumentStatusResponse toStatusResponse(Document document);
 

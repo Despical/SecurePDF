@@ -18,7 +18,7 @@
 
 package dev.despical.securepdf.document;
 
-import dev.despical.securepdf.blob.PdfBlob;
+import dev.despical.securepdf.blob.PDFBlob;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -41,7 +41,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * A share link pointing at a sanitized {@link PdfBlob}. Identified by a UUIDv7,
+ * A share link pointing at a sanitized {@link PDFBlob}. Identified by a UUIDv7,
  * which keeps B-tree inserts sequential and the primary key index compact.
  *
  * @author Despical
@@ -65,7 +65,7 @@ public class Document {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "blob_sha256", insertable = false, updatable = false)
-    private PdfBlob blob;
+    private PDFBlob blob;
 
     @Column(nullable = false)
     private String originalFilename;
@@ -86,6 +86,9 @@ public class Document {
 
     /** The pages of the blob a copy started with, comma separated; null for links that are not copies. */
     private String basePages;
+
+    /** A copy's marks as JSON, shown to everyone who opens it; null for links that are not copies. */
+    private String marks;
 
     @Column(nullable = false, length = 64)
     private String deleteTokenHash;

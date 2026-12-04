@@ -5,7 +5,7 @@
       th:with="report=${doc.report()}, meta=${doc.metadata()}, level=${@formats.lower(report.level().name())}">
 
 <div id="app" class="flex h-full flex-col"
-     th:attr="data-id=${doc.id()},data-file-url=${doc.fileUrl()},data-download-url=${doc.downloadUrl()},data-token=${doc.accessToken()},data-name=${doc.filename()},data-share-url=${doc.shareUrl()},data-page-order=${doc.pageOrder()},data-original-pages=${meta.pageCount()},data-editable=${doc.editable()},data-one-time=${doc.oneTime()},data-risk=${report.level().name()},data-removed=${report.removedCount()},data-fork=${doc.forkedFrom() != null}">
+     th:attr="data-id=${doc.id()},data-file-url=${doc.fileUrl()},data-download-url=${doc.downloadUrl()},data-token=${doc.accessToken()},data-name=${doc.filename()},data-share-url=${doc.shareUrl()},data-page-order=${doc.pageOrder()},data-original-pages=${meta.pageCount()},data-editable=${doc.editable()},data-one-time=${doc.oneTime()},data-risk=${report.level().name()},data-removed=${report.removedCount()},data-fork=${doc.forkedFrom() != null},data-marks=${doc.marks()}">
 
   <!-- Top bar -->
   <header class="relative z-30 flex h-14 shrink-0 items-center gap-3 border-b border-ink-200 bg-white/90 px-2.5 backdrop-blur-xl sm:px-3 dark:border-ink-800 dark:bg-ink-900/90"

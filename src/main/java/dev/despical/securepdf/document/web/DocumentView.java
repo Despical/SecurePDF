@@ -18,8 +18,8 @@
 
 package dev.despical.securepdf.document.web;
 
-import dev.despical.securepdf.pdf.PdfMetadata;
-import dev.despical.securepdf.pdf.ThreatReport;
+import dev.despical.securepdf.pdf.edit.PDFMetadata;
+import dev.despical.securepdf.pdf.sanitize.ThreatReport;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -47,6 +47,7 @@ public record DocumentView(
     boolean passwordProtected,
     boolean editable,
     String forkedFrom,
+    String marks,
     long viewCount,
     long downloadCount,
     long originalSize,
@@ -56,6 +57,6 @@ public record DocumentView(
     int pageCount,
     String pageOrder,
     ThreatReport report,
-    PdfMetadata metadata
+    PDFMetadata metadata
 ) {
 }

@@ -59,6 +59,19 @@ Feature: Uploading PDFs
     When the copy's owner keeps pages "2,1"
     Then the response status is 400
 
+  Scenario: A visitor's mark on a view only link goes into a copy that keeps it
+    When I upload a PDF with 3 pages
+    And I keep pages "3,1" for everyone
+    And a visitor marks page 2 of the link
+    Then the response status is 200
+    And the visitor got a copy with 2 pages
+    And the copy's page carries the mark
+    When the copy's owner removes every mark
+    Then the response status is 204
+    And the copy's page carries no marks
+    When the uploader tries to keep marks on the original
+    Then the response status is 403
+
   Scenario: A visitor changes an editable link for everyone
     When I upload a PDF with 3 pages
     And I keep pages "3,1" for everyone

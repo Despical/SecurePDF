@@ -22,10 +22,7 @@
   <div class="card mt-6 overflow-hidden" data-bulk>
     <div class="bulk-bar" data-bulk-bar hidden>
       <span class="text-sm font-medium tabular-nums" data-bulk-count th:attr="data-template=#{admin.documents.selected}"></span>
-      <div class="flex items-center gap-2">
-        <button type="button" class="btn btn-secondary btn-sm" data-bulk-clear th:text="#{admin.documents.clear}">Clear</button>
-        <button type="button" class="btn btn-danger-soft btn-sm" data-dialog-open="bulk-dialog"><i data-lucide="trash-2" class="size-4"></i><span th:text="#{admin.documents.bulk-remove}">Remove selected</span></button>
-      </div>
+      <button type="button" class="btn btn-danger-soft btn-sm" data-dialog-open="bulk-dialog"><i data-lucide="trash-2" class="size-4"></i><span th:text="#{admin.documents.bulk-remove}">Remove selected</span></button>
     </div>
     <div class="overflow-x-auto">
       <table class="table table-tight min-w-[900px]">
@@ -85,7 +82,7 @@
       <input id="bulk-reason" name="reason" class="input" maxlength="500">
       <div class="mt-6 flex justify-end gap-2">
         <button type="button" class="btn btn-secondary" data-dialog-close th:text="#{common.cancel}">Cancel</button>
-        <button type="submit" class="btn btn-danger" th:text="#{common.confirm}">Confirm</button>
+        <button type="submit" class="btn btn-danger" data-busy-submit th:text="#{common.confirm}">Confirm</button>
       </div>
     </form>
   </dialog>

@@ -18,10 +18,10 @@
 
 package dev.despical.securepdf.admin.web;
 
-import dev.despical.securepdf.admin.AdminRole;
-import dev.despical.securepdf.admin.AdminUserRepository;
-import dev.despical.securepdf.admin.AdminUserService;
 import dev.despical.securepdf.admin.auth.AdminPrincipal;
+import dev.despical.securepdf.admin.user.AdminRole;
+import dev.despical.securepdf.admin.user.AdminUserRepository;
+import dev.despical.securepdf.admin.user.AdminUserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;

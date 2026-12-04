@@ -54,7 +54,7 @@ public class ViewLog {
      */
     public List<View> recent(UUID documentId, int limit) {
         return jdbc.query("select viewed_at, device from document_view where document_id = ? order by viewed_at desc limit ?",
-            (row, index) -> new View(row.getTimestamp(1).toInstant(), Device.valueOf(row.getString(2))),
+            (row, _) -> new View(row.getTimestamp(1).toInstant(), Device.valueOf(row.getString(2))),
             documentId, limit);
     }
 

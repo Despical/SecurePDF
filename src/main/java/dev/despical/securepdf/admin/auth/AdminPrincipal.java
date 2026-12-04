@@ -20,8 +20,8 @@ package dev.despical.securepdf.admin.auth;
 
 import java.util.Locale;
 
-import dev.despical.securepdf.admin.AdminRole;
-import dev.despical.securepdf.admin.AdminUser;
+import dev.despical.securepdf.admin.user.AdminRole;
+import dev.despical.securepdf.admin.user.AdminUser;
 
 import java.util.UUID;
 

@@ -18,7 +18,7 @@
 
 package dev.despical.securepdf.document;
 
-import dev.despical.securepdf.common.error.ApiException;
+import dev.despical.securepdf.common.error.APIException;
 import dev.despical.securepdf.common.error.ErrorCode;
 import dev.despical.securepdf.config.AppProperties;
 import io.micrometer.core.instrument.Gauge;
@@ -74,11 +74,11 @@ public class ProcessingGate implements AutoCloseable {
 
         try {
             if (!permits.tryAcquire(queueTimeout.toMillis(), TimeUnit.MILLISECONDS)) {
-                throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, ErrorCode.SERVER_BUSY);
+                throw new APIException(HttpStatus.SERVICE_UNAVAILABLE, ErrorCode.SERVER_BUSY);
             }
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, ErrorCode.SERVER_BUSY);
+            throw new APIException(HttpStatus.SERVICE_UNAVAILABLE, ErrorCode.SERVER_BUSY);
         } finally {
             waiting.decrementAndGet();
         }
@@ -98,11 +98,11 @@ public class ProcessingGate implements AutoCloseable {
             return future.get(processingTimeout.toMillis(), TimeUnit.MILLISECONDS);
         } catch (TimeoutException exception) {
             future.cancel(true);
-            throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.PROCESSING_TIMEOUT);
+            throw new APIException(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.PROCESSING_TIMEOUT);
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             future.cancel(true);
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, ErrorCode.SERVER_BUSY);
+            throw new APIException(HttpStatus.SERVICE_UNAVAILABLE, ErrorCode.SERVER_BUSY);
         } catch (ExecutionException exception) {
             if (exception.getCause() instanceof RuntimeException runtime) {
                 throw runtime;

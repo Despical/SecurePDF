@@ -73,6 +73,7 @@ public class GlobalModelAdvice {
         if (request.getAttribute("jakarta.servlet.error.request_uri") instanceof String original) {
             return original;
         }
+
         return request.getRequestURI();
     }
 
@@ -96,8 +97,7 @@ public class GlobalModelAdvice {
     }
 
     private String buildBundle(String lang) {
-        ResourceBundle bundle = ResourceBundle.getBundle("i18n/messages", Locale.forLanguageTag(lang),
-            ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES));
+        ResourceBundle bundle = ResourceBundle.getBundle("i18n/messages", Locale.forLanguageTag(lang), ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES));
         Map<String, String> messages = new TreeMap<>();
 
         for (String key : bundle.keySet()) {

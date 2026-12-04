@@ -18,7 +18,7 @@
 
 package dev.despical.securepdf.audit;
 
-import dev.despical.securepdf.common.ClientIp;
+import dev.despical.securepdf.common.ClientIP;
 import dev.despical.securepdf.config.AppProperties;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -60,7 +60,7 @@ public class AuditService {
     private String currentIpHash() {
         if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes) {
             HttpServletRequest request = attributes.getRequest();
-            return ClientIp.hashed(request, properties.security().linkSecret());
+            return ClientIP.hashed(request, properties.security().linkSecret());
         }
 
         return null;

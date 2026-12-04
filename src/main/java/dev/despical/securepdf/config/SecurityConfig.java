@@ -18,11 +18,11 @@
 
 package dev.despical.securepdf.config;
 
-import dev.despical.securepdf.admin.AdminUserRepository;
-import dev.despical.securepdf.admin.auth.AuthCookies;
-import dev.despical.securepdf.admin.auth.JwtAuthenticationFilter;
-import dev.despical.securepdf.admin.auth.JwtService;
-import dev.despical.securepdf.admin.auth.RefreshTokenService;
+import dev.despical.securepdf.admin.auth.token.AuthCookies;
+import dev.despical.securepdf.admin.auth.token.JWTAuthenticationFilter;
+import dev.despical.securepdf.admin.auth.token.JWTService;
+import dev.despical.securepdf.admin.auth.token.RefreshTokenService;
+import dev.despical.securepdf.admin.user.AdminUserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
@@ -63,7 +63,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, JwtService jwtService,
+    SecurityFilterChain securityFilterChain(HttpSecurity http, JWTService jwtService,
                                             RefreshTokenService refreshTokens, AdminUserRepository admins,
                                             AuthCookies cookies, AppProperties properties) throws Exception {
         CookieCsrfTokenRepository csrfRepository = new CookieCsrfTokenRepository();
@@ -101,7 +101,7 @@ public class SecurityConfig {
             .formLogin(AbstractHttpConfigurer::disable)
             .httpBasic(AbstractHttpConfigurer::disable)
             .logout(AbstractHttpConfigurer::disable)
-            .anonymous(anonymous -> {
+            .anonymous(_ -> {
             })
             .csrf(csrf -> csrf
                 .csrfTokenRepository(csrfRepository)
@@ -125,7 +125,7 @@ public class SecurityConfig {
                 .httpStrictTransportSecurity(hsts -> hsts
                     .includeSubDomains(true)
                     .maxAgeInSeconds(Duration.ofDays(365).toSeconds())))
-            .addFilterBefore(new JwtAuthenticationFilter(jwtService, refreshTokens, admins, cookies),
+            .addFilterBefore(new JWTAuthenticationFilter(jwtService, refreshTokens, admins, cookies),
                 UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

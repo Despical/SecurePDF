@@ -18,8 +18,9 @@
 
 package dev.despical.securepdf.admin.auth;
 
-import dev.despical.securepdf.admin.AdminUser;
-import dev.despical.securepdf.admin.AdminUserRepository;
+import dev.despical.securepdf.admin.auth.totp.TOTPService;
+import dev.despical.securepdf.admin.user.AdminUser;
+import dev.despical.securepdf.admin.user.AdminUserRepository;
 import dev.despical.securepdf.audit.AuditAction;
 import dev.despical.securepdf.audit.AuditService;
 import dev.despical.securepdf.common.Hashing;
@@ -55,7 +56,7 @@ public class LoginService {
 
     private final AdminUserRepository admins;
     private final PasswordEncoder passwordEncoder;
-    private final TotpService totp;
+    private final TOTPService totp;
     private final StringRedisTemplate redis;
     private final AuditService audit;
     private final AppProperties properties;

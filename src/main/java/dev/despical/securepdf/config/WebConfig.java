@@ -19,7 +19,7 @@
 package dev.despical.securepdf.config;
 
 import dev.despical.securepdf.admin.web.PasswordChangeInterceptor;
-import dev.despical.securepdf.common.ShortId;
+import dev.despical.securepdf.common.ShortID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
@@ -82,7 +82,7 @@ public class WebConfig implements WebMvcConfigurer {
      */
     @Override
     public void addFormatters(FormatterRegistry registry) {
-        registry.addConverter(String.class, UUID.class, ShortId::parse);
+        registry.addConverter(String.class, UUID.class, ShortID::parse);
     }
 
     @Override

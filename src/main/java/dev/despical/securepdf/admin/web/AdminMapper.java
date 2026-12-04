@@ -18,11 +18,11 @@
 
 package dev.despical.securepdf.admin.web;
 
-import dev.despical.securepdf.admin.AdminRole;
-import dev.despical.securepdf.admin.AdminUser;
+import dev.despical.securepdf.admin.user.AdminRole;
+import dev.despical.securepdf.admin.user.AdminUser;
 import dev.despical.securepdf.document.Document;
 import dev.despical.securepdf.document.DocumentStatus;
-import dev.despical.securepdf.pdf.RiskLevel;
+import dev.despical.securepdf.pdf.sanitize.RiskLevel;
 import dev.despical.securepdf.report.AbuseReport;
 import dev.despical.securepdf.report.ReportReason;
 import dev.despical.securepdf.report.ReportStatus;

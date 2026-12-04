@@ -19,14 +19,14 @@
 package dev.despical.securepdf.admin.web;
 
 import dev.despical.securepdf.admin.auth.AdminPrincipal;
-import dev.despical.securepdf.admin.auth.AuthCookies;
-import dev.despical.securepdf.admin.auth.JwtService;
 import dev.despical.securepdf.admin.auth.LoginService;
-import dev.despical.securepdf.admin.auth.RefreshTokenService;
+import dev.despical.securepdf.admin.auth.token.AuthCookies;
+import dev.despical.securepdf.admin.auth.token.JWTService;
+import dev.despical.securepdf.admin.auth.token.RefreshTokenService;
 import dev.despical.securepdf.audit.AuditAction;
 import dev.despical.securepdf.audit.AuditService;
-import dev.despical.securepdf.common.ClientIp;
-import dev.despical.securepdf.common.error.ApiException;
+import dev.despical.securepdf.common.ClientIP;
+import dev.despical.securepdf.common.error.APIException;
 import dev.despical.securepdf.ratelimit.RateLimitService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -51,7 +51,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class AdminAuthController {
 
     private final LoginService loginService;
-    private final JwtService jwtService;
+    private final JWTService jwtService;
     private final RefreshTokenService refreshTokens;
     private final AuthCookies cookies;
     private final RateLimitService rateLimits;
@@ -152,9 +152,9 @@ public class AdminAuthController {
 
     private boolean allowAttempt(HttpServletRequest request, HttpServletResponse response, Model model) {
         try {
-            rateLimits.consume(RateLimitService.Limit.LOGIN, ClientIp.of(request), response);
+            rateLimits.consume(RateLimitService.Limit.LOGIN, ClientIP.of(request), response);
             return true;
-        } catch (ApiException exception) {
+        } catch (APIException exception) {
             response.setStatus(429);
             model.addAttribute("error", "admin.login.rate-limited");
             return false;

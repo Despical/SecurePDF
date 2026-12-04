@@ -18,7 +18,7 @@
 
 package dev.despical.securepdf.stats;
 
-import dev.despical.securepdf.blob.PdfBlobRepository;
+import dev.despical.securepdf.blob.PDFBlobRepository;
 import dev.despical.securepdf.document.DocumentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -41,7 +41,7 @@ public class StatsService {
     private static final Duration TTL = Duration.ofMinutes(5);
 
     private final DocumentRepository documents;
-    private final PdfBlobRepository blobs;
+    private final PDFBlobRepository blobs;
 
     private volatile Snapshot snapshot;
 
@@ -49,8 +49,7 @@ public class StatsService {
         Snapshot local = snapshot;
 
         if (local == null || local.at().plus(TTL).isBefore(Instant.now())) {
-            local = new Snapshot(new PublicStats(documents.count(), blobs.sumRemovedThreats(), documents.sumViews()),
-                Instant.now());
+            local = new Snapshot(new PublicStats(documents.count(), blobs.sumRemovedThreats(), documents.sumViews()), Instant.now());
             snapshot = local;
         }
 
