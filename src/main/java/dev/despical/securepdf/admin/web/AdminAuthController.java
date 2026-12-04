@@ -65,6 +65,7 @@ public class AdminAuthController {
     @PostMapping("/admin/login")
     public String login(@RequestParam(defaultValue = "") String username,
                         @RequestParam(defaultValue = "") String password,
+                        @RequestParam(defaultValue = "false") boolean remember,
                         HttpServletRequest request, HttpServletResponse response, Model model) {
         if (!allowAttempt(request, response, model)) {
             return "admin/login";
@@ -74,9 +75,9 @@ public class AdminAuthController {
         model.addAttribute("username", username);
 
         return switch (outcome.status()) {
-            case SUCCESS -> signIn(outcome, response);
+            case SUCCESS -> signIn(outcome, response, remember);
             case TOTP_REQUIRED -> {
-                cookies.writePending(response, outcome.pendingToken(), LoginService.pendingTtl());
+                cookies.writePending(response, outcome.pendingToken(), LoginService.pendingTtl(), remember);
                 yield "redirect:/admin/login/2fa";
             }
             case LOCKED -> {
@@ -97,6 +98,7 @@ public class AdminAuthController {
 
     @PostMapping("/admin/login/2fa")
     public String secondFactor(@CookieValue(name = AuthCookies.PENDING_2FA, required = false) String pending,
+                               @CookieValue(name = AuthCookies.PENDING_REMEMBER, required = false) String remember,
                                @RequestParam(defaultValue = "") String code,
                                HttpServletRequest request, HttpServletResponse response, Model model) {
         if (!allowAttempt(request, response, model)) {
@@ -108,7 +110,7 @@ public class AdminAuthController {
         return switch (outcome.status()) {
             case SUCCESS -> {
                 cookies.clearPending(response);
-                yield signIn(outcome, response);
+                yield signIn(outcome, response, "1".equals(remember));
             }
             case FAILED -> {
                 model.addAttribute("error", "admin.login.invalid-code");
@@ -141,8 +143,9 @@ public class AdminAuthController {
         return "redirect:/admin/login?flash=admin.flash.signed-out";
     }
 
-    private String signIn(LoginService.Outcome outcome, HttpServletResponse response) {
-        cookies.writeSession(response, jwtService.issue(outcome.user()), refreshTokens.issue(outcome.user().getId()));
+    private String signIn(LoginService.Outcome outcome, HttpServletResponse response, boolean remember) {
+        cookies.writeSession(response, jwtService.issue(outcome.user()),
+            refreshTokens.issue(outcome.user().getId(), remember), remember);
         cookies.clearCsrf(response);
         return "redirect:/admin";
     }

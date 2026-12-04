@@ -107,7 +107,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return Optional.empty();
         }
 
-        cookies.writeSession(response, jwtService.issue(user.get()), rotated.token());
+        cookies.writeSession(response, jwtService.issue(user.get()), rotated.token(), rotated.remember());
         return Optional.of(rotated.adminId());
     }
 

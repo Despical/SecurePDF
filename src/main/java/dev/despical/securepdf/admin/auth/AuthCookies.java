@@ -43,13 +43,22 @@ public class AuthCookies {
     public static final String ACCESS = "spdf_at";
     public static final String REFRESH = "spdf_rt";
     public static final String PENDING_2FA = "spdf_2fa";
+    /** Carries the "remember this device" choice across the 2FA step. */
+    public static final String PENDING_REMEMBER = "spdf_2fa_rm";
     public static final String CSRF = "spdf_csrf";
+
+    /** A negative max age leaves Max-Age out, so the cookie lasts until the browser closes. */
+    private static final Duration SESSION = Duration.ofSeconds(-1);
 
     private final AppProperties properties;
 
-    public void writeSession(HttpServletResponse response, String accessToken, String refreshToken) {
+    /**
+     * Writes both tokens. A remembered device keeps the refresh cookie for its whole lifetime; otherwise it is
+     * a session cookie that the browser drops when it closes.
+     */
+    public void writeSession(HttpServletResponse response, String accessToken, String refreshToken, boolean remember) {
         add(response, ACCESS, accessToken, "/admin", properties.security().accessTokenTtl());
-        add(response, REFRESH, refreshToken, "/admin", properties.security().refreshTokenTtl());
+        add(response, REFRESH, refreshToken, "/admin", remember ? properties.security().refreshTokenTtl() : SESSION);
     }
 
     /** Drops the CSRF token so the first page after signing in gets a fresh one. */
@@ -61,12 +70,14 @@ public class AuthCookies {
         add(response, ACCESS, accessToken, "/admin", properties.security().accessTokenTtl());
     }
 
-    public void writePending(HttpServletResponse response, String token, Duration ttl) {
+    public void writePending(HttpServletResponse response, String token, Duration ttl, boolean remember) {
         add(response, PENDING_2FA, token, "/admin/login", ttl);
+        add(response, PENDING_REMEMBER, remember ? "1" : "", "/admin/login", remember ? ttl : Duration.ZERO);
     }
 
     public void clearPending(HttpServletResponse response) {
         add(response, PENDING_2FA, "", "/admin/login", Duration.ZERO);
+        add(response, PENDING_REMEMBER, "", "/admin/login", Duration.ZERO);
     }
 
     public void clearSession(HttpServletResponse response) {

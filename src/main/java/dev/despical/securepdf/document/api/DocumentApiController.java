@@ -20,6 +20,7 @@ package dev.despical.securepdf.document.api;
 
 import dev.despical.securepdf.common.error.ApiException;
 import dev.despical.securepdf.common.error.ErrorCode;
+import dev.despical.securepdf.common.ShortId;
 import dev.despical.securepdf.config.AppProperties;
 import dev.despical.securepdf.document.AccessTokenService;
 import dev.despical.securepdf.document.Document;
@@ -132,6 +133,14 @@ public class DocumentApiController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "How often the link was opened and downloaded", description = """
+        Uploader only: send the delete token. Opens, downloads, the last open and how many opens came         from each kind of device; nothing that identifies a visitor is kept.""")
+    @GetMapping("/documents/{id}/stats")
+    public DocumentService.Stats documentStats(@PathVariable UUID id,
+                                       @RequestHeader(DELETE_TOKEN_HEADER) String deleteToken) {
+        return documentService.stats(id, deleteToken);
+    }
+
     @Operation(summary = "Change how a link is shared", description = """
         Uploader only: send the delete token. Retention counts from the upload time; a blank         password removes the password, an omitted one keeps it.""")
     @PatchMapping("/documents/{id}/sharing")
@@ -139,36 +148,54 @@ public class DocumentApiController {
                                                 @RequestHeader(DELETE_TOKEN_HEADER) String deleteToken,
                                                 @Valid @RequestBody SharingUpdateRequest request) {
         Document document = documentService.updateSharing(id, deleteToken,
-            new DocumentService.SharingOptions(request.retentionDays(), request.password(), request.oneTime()));
+            new DocumentService.SharingOptions(request.retentionDays(), request.password(), request.oneTime(),
+                request.editable()));
         return mapper.toStatusResponse(document);
     }
 
-    @Operation(summary = "Remove or reorder pages for everyone", description = """
-        Uploader only: send the delete token. Lists the pages of the uploaded file to keep, 1-based,         in their new order. Everyone with the link then sees this version; the original order resets it.""")
+    @Operation(summary = "Remove or reorder pages", description = """
+        The uploader sends the delete token and lists the pages of the uploaded file to keep, 1-based, in         their new order; everyone with the link then sees this version, and the original order resets it.         A visitor sends the access token of the viewer page instead and may only drop or move the pages the         link shows: on an editable link the change applies for everyone, on a view only link it goes into a         new copy of their own, returned as "fork".""")
     @PutMapping("/documents/{id}/page-order")
     public PageLayoutResponse savePageOrder(@PathVariable UUID id,
-                                            @RequestHeader(DELETE_TOKEN_HEADER) String deleteToken,
-                                            @Valid @RequestBody PageOrderRequest request) {
+                                            @RequestHeader(value = DELETE_TOKEN_HEADER, required = false) String deleteToken,
+                                            @RequestHeader(value = ACCESS_TOKEN_HEADER, required = false) String accessToken,
+                                            @Valid @RequestBody PageOrderRequest request,
+                                            HttpServletRequest servletRequest) {
         if (request.pages().stream().anyMatch(page -> page == null || page < 1)
             || request.pages().stream().distinct().count() != request.pages().size()) {
             throw ApiException.badRequest(ErrorCode.VALIDATION);
         }
 
-        return toLayout(pageLayouts.save(id, deleteToken, request.pages()));
+        if (deleteToken != null) {
+            return toLayout(pageLayouts.save(id, deleteToken, request.pages()), null);
+        }
+
+        if (accessToken == null) {
+            throw ApiException.forbidden();
+        }
+
+        PageLayoutService.VisitorEdit edit = pageLayouts.saveAsVisitor(id, accessToken, request.pages(), servletRequest);
+        DocumentService.Fork fork = edit.fork();
+        return toLayout(edit.layout(), fork == null ? null : new PageLayoutResponse.Fork(
+            fork.document().getId(),
+            properties.baseUrlNoSlash() + "/d/" + ShortId.encode(fork.document().getId()),
+            fork.deleteToken(),
+            fork.document().getExpiresAt(),
+            fork.document().getCreatedAt()));
     }
 
     @Operation(summary = "Bring every page back for everyone", description = "Uploader only: send the delete token.")
     @DeleteMapping("/documents/{id}/page-order")
     public PageLayoutResponse resetPageOrder(@PathVariable UUID id,
                                              @RequestHeader(DELETE_TOKEN_HEADER) String deleteToken) {
-        return toLayout(pageLayouts.reset(id, deleteToken));
+        return toLayout(pageLayouts.reset(id, deleteToken), null);
     }
 
-    private PageLayoutResponse toLayout(PageLayoutService.Layout layout) {
+    private PageLayoutResponse toLayout(PageLayoutService.Layout layout, PageLayoutResponse.Fork fork) {
         String token = tokens.issue(AccessTokenService.Purpose.FILE, layout.document().getId());
         String fileUrl = layout.document().fileUrl(token);
         return new PageLayoutResponse(layout.pages(), layout.pageCount(), fileUrl, fileUrl + "&download=true",
-            token, layout.sha256(), layout.size());
+            token, layout.sha256(), layout.size(), fork);
     }
 
     @Operation(summary = "Download a copy with edited metadata")
@@ -227,6 +254,7 @@ public class DocumentApiController {
         MetadataEditor.MetadataChanges metadata = request.metadata() == null ? null : mapper.toChanges(request.metadata());
 
         DocumentService.StoredFile file = documentService.resolveFile(id, token);
+        documentService.registerDownload(id);
         return pdfDownload(file.downloadName(),
             output -> exporter.write(file.path(), marks, pages, metadata, Boolean.TRUE.equals(request.stripMetadata()), output));
     }

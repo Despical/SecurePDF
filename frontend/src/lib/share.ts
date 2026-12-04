@@ -19,6 +19,7 @@ export interface ShareState {
   expiresAt: string;
   passwordProtected: boolean;
   oneTime: boolean;
+  editable?: boolean;
 }
 
 export interface ShareCallbacks {
@@ -40,6 +41,7 @@ export function initShareDialog(callbacks: ShareCallbacks = {}): (target: ShareT
   const retention = form.querySelector<HTMLSelectElement>('[name=retentionDays]')!;
   const password = form.querySelector<HTMLInputElement>('[name=password]')!;
   const oneTime = form.querySelector<HTMLInputElement>('[name=oneTime]')!;
+  const editable = form.querySelector<HTMLInputElement>('[name=editable]')!;
   const nativeShare = dialog.querySelector<HTMLButtonElement>('[data-native-share]')!;
   const saveButton = footer.querySelector<HTMLButtonElement>('button[type=submit]')!;
   const deleteButton = footer.querySelector<HTMLButtonElement>('[data-share-delete]')!;
@@ -80,6 +82,7 @@ export function initShareDialog(callbacks: ShareCallbacks = {}): (target: ShareT
     status.querySelector('[data-status-expires]')!.textContent = relativeTime(state.expiresAt);
     status.querySelector('[data-status-password]')!.textContent = t(state.passwordProtected ? 'common.on' : 'common.off');
     status.querySelector('[data-status-onetime]')!.textContent = t(state.oneTime ? 'common.on' : 'common.off');
+    status.querySelector('[data-status-editable]')!.textContent = t(state.editable ? 'share.editable.on' : 'share.editable.off');
 
     // The choice closest to the current lifetime.
     const days = (Date.parse(state.expiresAt) - Date.parse(state.createdAt)) / DAY;
@@ -93,6 +96,8 @@ export function initShareDialog(callbacks: ShareCallbacks = {}): (target: ShareT
     setRevealed(false, false);
     password.placeholder = (state.passwordProtected && !known ? password.dataset.set : password.dataset.empty) ?? '';
     oneTime.checked = state.oneTime;
+    // Only the server knows; the local copy keeps the last known value until it answers.
+    if (state.editable !== undefined) editable.checked = state.editable;
   }
 
   form.addEventListener('submit', async (event) => {
@@ -102,7 +107,7 @@ export function initShareDialog(callbacks: ShareCallbacks = {}): (target: ShareT
 
     if (!target || !upload) return;
 
-    const body: Record<string, unknown> = { retentionDays: Number(retention.value), oneTime: oneTime.checked };
+    const body: Record<string, unknown> = { retentionDays: Number(retention.value), oneTime: oneTime.checked, editable: editable.checked };
     if (passwordEdited) body.password = password.value;
 
     saveButton.disabled = true;

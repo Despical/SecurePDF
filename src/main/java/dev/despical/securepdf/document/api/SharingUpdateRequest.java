@@ -34,6 +34,7 @@ import jakarta.validation.constraints.Size;
 public record SharingUpdateRequest(
     @Min(1) @Max(365) Integer retentionDays,
     @Size(max = 128) String password,
-    Boolean oneTime
+    Boolean oneTime,
+    Boolean editable
 ) {
 }

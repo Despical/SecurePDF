@@ -29,6 +29,7 @@ import dev.despical.securepdf.settings.SettingsService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -37,6 +38,12 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+
+import java.time.DateTimeException;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 
 /**
  * Runtime settings, manual retention runs and the audit log.
@@ -48,6 +55,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 @Controller
 @RequiredArgsConstructor
 public class AdminSettingsController {
+
+    private static final int AUDIT_PAGE_SIZE = 50;
 
     private final SettingsService settings;
     private final RetentionJob retentionJob;
@@ -92,8 +101,35 @@ public class AdminSettingsController {
     }
 
     @GetMapping("/admin/audit")
-    public String audit(@RequestParam(defaultValue = "0") int page, Model model) {
-        model.addAttribute("rows", auditLogs.findAllByOrderByIdDesc(PageRequest.of(Math.max(page, 0), 50)));
+    public String audit(@RequestParam(required = false) String actor,
+                        @RequestParam(required = false) AuditAction action,
+                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                        @RequestParam(required = false) String tz,
+                        @RequestParam(defaultValue = "0") int page, Model model) {
+        String who = actor == null || actor.isBlank() ? null : actor.strip();
+        ZoneId zone = zoneOf(tz);
+        Instant start = from == null ? null : from.atStartOfDay(zone).toInstant();
+        Instant end = to == null ? null : to.plusDays(1).atStartOfDay(zone).toInstant();
+
+        model.addAttribute("rows", auditLogs.search(who, action, start, end, PageRequest.of(Math.max(page, 0), AUDIT_PAGE_SIZE)));
+        model.addAttribute("actors", auditLogs.findActors());
+        model.addAttribute("actions", AuditAction.values());
+        model.addAttribute("actor", who);
+        model.addAttribute("action", action);
+        model.addAttribute("from", from);
+        model.addAttribute("to", to);
+        model.addAttribute("tz", zone.getId());
+        model.addAttribute("filtered", who != null || action != null || from != null || to != null);
         return "admin/audit";
+    }
+
+    /** The admin's own time zone, sent by the browser, so a day means their day. */
+    private static ZoneId zoneOf(String tz) {
+        try {
+            return tz == null || tz.isBlank() ? ZoneOffset.UTC : ZoneId.of(tz);
+        } catch (DateTimeException exception) {
+            return ZoneOffset.UTC;
+        }
     }
 }

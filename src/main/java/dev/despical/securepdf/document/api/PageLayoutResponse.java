@@ -18,7 +18,9 @@
 
 package dev.despical.securepdf.document.api;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * The pages everyone with the link sees after a change by the uploader, and
@@ -35,6 +37,15 @@ import java.util.List;
  * <p>
  * Created at 04.12.2026
  */
+/**
+ * @param fork set when a visitor's change to a view only link went into a copy of their own
+ */
 public record PageLayoutResponse(List<Integer> pages, int pageCount, String fileUrl, String downloadUrl,
-                                 String accessToken, String sha256, long size) {
+                                 String accessToken, String sha256, long size, Fork fork) {
+
+    /**
+     * The visitor's copy: its link and the delete token that makes them its uploader.
+     */
+    public record Fork(UUID id, String url, String deleteToken, Instant expiresAt, Instant createdAt) {
+    }
 }

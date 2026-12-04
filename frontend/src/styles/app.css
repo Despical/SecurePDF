@@ -137,7 +137,7 @@
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-transparent px-4 py-2.5 text-sm font-semibold
       transition duration-150 select-none disabled:cursor-not-allowed disabled:opacity-50;
   }
 
@@ -1469,7 +1469,8 @@
     @apply divide-y divide-ink-100 overflow-hidden rounded-xl border border-ink-200/80 text-[13px] dark:divide-ink-800 dark:border-ink-800;
   }
 
-  .info-list > div {
+  .info-list > div,
+  .info-list > li {
     @apply flex items-baseline justify-between gap-4 px-3 py-2.5;
   }
 
@@ -1493,6 +1494,18 @@
     overflow-wrap: normal;
     /* Plain wrapping: balanced lines would re-balance once fitToText() narrows the box, leaving a gap again. */
     text-wrap: wrap;
+  }
+
+  .bulk-bar {
+    @apply flex items-center justify-between gap-3 border-b border-brand-500/20 bg-brand-500/5 px-5 py-2.5;
+  }
+
+  .bulk-check {
+    @apply size-4 cursor-pointer rounded accent-brand-600 align-middle;
+  }
+
+  .table tr.is-selected td {
+    @apply bg-brand-500/5;
   }
 
   .row-flag {
@@ -1560,6 +1573,40 @@
 
   .info-tile > p {
     @apply mt-0.5 truncate text-[13px] font-semibold text-ink-900 dark:text-ink-100;
+  }
+
+  /* "Your copy · View original" next to the file name of a visitor's copy. */
+  .fork-chip {
+    @apply inline-flex shrink-0 items-center gap-1.5 rounded-full border border-violet-500/30 bg-violet-500/10 py-0.5 pr-2 pl-1.5
+      text-[11px] leading-4 font-semibold text-violet-700 transition hover:border-violet-500/60 hover:bg-violet-500/15
+      dark:text-violet-300;
+  }
+
+  .fork-chip-link {
+    @apply hidden border-l border-violet-500/30 pl-1.5 xl:inline font-medium text-violet-600/90 underline-offset-2 dark:text-violet-300/80;
+  }
+
+  .fork-chip:hover .fork-chip-link {
+    @apply underline;
+  }
+
+  /* "View only" or "Editable", shown to visitors next to the file name. */
+  .access-chip {
+    @apply hidden shrink-0 cursor-default items-center gap-1 rounded-full border border-ink-200 py-0.5 pr-2 pl-1.5 text-[11px] leading-4
+      font-medium text-ink-500 xl:inline-flex dark:border-ink-700 dark:text-ink-400;
+  }
+
+  /* A big number with its label, two to a row in the Details tab. */
+  .stat-tile {
+    @apply rounded-xl border border-ink-200/80 px-3 py-2.5 dark:border-ink-800;
+  }
+
+  .stat-tile > span {
+    @apply block text-xs text-ink-500 dark:text-ink-400;
+  }
+
+  .stat-tile > p {
+    @apply mt-0.5 text-2xl font-semibold tracking-tight text-ink-900 dark:text-ink-100;
   }
 
   .hash-row {

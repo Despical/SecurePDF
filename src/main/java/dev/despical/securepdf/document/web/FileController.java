@@ -61,6 +61,10 @@ public class FileController {
         // Only the uploader, sending the delete token, gets the file with every page.
         DocumentService.StoredFile file = documentService.resolveFile(id, token, deleteToken);
 
+        if (download) {
+            documentService.registerDownload(id);
+        }
+
         ContentDisposition disposition = (download ? ContentDisposition.attachment() : ContentDisposition.inline())
             .filename(file.downloadName(), StandardCharsets.UTF_8)
             .build();

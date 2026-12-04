@@ -56,6 +56,10 @@ public interface DocumentRepository extends JpaRepository<Document, UUID> {
     @Query("update Document d set d.viewCount = d.viewCount + 1, d.lastViewedAt = :now where d.id = :id")
     void incrementViews(UUID id, Instant now);
 
+    @Modifying
+    @Query("update Document d set d.downloadCount = d.downloadCount + 1 where d.id = :id")
+    void incrementDownloads(UUID id);
+
     /** Closed links that still have an edited page file on disk. */
     @Query("select d from Document d where d.pageFileSha256 is not null and d.status not in :live")
     List<Document> findClosedWithPageFile(List<DocumentStatus> live);

@@ -22,6 +22,7 @@ import java.util.Locale;
 
 import dev.despical.securepdf.blob.BlobProcessor;
 import dev.despical.securepdf.blob.PdfBlob;
+import dev.despical.securepdf.report.AbuseReportRepository;
 import dev.despical.securepdf.blocklist.BlockedHashRepository;
 import dev.despical.securepdf.common.ClientIp;
 import dev.despical.securepdf.common.Hashing;
@@ -50,6 +51,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -64,6 +67,9 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class DocumentService {
 
+    /** The resolution a report gets when the moderators took the document down over it. */
+    private static final String REPORT_REMOVED = "REMOVED";
+
     private static final int FILENAME_LIMIT = 200;
 
     private final DocumentRepository documents;
@@ -75,6 +81,8 @@ public class DocumentService {
     private final AccessTokenService tokens;
     private final JsonMapper jsonMapper;
     private final AppProperties properties;
+    private final ViewLog viewLog;
+    private final AbuseReportRepository reports;
 
     // ---------------------------------------------------------------------
     // Upload
@@ -169,18 +177,43 @@ public class DocumentService {
     // ---------------------------------------------------------------------
 
     /**
-     * Loads a document for its viewer page. Throws 404 for unknown ids and 410
-     * for links that existed but are no longer available.
+     * Loads a document for its viewer page. Unknown, deleted and quietly removed documents answer 404,
+     * removed ones whose file is blocked 403, ones removed over a report 451, and expired or used up
+     * links 410.
      */
     @Transactional(readOnly = true)
     public Document requireLive(UUID id) {
         Document document = documents.findWithBlobById(id).orElseThrow(ApiException::notFound);
+
+        switch (document.getStatus()) {
+            case REMOVED -> throw whyRemoved(document);
+            case DELETED -> throw ApiException.notFound();
+            default -> {
+            }
+        }
 
         if (document.getStatus() != DocumentStatus.ACTIVE || document.getExpiresAt().isBefore(Instant.now())) {
             throw ApiException.gone();
         }
 
         return document;
+    }
+
+    private ApiException whyRemoved(Document document) {
+        if (reports.existsByDocumentIdAndResolution(document.getId(), REPORT_REMOVED)) {
+            return new ApiException(HttpStatus.UNAVAILABLE_FOR_LEGAL_REASONS, ErrorCode.REMOVED_FOR_VIOLATION);
+        }
+
+        PdfBlob blob = document.getBlob();
+        List<String> hashes = blob.getSanitizedSha256() == null
+            ? List.of(blob.getOriginalSha256())
+            : List.of(blob.getOriginalSha256(), blob.getSanitizedSha256());
+
+        if (!blocklist.findBlocked(hashes).isEmpty()) {
+            return new ApiException(HttpStatus.FORBIDDEN, ErrorCode.DOCUMENT_BLOCKED);
+        }
+
+        return ApiException.notFound();
     }
 
     public boolean checkPassword(Document document, String password) {
@@ -193,9 +226,10 @@ public class DocumentService {
      * file access for the lifetime of the file token issued with this view.
      */
     @Transactional
-    public void registerView(Document document) {
+    public void registerView(Document document, ViewLog.Device device) {
         Instant now = Instant.now();
         documents.incrementViews(document.getId(), now);
+        viewLog.record(document.getId(), now, device);
 
         if (document.isOneTime()) {
             Document managed = documents.findById(document.getId()).orElseThrow(ApiException::notFound);
@@ -234,8 +268,9 @@ public class DocumentService {
             throw ApiException.forbidden();
         }
 
-        if (originalFor != null) {
-            requireUploader(id, originalFor);
+        if (originalFor != null && requireUploader(id, originalFor).getBasePages() != null) {
+            // A copy never hands out the pages its original had removed.
+            throw ApiException.forbidden();
         }
 
         Document document = documents.findWithBlobById(id).orElseThrow(ApiException::notFound);
@@ -255,6 +290,25 @@ public class DocumentService {
 
         return new StoredFile(blob.getStorageKey(), storage.resolve(blob.getStorageKey()), blob.getSanitizedSize(),
             downloadName(document.getOriginalFilename()), blob.getSanitizedSha256());
+    }
+
+    /**
+     * The link's latest views, for its uploader only.
+     */
+    @Transactional(readOnly = true)
+    public Stats stats(UUID id, String deleteToken) {
+        Document document = requireUploader(id, deleteToken);
+        return new Stats(document.getViewCount(), document.getDownloadCount(), document.getLastViewedAt(),
+            viewLog.devices(id));
+    }
+
+    /** Counts a download of the file, plain or edited. */
+    @Transactional
+    public void registerDownload(UUID id) {
+        documents.incrementDownloads(id);
+    }
+
+    public record Stats(long views, long downloads, Instant lastViewedAt, Map<ViewLog.Device, Long> devices) {
     }
 
     @Transactional
@@ -286,6 +340,10 @@ public class DocumentService {
 
         if (options.oneTime() != null) {
             document.setOneTime(options.oneTime());
+        }
+
+        if (options.editable() != null) {
+            document.setEditable(options.editable());
         }
 
         return document;
@@ -360,12 +418,54 @@ public class DocumentService {
     public record UploadOptions(Integer retentionDays, String password, boolean oneTime) {
     }
 
-    public record SharingOptions(Integer retentionDays, String password, Boolean oneTime) {
+    public record SharingOptions(Integer retentionDays, String password, Boolean oneTime, Boolean editable) {
     }
 
     /**
      * @param deleteToken plain delete token, returned exactly once
      */
+    /**
+     * A visitor's own copy of a view only link: the same file, a new link and delete token, no password,
+     * kept for the default retention. The pages are set by the caller.
+     */
+    @Transactional
+    public Fork fork(Document original, HttpServletRequest request) {
+        String deleteToken = Hashing.randomToken(24);
+        Document copy = createDocument(original.getBlob(), original.getOriginalFilename(),
+            new UploadOptions(null, null, false), settings.current().defaultRetentionDays(), deleteToken, request);
+        copy.setForkedFrom(original.getId());
+        copy.setBlob(original.getBlob());
+        copy.setBasePages(original.shownPages().stream().map(String::valueOf)
+            .collect(java.util.stream.Collectors.joining(",")));
+        return new Fork(copy, deleteToken);
+    }
+
+    /**
+     * Checks the access token a viewer page hands out, so only someone who opened the link (and its
+     * password, if any) can change it or copy it.
+     */
+    @Transactional(readOnly = true)
+    public Document requireVisitor(UUID id, String accessToken) {
+        if (!tokens.verify(AccessTokenService.Purpose.FILE, id, accessToken)) {
+            throw ApiException.forbidden();
+        }
+
+        Document document = requireLive(id);
+
+        // A one-time link is burnt by its first visit; copying it would keep it alive.
+        if (document.isOneTime()) {
+            throw ApiException.forbidden();
+        }
+
+        return document;
+    }
+
+    /**
+     * @param deleteToken plain delete token of the copy, returned exactly once
+     */
+    public record Fork(Document document, String deleteToken) {
+    }
+
     public record UploadResult(Document document, PdfBlob blob, String deleteToken, boolean deduplicated) {
     }
 

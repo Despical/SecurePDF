@@ -101,8 +101,8 @@ public record AppProperties(
     public record Security(
         @NotBlank String jwtSecret,
         @NotBlank String linkSecret,
-        @NotNull @DefaultValue("10m") Duration accessTokenTtl,
-        @NotNull @DefaultValue("7d") Duration refreshTokenTtl,
+        @NotNull @DefaultValue("15m") Duration accessTokenTtl,
+        @NotNull @DefaultValue("30d") Duration refreshTokenTtl,
         @NotNull @DefaultValue("2h") Duration fileTokenTtl,
         @DefaultValue("true") boolean secureCookies,
         @Min(1) @DefaultValue("5") int maxFailedLogins,

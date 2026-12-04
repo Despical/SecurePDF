@@ -25,6 +25,7 @@ import dev.despical.securepdf.config.AppProperties;
 import dev.despical.securepdf.document.AccessTokenService;
 import dev.despical.securepdf.document.Document;
 import dev.despical.securepdf.document.DocumentService;
+import dev.despical.securepdf.document.ViewLog;
 import dev.despical.securepdf.qr.QrCodeService;
 import dev.despical.securepdf.ratelimit.RateLimitService;
 import dev.despical.securepdf.report.ReportReason;
@@ -91,7 +92,7 @@ public class DocumentPageController {
             return "document/unlock";
         }
 
-        documentService.registerView(document);
+        documentService.registerView(document, ViewLog.Device.of(request.getHeader("User-Agent")));
         model.addAttribute("doc", toView(document));
         model.addAttribute("reportReasons", ReportReason.values());
         model.addAttribute("retentionChoices", settings.retentionChoices());
@@ -169,7 +170,10 @@ public class DocumentPageController {
             document.getExpiresAt(),
             document.isOneTime(),
             document.isPasswordProtected(),
+            document.isEditable(),
+            document.getForkedFrom() == null ? null : ShortId.encode(document.getForkedFrom()),
             document.getViewCount() + 1,
+            document.getDownloadCount(),
             blob.getOriginalSize(),
             edited ? document.getPageFileSize() : blob.getSanitizedSize(),
             blob.getOriginalSha256(),

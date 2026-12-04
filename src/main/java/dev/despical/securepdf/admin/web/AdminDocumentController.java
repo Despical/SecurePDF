@@ -38,6 +38,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -52,6 +53,7 @@ import java.util.UUID;
 public class AdminDocumentController {
 
     private static final int PAGE_SIZE = 25;
+    private static final int BULK_LIMIT = 100;
 
     private final DocumentRepository documents;
     private final DocumentService documentService;
@@ -97,5 +99,19 @@ public class AdminDocumentController {
                          @AuthenticationPrincipal AdminPrincipal me) {
         moderation.removeDocument(id, block, reason, me);
         return "redirect:/admin/documents/" + id + "?flash=admin.flash.document-removed";
+    }
+
+    @PostMapping("/admin/documents/bulk-remove")
+    public String bulkRemove(@RequestParam(name = "ids", required = false) List<UUID> ids,
+                             @RequestParam(defaultValue = "false") boolean block,
+                             @RequestParam(defaultValue = "") String reason,
+                             @AuthenticationPrincipal AdminPrincipal me) {
+        List<UUID> selected = ids == null ? List.of() : ids.stream().distinct().limit(BULK_LIMIT).toList();
+
+        for (UUID id : selected) {
+            moderation.removeDocument(id, block, reason, me);
+        }
+
+        return "redirect:/admin/documents?flash=admin.flash.documents-removed&expired=" + selected.size();
     }
 }

@@ -19,11 +19,19 @@
     </form>
   </div>
 
-  <div class="card mt-6 overflow-hidden">
+  <div class="card mt-6 overflow-hidden" data-bulk>
+    <div class="bulk-bar" data-bulk-bar hidden>
+      <span class="text-sm font-medium tabular-nums" data-bulk-count th:attr="data-template=#{admin.documents.selected}"></span>
+      <div class="flex items-center gap-2">
+        <button type="button" class="btn btn-secondary btn-sm" data-bulk-clear th:text="#{admin.documents.clear}">Clear</button>
+        <button type="button" class="btn btn-danger-soft btn-sm" data-dialog-open="bulk-dialog"><i data-lucide="trash-2" class="size-4"></i><span th:text="#{admin.documents.bulk-remove}">Remove selected</span></button>
+      </div>
+    </div>
     <div class="overflow-x-auto">
       <table class="table table-tight min-w-[900px]">
         <thead>
           <tr>
+            <th class="w-0 pr-0"><input type="checkbox" class="bulk-check" data-bulk-all th:aria-label="#{admin.documents.select-all}" th:disabled="${rows.isEmpty()}"></th>
             <th class="w-full" th:text="#{admin.col.file}">File</th>
             <th th:text="#{admin.col.risk}">Risk</th>
             <th th:text="#{admin.col.status}">Status</th>
@@ -34,8 +42,9 @@
           </tr>
         </thead>
         <tbody>
-          <tr th:if="${rows.isEmpty()}"><td colspan="7" class="py-12 text-center text-ink-400" th:text="#{admin.empty}">Nothing here yet.</td></tr>
+          <tr th:if="${rows.isEmpty()}"><td colspan="8" class="py-12 text-center text-ink-400" th:text="#{admin.empty}">Nothing here yet.</td></tr>
           <tr th:each="row : ${rows}" class="cursor-pointer" th:with="bo=${blockedHashes.contains(row.sha256())}, bs=${row.sanitizedSha256() != null and blockedHashes.contains(row.sanitizedSha256())}, bkey=${bo and bs} ? 'admin.blocked.both' : (${bo} ? 'admin.blocked.original' : 'admin.blocked.sanitized')">
+            <td class="pr-0"><input type="checkbox" name="ids" form="bulk-form" class="bulk-check" data-bulk-item th:value="${row.id()}" th:aria-label="${row.filename()}"></td>
             <td>
               <a th:href="@{/admin/documents/{id}(id=${row.id()})}" class="flex items-center gap-3">
                 <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-ink-100 text-ink-500 dark:bg-ink-800"><i data-lucide="file-text" class="size-4"></i></span>
@@ -63,6 +72,23 @@
     </div>
     <nav th:replace="~{admin/parts :: pager(${rows}, ${(q != null ? '&q=' + #uris.escapeQueryParam(q) : '') + (status != null ? '&status=' + status : '')})}"></nav>
   </div>
+
+  <dialog id="bulk-dialog" class="modal">
+    <form id="bulk-form" th:action="@{/admin/documents/bulk-remove}" method="post" class="p-6">
+      <h2 class="text-lg font-semibold" th:text="#{admin.documents.bulk-remove}">Remove selected</h2>
+      <p class="mt-1.5 text-sm text-ink-500" th:text="#{admin.documents.bulk-text}">The selected documents stop working.</p>
+      <label class="mt-5 flex items-start gap-3 rounded-xl border border-ink-200 p-3 text-sm dark:border-ink-700">
+        <input type="checkbox" name="block" value="true" class="mt-0.5 accent-rose-600">
+        <span><span class="font-medium" th:text="#{admin.documents.bulk-block}">Also block these files</span><span class="block text-xs text-ink-500" th:text="#{admin.document.block-hash.text}">Removes every other copy and rejects future uploads with the same fingerprint.</span></span>
+      </label>
+      <label for="bulk-reason" class="label mt-4" th:text="#{admin.reason}">Reason</label>
+      <input id="bulk-reason" name="reason" class="input" maxlength="500">
+      <div class="mt-6 flex justify-end gap-2">
+        <button type="button" class="btn btn-secondary" data-dialog-close th:text="#{common.cancel}">Cancel</button>
+        <button type="submit" class="btn btn-danger" th:text="#{common.confirm}">Confirm</button>
+      </div>
+    </form>
+  </dialog>
 </main>
 </body>
 </html>

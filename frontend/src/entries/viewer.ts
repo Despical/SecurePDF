@@ -5,7 +5,7 @@ import { EventBus, LinkTarget, PDFFindController, PDFLinkService, PDFViewer, Scr
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import { initCommon, toast, copyText, confirmDialog } from '../lib/ui';
 import { formatBytes, formatDate, relativeTime, t } from '../lib/i18n';
-import { request, saveResponse, ApiError, findUpload } from '../lib/api';
+import { request, saveResponse, ApiError, findUpload, rememberUpload, viewerPath } from '../lib/api';
 import { initShareDialog } from '../lib/share';
 import { renderIcons } from '../lib/icons';
 import { SelectionMenu, MarkStore, type Mark } from '../lib/selection';
@@ -101,7 +101,7 @@ async function openPdf(url: string): Promise<void> {
   progress.parentElement?.classList.add('opacity-0');
 
   if (!railMode) {
-    buildThumbnails(pdf, Array.from({ length: Math.min(pdf.numPages, 500) }, (_, index) => index + 1), false);
+    buildThumbnails(pdf, Array.from({ length: Math.min(pdf.numPages, 500) }, (_, index) => index + 1), plainEdits);
   } else if (rail) {
     labelRail();
   } else {
@@ -371,6 +371,70 @@ function showTab(name: string): void {
   document.querySelectorAll<HTMLElement>('[data-tab-panel]').forEach((section) => {
     section.hidden = section.dataset.tabPanel !== name;
   });
+  if (name === 'details') void loadStats();
+}
+
+interface DocStats {
+  views: number;
+  downloads: number;
+  lastViewedAt: string | null;
+  devices: Partial<Record<'DESKTOP' | 'MOBILE' | 'TABLET', number>>;
+}
+
+if (sessionStorage.getItem('spdf:forked') === doc.id) {
+  sessionStorage.removeItem('spdf:forked');
+  setTimeout(() => toast(t('viewer.fork.done'), 'git-fork'));
+}
+
+const DEVICE_ICONS = { DESKTOP: 'monitor', MOBILE: 'smartphone', TABLET: 'tablet' } as const;
+let statsLoaded = false;
+
+/** The uploader also sees when the link was last opened and on what kinds of device. */
+async function loadStats(): Promise<void> {
+  const owner = findUpload(doc.id);
+  if (statsLoaded || !owner) return;
+  statsLoaded = true;
+
+  let stats: DocStats;
+  try {
+    const response = await request(`/api/v1/documents/${doc.id}/stats`, {
+      headers: { 'X-Delete-Token': owner.deleteToken },
+    });
+    stats = await response.json() as DocStats;
+  } catch {
+    statsLoaded = false;
+    return;
+  }
+
+  const box = document.querySelector<HTMLElement>('#doc-stats')!;
+  box.querySelector('[data-stat="views"]')!.textContent = String(stats.views);
+  box.querySelector('[data-stat="downloads"]')!.textContent = String(stats.downloads);
+
+  const last = box.querySelector<HTMLTimeElement>('[data-stat="last"]')!;
+  if (stats.lastViewedAt) {
+    last.dateTime = stats.lastViewedAt;
+    last.title = formatDate(stats.lastViewedAt);
+    last.textContent = relativeTime(stats.lastViewedAt);
+  } else {
+    last.textContent = '—';
+  }
+
+  const devices = box.querySelector<HTMLElement>('[data-stat="devices"]')!;
+  const entries = (Object.keys(DEVICE_ICONS) as Array<keyof typeof DEVICE_ICONS>)
+    .filter((device) => (stats.devices[device] ?? 0) > 0);
+  devices.replaceChildren(...entries.map((device) => {
+    const item = document.createElement('span');
+    item.className = 'inline-flex items-center gap-1 tabular-nums';
+    item.title = t(`viewer.opens.${device.toLowerCase()}`);
+    const glyph = document.createElement('i');
+    glyph.dataset.lucide = DEVICE_ICONS[device];
+    glyph.className = 'size-3.5 text-ink-400';
+    item.append(glyph, String(stats.devices[device]));
+    return item;
+  }));
+  if (!entries.length) devices.textContent = '—';
+  renderIcons(devices);
+  box.querySelector<HTMLElement>('#doc-stats-owner')!.hidden = false;
 }
 
 document.querySelectorAll<HTMLElement>('[data-tab]').forEach((tab) => {
@@ -501,7 +565,23 @@ const originalPages = Number(app.dataset.originalPages) || 0;
  * faded where they were, so each can be put back on its own. It needs every
  * page, so very long files keep the plain rail.
  */
-const railMode = Boolean(uploader) && originalPages > 0 && originalPages <= 500;
+// A copy's owner never sees the pages the original had removed, so a copy keeps the plain rail.
+const railMode = Boolean(uploader) && app.dataset.fork !== 'true' && originalPages > 0 && originalPages <= 500;
+/**
+ * Visitors may drop and move the pages the link shows (not on one-time links). On an editable link the
+ * change applies for everyone; on a view only link it goes into a copy of their own.
+ */
+const visitorEdits = !uploader && app.dataset.oneTime !== 'true';
+/** The plain rail (no removed pages shown) can be sorted by visitors and by the owner of a copy or a very long file. */
+const plainEdits = uploader ? !railMode : visitorEdits;
+const linkEditable = app.dataset.editable === 'true';
+const accessChip = document.querySelector<HTMLElement>('[data-access-chip]');
+if (accessChip && !uploader) accessChip.hidden = false;
+const forkChip = document.querySelector<HTMLElement>('[data-fork-chip]');
+if (forkChip && uploader) {
+  forkChip.querySelector('[data-fork-label]')!.textContent = forkChip.dataset.ownLabel ?? '';
+  forkChip.dataset.hint = forkChip.dataset.ownHint ?? '';
+}
 /** Pages of the uploaded file in the order shown; empty while nothing changed. */
 let pageOrder: number[] = app.dataset.pageOrder ? app.dataset.pageOrder.split(',').map(Number) : [];
 /** Pages of the uploaded file in rail order, removed ones included; null until loaded. */
@@ -605,7 +685,18 @@ function railPages(change: { add?: HTMLElement; drop?: HTMLElement } = {}): numb
 
 /** Saves which pages of the uploaded file everyone sees, in this order. */
 async function savePages(next: number[], message = t('viewer.pages.saved')): Promise<void> {
-  if (!uploader || savingPages) return;
+  if (savingPages) return;
+
+  // The plain rail numbers pages by where they are shown, not by their page in the uploaded file.
+  if (!railMode) {
+    const shown = shownOrder();
+    next = next.map((position) => shown[position - 1]);
+  }
+
+  if (!uploader) {
+    await saveVisitorPages(next, message);
+    return;
+  }
 
   if (next.join() === shownOrder().join()) {
     if (rail) rail = thumbItems().map((item) => Number(item.dataset.page));
@@ -617,6 +708,65 @@ async function savePages(next: number[], message = t('viewer.pages.saved')): Pro
     headers: { 'Content-Type': 'application/json', 'X-Delete-Token': uploader.deleteToken },
     body: JSON.stringify({ pages: next }),
   }), message);
+}
+
+interface ForkedLayout extends PageLayout {
+  fork: { id: string; url: string; deleteToken: string; expiresAt: string; createdAt: string } | null;
+}
+
+/** Shows the pages as the link has them again, after a cancelled or failed visitor change. */
+function resetVisitorRail(): void {
+  if (pdfDocument) buildThumbnails(pdfDocument, Array.from({ length: Math.min(pdfDocument.numPages, 500) }, (_, index) => index + 1), plainEdits);
+}
+
+/**
+ * A visitor's change, as pages of the uploaded file. An editable link changes for everyone; a view only
+ * link is copied first, and the visitor moves to the copy, which is theirs to manage.
+ */
+async function saveVisitorPages(next: number[], message: string): Promise<void> {
+  if (!visitorEdits || next.join() === shownOrder().join()) return;
+
+  if (!linkEditable && !(await confirmDialog(t('viewer.fork.confirm'), false, thumbList))) {
+    resetVisitorRail();
+    return;
+  }
+
+  const call = request(`/api/v1/documents/${doc.id}/page-order`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', 'X-Access-Token': doc.token },
+    body: JSON.stringify({ pages: next }),
+  });
+
+  if (linkEditable) {
+    await applyLayout(call, message);
+    return;
+  }
+
+  savingPages = true;
+  thumbList.classList.add('is-saving');
+
+  try {
+    const { fork } = await (await call).json() as ForkedLayout;
+    if (!fork) throw new Error('no copy');
+    rememberUpload({
+      id: fork.id,
+      name: doc.name,
+      url: fork.url,
+      deleteToken: fork.deleteToken,
+      expiresAt: fork.expiresAt,
+      riskLevel: app.dataset.risk ?? 'CLEAN',
+      removedCount: Number(app.dataset.removed) || 0,
+      createdAt: fork.createdAt,
+      oneTime: false,
+    });
+    sessionStorage.setItem('spdf:forked', fork.id);
+    window.location.href = viewerPath(fork.id);
+  } catch (error) {
+    toast(error instanceof ApiError ? error.message : t('error.generic'), 'circle-x', 'error');
+    resetVisitorRail();
+    savingPages = false;
+    thumbList.classList.remove('is-saving');
+  }
 }
 
 async function applyLayout(call: Promise<Response>, message: string): Promise<void> {
@@ -646,6 +796,8 @@ async function applyLayout(call: Promise<Response>, message: string): Promise<vo
     if (rail) {
       arrangeRail(rail);
       labelRail();
+    } else if (!railMode) {
+      resetVisitorRail();
     }
   } finally {
     savingPages = false;
