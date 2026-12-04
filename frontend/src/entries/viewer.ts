@@ -4,7 +4,7 @@ import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { EventBus, LinkTarget, PDFFindController, PDFLinkService, PDFViewer, ScrollMode } from 'pdfjs-dist/legacy/web/pdf_viewer.mjs';
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import { initCommon, toast, copyText, confirmDialog } from '../lib/ui';
-import { relativeTime, t } from '../lib/i18n';
+import { formatBytes, formatDate, relativeTime, t } from '../lib/i18n';
 import { request, saveResponse, ApiError, findUpload } from '../lib/api';
 import { initShareDialog } from '../lib/share';
 import { renderIcons } from '../lib/icons';
@@ -552,18 +552,6 @@ function showFileFacts(layout: PageLayout): void {
   }
   const size = document.querySelector<HTMLElement>('[data-sanitized-size]');
   if (size) size.textContent = formatBytes(layout.size);
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const units = ['KB', 'MB', 'GB'];
-  let value = bytes / 1024;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit++;
-  }
-  return `${value.toLocaleString(document.documentElement.lang || undefined, { maximumFractionDigits: 1 })} ${units[unit]}`;
 }
 
 async function deletePage(item: HTMLElement): Promise<void> {
@@ -1351,7 +1339,12 @@ linkDialog.querySelector('[data-open]')!.addEventListener('click', () => {
 interface MetadataEdit {
   strip?: boolean;
   fields?: Record<string, string>;
+  /** ISO times; empty removes the creation date and stamps the download time as modified. */
+  dates?: Record<MetaDate, string>;
 }
+
+type MetaDate = 'created' | 'modified';
+const META_DATES: MetaDate[] = ['created', 'modified'];
 
 const META_FIELDS = ['title', 'author', 'subject', 'keywords', 'creator', 'producer', 'language'];
 const metaKey = `spdf:meta:${doc.id}`;
@@ -1384,7 +1377,8 @@ async function downloadCopy(button: HTMLButtonElement | null): Promise<void> {
     return;
   }
 
-  const created = document.querySelector<HTMLElement>('#metadata-view')?.dataset.created;
+  const view = document.querySelector<HTMLElement>('#metadata-view');
+  const dates = metadata?.dates ?? { created: view?.dataset.created ?? '', modified: '' };
 
   await withBusy(button, async () => {
     const response = await request(`/api/v1/documents/${doc.id}/export`, {
@@ -1393,7 +1387,9 @@ async function downloadCopy(button: HTMLButtonElement | null): Promise<void> {
       body: JSON.stringify({
         marks: visible.map(({ page, style, color, rects }) => ({ page, style, color, rects })),
         stripMetadata: Boolean(metadata?.strip),
-        metadata: metadata?.fields ? { ...metadata.fields, creationDate: created || undefined } : undefined,
+        metadata: metadata?.fields
+          ? { ...metadata.fields, creationDate: dates.created || undefined, modificationDate: dates.modified || undefined }
+          : undefined,
       }),
     });
     await saveResponse(response, doc.name);
@@ -1425,16 +1421,44 @@ function renderMetadata(): void {
     if (text) shown++;
   });
 
+  for (const date of META_DATES) {
+    const row = metadataView.querySelector<HTMLElement>(`[data-meta-date="${date}"]`)!;
+    const value = edit?.strip ? '' : edit?.dates ? edit.dates[date] : originalDate(date);
+    const time = row.querySelector('time')!;
+    time.dateTime = value;
+    time.textContent = value ? formatDate(value) : '';
+    row.hidden = !value;
+    if (value) shown++;
+  }
+
   metadataView.querySelectorAll<HTMLElement>('[data-meta-extra]').forEach((row) => {
-    // A new information dictionary has no custom keys; removing it drops the dates too.
-    const keep = !edit || (!edit.strip && row.querySelector('time') !== null);
-    row.hidden = !keep;
-    if (keep) shown++;
+    // A new information dictionary has no custom keys.
+    row.hidden = Boolean(edit);
+    if (!edit) shown++;
   });
 
   document.querySelector<HTMLElement>('#metadata-list')!.classList.toggle('hidden', shown === 0);
   document.querySelector<HTMLElement>('#metadata-empty')!.classList.toggle('hidden', shown > 0);
   document.querySelector<HTMLElement>('#metadata-edited')!.hidden = !edit;
+}
+
+/** The file's own date, as ISO; empty when it has none. */
+function originalDate(date: MetaDate): string {
+  return (date === 'created' ? metadataView?.dataset.created : metadataView?.dataset.modified) ?? '';
+}
+
+/** An ISO time as the value of a datetime-local field, in local time. */
+function toLocalInput(iso: string): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (value: number): string => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+function fromLocalInput(value: string): string {
+  const date = value ? new Date(value) : null;
+  return date && !Number.isNaN(date.getTime()) ? date.toISOString() : '';
 }
 
 function closeMetadataForm(): void {
@@ -1449,6 +1473,10 @@ document.querySelector('#metadata-edit')?.addEventListener('click', () => {
     const input = metadataForm!.querySelector<HTMLInputElement>(`[name="${row.dataset.metaField}"]`);
     if (input) input.value = row.hidden ? '' : row.querySelector('dd')!.textContent ?? '';
   });
+  for (const date of META_DATES) {
+    const row = metadataView!.querySelector<HTMLElement>(`[data-meta-date="${date}"]`)!;
+    metadataForm!.querySelector<HTMLInputElement>(`[name="${date}"]`)!.value = row.hidden ? '' : toLocalInput(row.querySelector('time')!.dateTime);
+  }
   if (edit?.strip) metadataForm!.querySelectorAll('input').forEach((input) => { input.value = ''; });
   metadataView!.hidden = true;
   metadataForm!.hidden = false;
@@ -1464,13 +1492,19 @@ metadataForm?.addEventListener('submit', (event) => {
     fields[field] = (metadataForm.querySelector<HTMLInputElement>(`[name="${field}"]`)?.value ?? '').trim();
   });
 
-  // Saving the file's own values is no change at all.
+  const dates = {} as Record<MetaDate, string>;
+  META_DATES.forEach((date) => {
+    dates[date] = fromLocalInput(metadataForm.querySelector<HTMLInputElement>(`[name="${date}"]`)?.value ?? '');
+  });
+
+  // Saving the file's own values is no change at all (dates compared to the second).
+  const sameTime = (a: string, b: string): boolean => (a && b ? Math.floor(Date.parse(a) / 1000) === Math.floor(Date.parse(b) / 1000) : a === b);
   const unchanged = META_FIELDS.every((field) => {
     const row = metadataView!.querySelector<HTMLElement>(`[data-meta-field="${field}"] dd`);
     return (row?.dataset.original ?? row?.textContent ?? '').trim() === fields[field];
-  });
+  }) && META_DATES.every((date) => sameTime(dates[date], originalDate(date)));
 
-  saveMetadata(unchanged ? null : { fields });
+  saveMetadata(unchanged ? null : { fields, dates });
   renderMetadata();
   closeMetadataForm();
   toast(t('viewer.metadata.saved'), 'check');

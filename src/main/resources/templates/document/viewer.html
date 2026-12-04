@@ -263,7 +263,7 @@
         <!-- Details -->
         <section data-tab-panel="details" class="p-5" hidden>
           <div id="metadata-view" class="space-y-6"
-               th:attr="data-created=${meta.creationDate()}"
+               th:attr="data-created=${meta.creationDate()},data-modified=${meta.modificationDate()}"
                th:with="hasMeta=${meta.title() != null or meta.author() != null or meta.subject() != null or meta.keywords() != null or meta.creator() != null or meta.producer() != null or meta.language() != null or meta.creationDate() != null or meta.modificationDate() != null or !meta.custom().isEmpty()}">
             <!-- Metadata -->
             <div>
@@ -283,11 +283,11 @@
                     <dd th:text="${value}">Value</dd>
                   </div>
                 </th:block>
-                <div th:if="${meta.creationDate() != null}" data-meta-extra>
+                <div data-meta-date="created" th:hidden="${meta.creationDate() == null}">
                   <dt th:text="#{meta.created}">Created</dt>
                   <dd><time data-local th:datetime="${meta.creationDate()}" th:text="${meta.creationDate()}"></time></dd>
                 </div>
-                <div th:if="${meta.modificationDate() != null}" data-meta-extra>
+                <div data-meta-date="modified" th:hidden="${meta.modificationDate() == null}">
                   <dt th:text="#{meta.modified}">Modified</dt>
                   <dd><time data-local th:datetime="${meta.modificationDate()}" th:text="${meta.modificationDate()}"></time></dd>
                 </div>
@@ -365,7 +365,12 @@
                 <input class="input input-compact" th:id="'meta-' + ${field}" th:name="${field}" th:value="${value}" th:maxlength="${field == 'language'} ? 35 : 500"
                        th:placeholder="${field == 'language'} ? 'tr-TR' : ''">
               </div>
+              <div th:each="date : ${ {'created','modified'} }" class="col-span-2 sm:col-span-1">
+                <label class="meta-label" th:for="'meta-' + ${date}" th:text="#{'meta.' + ${date}}">Created</label>
+                <input type="datetime-local" step="1" class="input input-compact input-date" th:id="'meta-' + ${date}" th:name="${date}">
+              </div>
             </div>
+            <p class="mt-2 text-[11px] leading-4 text-ink-400" th:text="#{viewer.metadata.dates-hint}">Leave the modified date empty to use the time of the download.</p>
             <button type="button" id="metadata-clear" class="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"><i data-lucide="eraser" class="size-3.5"></i><span th:text="#{viewer.metadata.clear}">Remove all metadata</span></button>
             <div class="mt-4 flex gap-2 border-t border-ink-200 pt-4 dark:border-ink-800">
               <button type="button" id="metadata-cancel" class="btn btn-secondary btn-sm flex-1" th:text="#{common.cancel}">Cancel</button>

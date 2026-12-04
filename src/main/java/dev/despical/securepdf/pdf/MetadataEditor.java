@@ -76,7 +76,7 @@ public class MetadataEditor {
             info.setCreationDate(calendar(changes.creationDate()));
         }
 
-        info.setModificationDate(calendar(java.time.Instant.now()));
+        info.setModificationDate(calendar(changes.modificationDate() != null ? changes.modificationDate() : java.time.Instant.now()));
         document.setDocumentInformation(info);
         document.getDocumentCatalog().setMetadata(null);
 
@@ -134,7 +134,8 @@ public class MetadataEditor {
         String creator,
         String producer,
         String language,
-        java.time.Instant creationDate
+        java.time.Instant creationDate,
+        java.time.Instant modificationDate
     ) {
     }
 }

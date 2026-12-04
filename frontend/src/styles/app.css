@@ -1344,6 +1344,15 @@
     @apply h-9 rounded-lg px-3 py-0 text-[13px];
   }
 
+  /* The browser's own date and time picker, in the page's colours. */
+  .input-date {
+    @apply tabular-nums dark:[color-scheme:dark];
+  }
+
+  .input-date::-webkit-calendar-picker-indicator {
+    @apply cursor-pointer opacity-50 transition hover:opacity-90;
+  }
+
   /* What we take out: before / after */
   .cmp {
     @apply grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1fr)] lg:gap-0;
