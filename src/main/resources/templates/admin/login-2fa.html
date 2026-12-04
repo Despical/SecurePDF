@@ -13,16 +13,7 @@
       <i data-lucide="circle-alert" class="size-4 shrink-0"></i><span th:text="#{${error}}">Invalid code.</span>
     </div>
     <form th:action="@{/admin/login/2fa}" method="post">
-      <!-- One real field for typing, pasting and autofill; the slots only draw what it holds. -->
-      <label class="otp">
-        <input name="code" data-otp class="otp-input" required autofocus
-               inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" aria-label="Code">
-        <span class="otp-slots" aria-hidden="true">
-          <span class="otp-slot"></span><span class="otp-slot"></span><span class="otp-slot"></span>
-          <span class="otp-dash"></span>
-          <span class="otp-slot"></span><span class="otp-slot"></span><span class="otp-slot"></span>
-        </span>
-      </label>
+      <div class="otp-centered"><label th:replace="~{admin/parts :: otp('code', true, true)}"></label></div>
       <button type="submit" class="btn btn-primary mt-6 w-full" th:text="#{admin.login.2fa.submit}">Verify</button>
     </form>
   </div>

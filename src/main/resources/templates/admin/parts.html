@@ -6,6 +6,18 @@
       class="chip shrink-0" th:classappend="'chip-' + ${l == 'neutral' ? 'neutral' : l}"
       th:text="${level == null} ? '—' : #{'risk.' + ${l}}">Clean</span>
 
+<!-- A 6-digit code field: one real input for typing, pasting and autofill under six drawn boxes.
+     submit: send the form as soon as six digits are in. -->
+<label th:fragment="otp(id, focus, submit)" class="otp" th:for="${id}">
+  <input th:id="${id}" name="code" data-otp class="otp-input" required th:autofocus="${focus}" th:attr="data-otp-submit=${submit} ? 'true' : null"
+         inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" th:aria-label="#{admin.account.2fa.code}">
+  <span class="otp-slots" aria-hidden="true">
+    <span class="otp-slot"></span><span class="otp-slot"></span><span class="otp-slot"></span>
+    <span class="otp-dash"></span>
+    <span class="otp-slot"></span><span class="otp-slot"></span><span class="otp-slot"></span>
+  </span>
+</label>
+
 <span th:fragment="status(status)" class="chip shrink-0"
       th:classappend="${status.name() == 'ACTIVE'} ? 'chip-clean' : (${status.name() == 'REMOVED'} ? 'chip-dangerous' : 'chip-neutral')"
       th:text="#{'status.' + ${@formats.lower(status.name())}}">Active</span>

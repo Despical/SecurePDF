@@ -312,7 +312,12 @@
   }
 
   .otp-slots {
-    @apply pointer-events-none flex items-center justify-center gap-2;
+    @apply pointer-events-none flex items-center gap-2;
+  }
+
+  /* Centred on its own on the sign-in card; inside forms it lines up with the other fields. */
+  .otp-centered .otp-slots {
+    @apply justify-center;
   }
 
   .otp-slot {
@@ -1486,7 +1491,8 @@
     text-align: start;
     hyphens: manual;
     overflow-wrap: normal;
-    text-wrap: balance;
+    /* Plain wrapping: balanced lines would re-balance once fitToText() narrows the box, leaving a gap again. */
+    text-wrap: wrap;
   }
 
   .row-flag {

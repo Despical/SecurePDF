@@ -489,10 +489,13 @@ function fitToText(box: HTMLElement): void {
   range.selectNodeContents(text);
   const lines = [...range.getClientRects()];
   if (lines.length < 2) return;
-  const widest = Math.max(...lines.map((line) => line.width));
+  // The box pops in with a small zoom, so on-screen sizes are scaled; measure against its layout width.
+  const scale = box.getBoundingClientRect().width / box.offsetWidth || 1;
+  const widest = Math.max(...lines.map((line) => line.width)) / scale;
   const style = getComputedStyle(box);
   const chrome = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
-  box.style.width = `${Math.ceil(widest + chrome)}px`;
+  // A pixel of slack, so rounding never pushes the last word of the widest line onto a new line.
+  box.style.width = `${Math.ceil(widest + chrome) + 1}px`;
 }
 
 function initHints(): void {
