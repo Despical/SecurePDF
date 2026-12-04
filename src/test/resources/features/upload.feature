@@ -47,3 +47,10 @@ Feature: Uploading PDFs
     When I bring every page back
     Then the response status is 200
     And the shared file has 3 pages
+
+  Scenario: The fake virus from the pwned page is clean
+    When I download the fake virus in "tr"
+    Then it is a 1 page PDF
+    When I upload the fake virus
+    Then the response status is 201
+    And the risk level is "CLEAN"

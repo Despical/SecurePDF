@@ -351,6 +351,19 @@
     </div>
   </section>
 
+  <!-- Fake virus teaser -->
+  <section class="container-page pt-24 lg:pt-32">
+    <a href="/pwned" class="pw-teaser group">
+      <div class="pw-scan" aria-hidden="true"></div>
+      <div class="relative">
+        <p class="font-mono text-xs font-semibold tracking-[0.18em] text-rose-300 uppercase"><i data-lucide="skull" class="mr-1.5 inline size-4 align-[-3px]"></i>pwned.pdf</p>
+        <h2 class="mt-3 font-display text-3xl leading-tight font-bold tracking-[-0.02em] text-balance sm:text-4xl" th:text="#{home.pwned.title}">Think you'd never fall for it?</h2>
+        <p class="mt-3 max-w-xl text-lg leading-8 text-ink-300" th:text="#{home.pwned.text}">Download a harmless fake virus.</p>
+      </div>
+      <span class="btn btn-xl pw-btn relative self-start md:self-center"><span th:text="#{home.pwned.button}">Get pwned (safely)</span><i data-lucide="arrow-right" class="size-5 transition-transform group-hover:translate-x-0.5"></i></span>
+    </a>
+  </section>
+
   <!-- FAQ -->
   <section class="container-page pt-24 lg:pt-32">
     <div class="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">

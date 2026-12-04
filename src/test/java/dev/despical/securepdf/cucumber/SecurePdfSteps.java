@@ -247,6 +247,30 @@ public class SecurePdfSteps {
             .content("{\"pages\":[" + pages + "]}")).andReturn().getResponse());
     }
 
+    // Fake virus
+
+    private byte[] fakeVirus;
+
+    @When("I download the fake virus in {string}")
+    public void downloadFakeVirus(String lang) throws Exception {
+        MockHttpServletResponse response = mvc.perform(get("/pwned/download").param("lang", lang)).andReturn().getResponse();
+        assertThat(response.getStatus()).isEqualTo(200);
+        assertThat(response.getHeader("Content-Disposition")).contains("attachment");
+        fakeVirus = response.getContentAsByteArray();
+    }
+
+    @Then("it is a {int} page PDF")
+    public void pageCount(int count) throws Exception {
+        try (PDDocument document = Loader.loadPDF(fakeVirus)) {
+            assertThat(document.getNumberOfPages()).isEqualTo(count);
+        }
+    }
+
+    @When("I upload the fake virus")
+    public void uploadFakeVirus() throws Exception {
+        upload(fakeVirus, "application/pdf", null);
+    }
+
     // Retention
 
     @Given("an uploaded document that expired yesterday")

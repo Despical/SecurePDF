@@ -19,17 +19,23 @@
 package dev.despical.securepdf.web;
 
 import dev.despical.securepdf.config.AppProperties;
+import dev.despical.securepdf.pdf.PwnedPdf;
 import dev.despical.securepdf.settings.SettingsService;
 import dev.despical.securepdf.stats.StatsService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Locale;
 
 /**
  * Static and marketing pages plus crawler files.
@@ -45,6 +51,7 @@ public class PageController {
     private final SettingsService settings;
     private final StatsService stats;
     private final AppProperties properties;
+    private final PwnedPdf pwnedPdf;
 
     @GetMapping("/")
     public String home(Model model) {
@@ -70,6 +77,27 @@ public class PageController {
         return "pages/terms";
     }
 
+    @GetMapping("/pwned")
+    public String pwned() {
+        return "pages/pwned";
+    }
+
+    /** The harmless "fake virus" offered on the pwned page. */
+    @GetMapping(path = "/pwned/download", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> pwnedDownload() {
+        Locale locale = LocaleContextHolder.getLocale();
+        ContentDisposition disposition = ContentDisposition.attachment()
+            .filename(pwnedPdf.filename(locale), StandardCharsets.UTF_8)
+            .build();
+
+        return ResponseEntity.ok()
+            .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+            .header(HttpHeaders.VARY, HttpHeaders.ACCEPT_LANGUAGE + ", " + HttpHeaders.COOKIE)
+            .header("X-Content-Type-Options", "nosniff")
+            .cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePrivate())
+            .body(pwnedPdf.bytes(locale));
+    }
+
     @GetMapping(path = "/robots.txt", produces = MediaType.TEXT_PLAIN_VALUE)
     public ResponseEntity<String> robots() {
         String body = """
@@ -78,6 +106,7 @@ public class PageController {
             Allow: /security
             Allow: /privacy
             Allow: /terms
+            Allow: /pwned
             Disallow: /d/
             Disallow: /files/
             Disallow: /admin
@@ -96,7 +125,7 @@ public class PageController {
             <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
             """);
 
-        for (String path : new String[]{"/", "/security", "/privacy", "/terms"}) {
+        for (String path : new String[]{"/", "/security", "/pwned", "/privacy", "/terms"}) {
             body.append("  <url><loc>").append(base).append(path).append("</loc></url>\n");
         }
 

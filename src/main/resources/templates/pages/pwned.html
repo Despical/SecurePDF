@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${lang}">
+<head th:replace="~{fragments/layout :: head(#{pwned.title}, #{pwned.description}, 'src/entries/page.ts')}"></head>
+<body class="min-h-screen">
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+  <!-- Hero: dark in both themes, like a terminal -->
+  <section class="pw-hero">
+    <div class="pw-scan" aria-hidden="true"></div>
+    <div class="container-page relative grid items-center gap-12 py-16 sm:py-24 xl:grid-cols-[1.1fr_0.9fr]">
+      <div>
+        <p class="pw-eyebrow"><i data-lucide="skull" class="size-4"></i><span th:text="#{pwned.eyebrow}">A harmless fake virus</span></p>
+        <h1 class="pw-title">
+          <span class="pw-glitch" th:attr="data-text=#{pwned.headline1}" th:text="#{pwned.headline1}">You've been</span>
+          <span class="pw-glitch pw-big" th:attr="data-text=#{pwned.headline2}" th:text="#{pwned.headline2}">pwned.</span>
+        </h1>
+        <p class="pw-lead" th:text="#{pwned.lead}">…by a PDF. Well, almost.</p>
+        <div class="mt-9 flex flex-wrap items-center gap-3">
+          <a href="/pwned/download" class="btn btn-xl pw-btn" download><i data-lucide="download" class="size-5"></i><span th:text="#{pwned.download}">Download the fake virus</span></a>
+          <a href="#what" class="btn btn-xl pw-btn-ghost"><span th:text="#{pwned.what-link}">What can a PDF do?</span><i data-lucide="arrow-right" class="size-4"></i></a>
+        </div>
+        <p class="pw-note"><i data-lucide="shield-check" class="size-4 shrink-0 text-brand-400"></i>
+          <span><span th:text="#{pwned.harmless}">Harmless.</span> <a href="/" th:text="#{pwned.harmless-link}">Check it with SecurePDF first.</a></span>
+        </p>
+      </div>
+
+      <div class="pw-term w-full max-w-xl" aria-hidden="true">
+        <div class="pw-term-bar"><span></span><span></span><span></span><em th:text="#{pwned.term.title}">invoice.pdf</em></div>
+        <div class="pw-term-body">
+          <p th:each="n : ${#numbers.sequence(1, 6)}" th:style="'--i:' + ${n}"><b>&gt;</b> <span th:text="#{'pwned.term.line' + ${n}}">running</span><span class="pw-ok">OK</span></p>
+          <p class="pw-term-last" style="--i:7"><b>&gt;</b> <span th:text="#{pwned.term.done}">done. say goodbye.</span><span class="pw-cursor"></span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- What a PDF can do -->
+  <section id="what" class="container-page scroll-mt-24 pt-20 lg:pt-28">
+    <div class="max-w-3xl">
+      <p class="pw-kicker" th:text="#{pwned.what.kicker}">One click is enough</p>
+      <h2 class="section-title mt-3" th:text="#{pwned.what.title}">A PDF is not just a picture of a page</h2>
+      <p class="mt-5 max-w-2xl text-lg leading-8 text-ink-600 dark:text-ink-300" th:text="#{pwned.what.text}">It is a small program.</p>
+    </div>
+    <div class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <article th:each="item : ${ {'js:code','launch:monitor','attach:paperclip','track:radar','phish:link','exploit:bug'} }"
+               th:with="parts=${#strings.arraySplit(item, ':')}" class="pw-card">
+        <span class="pw-card-icon"><i th:attr="data-lucide=${parts[1]}" class="size-5"></i></span>
+        <h3 class="mt-5 font-display text-xl font-semibold tracking-tight" th:text="#{'pwned.what.' + ${parts[0]} + '.title'}">Title</h3>
+        <p class="mt-2.5 text-[15px] leading-7 text-ink-600 dark:text-ink-400" th:text="#{'pwned.what.' + ${parts[0]} + '.text'}">Text</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- How it reaches you -->
+  <section class="container-page pt-24 lg:pt-32">
+    <div class="grid gap-12 xl:grid-cols-[0.85fr_1.15fr] xl:items-center">
+      <div>
+        <p class="pw-kicker" th:text="#{pwned.bait.kicker}">The bait</p>
+        <h2 class="section-title mt-3" th:text="#{pwned.bait.title}">It never says “virus” on the label</h2>
+        <p class="mt-5 text-lg leading-8 text-ink-600 dark:text-ink-300" th:text="#{pwned.bait.text}">It looks like something you wait for.</p>
+      </div>
+      <ul class="grid gap-3 sm:grid-cols-2">
+        <li th:each="n : ${#numbers.sequence(1, 6)}" class="pw-file" th:style="'--r:' + ${n % 2 == 0 ? '1.2deg' : '-1.2deg'}">
+          <span class="pw-file-icon"><i data-lucide="file-text" class="size-5"></i></span>
+          <span class="min-w-0">
+            <strong class="block truncate font-mono text-[13px]" th:text="#{'pwned.bait.file' + ${n}}">invoice.pdf</strong>
+            <span class="block text-xs leading-5 text-ink-500 dark:text-ink-400" th:text="#{'pwned.bait.why' + ${n}}">Why</span>
+          </span>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- A real case -->
+  <section class="container-page pt-24 lg:pt-32">
+    <div class="pw-story">
+      <div class="pw-story-num" aria-hidden="true">0</div>
+      <div>
+        <p class="pw-kicker" th:text="#{pwned.story.kicker}">Not a theory</p>
+        <h2 class="mt-3 font-display text-3xl leading-tight font-bold tracking-[-0.02em] text-balance sm:text-4xl" th:text="#{pwned.story.title}">Zero clicks</h2>
+        <p class="mt-5 max-w-2xl text-lg leading-8 text-ink-600 dark:text-ink-300" th:text="#{pwned.story.text}">FORCEDENTRY.</p>
+        <p class="mt-4 max-w-2xl text-[15px] leading-7 text-ink-500 dark:text-ink-400" th:text="#{pwned.story.more}">SecurePDF reports JBIG2 images.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Staying safe -->
+  <section class="container-page pt-24 lg:pt-32">
+    <div class="mx-auto max-w-2xl text-center">
+      <p class="pw-kicker" th:text="#{pwned.safe.kicker}">Five habits</p>
+      <h2 class="section-title mt-3" th:text="#{pwned.safe.title}">How not to get pwned</h2>
+    </div>
+    <ol class="mx-auto mt-12 grid max-w-3xl gap-3">
+      <li th:each="n : ${#numbers.sequence(1, 5)}" class="pw-step">
+        <span class="pw-step-num" th:text="${n}">1</span>
+        <div>
+          <h3 class="font-semibold text-ink-900 dark:text-white" th:text="#{'pwned.safe.' + ${n} + '.title'}">Title</h3>
+          <p class="mt-1 text-[15px] leading-7 text-ink-600 dark:text-ink-400" th:text="#{'pwned.safe.' + ${n} + '.text'}">Text</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <!-- Way out -->
+  <section class="container-page pt-24 pb-8 lg:pt-32">
+    <div class="pw-cta">
+      <div class="pw-scan" aria-hidden="true"></div>
+      <div class="relative">
+        <h2 class="font-display text-3xl leading-tight font-bold tracking-[-0.02em] text-balance text-white sm:text-5xl" th:text="#{pwned.cta.title}">Look before you open</h2>
+        <p class="mt-4 max-w-xl text-lg leading-8 text-ink-300" th:text="#{pwned.cta.text}">Drop a PDF here first.</p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a href="/" class="btn btn-xl btn-primary"><i data-lucide="shield-check" class="size-5"></i><span th:text="#{pwned.cta.button}">Check a PDF</span></a>
+          <a href="/pwned/download" class="btn btn-xl pw-btn-ghost" download><i data-lucide="download" class="size-5"></i><span th:text="#{pwned.cta.again}">Get the fake virus</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
