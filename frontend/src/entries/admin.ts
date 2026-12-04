@@ -61,7 +61,6 @@ document.querySelectorAll<HTMLElement>('[data-bulk]').forEach((table) => {
     items.forEach((item) => item.closest('tr')?.classList.toggle('is-selected', item.checked));
     if (all) {
       all.checked = count > 0 && count === items.length;
-      all.indeterminate = count > 0 && count < items.length;
     }
     bar.hidden = count === 0;
     document.querySelectorAll<HTMLElement>('[data-bulk-count]').forEach((label) => {
