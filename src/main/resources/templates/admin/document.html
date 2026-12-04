@@ -5,69 +5,194 @@
   <a href="/admin/documents" class="inline-flex items-center gap-1.5 text-sm text-ink-500 hover:text-ink-900 dark:hover:text-white"><i data-lucide="arrow-left" class="size-4"></i><span th:text="#{admin.nav.documents}">Documents</span></a>
 
   <div class="mt-4 flex flex-wrap items-start justify-between gap-4">
-    <div class="min-w-0">
-      <h1 class="truncate text-2xl font-semibold tracking-tight" th:text="${row.filename()}">file.pdf</h1>
-      <div class="mt-2 flex flex-wrap items-center gap-2">
-        <span th:replace="~{admin/parts :: risk(${row.riskLevel()})}"></span>
-        <span th:replace="~{admin/parts :: status(${row.status()})}"></span>
-        <span th:if="${blocked}" class="chip chip-dangerous"><i data-lucide="ban" class="size-3"></i><span th:text="#{admin.document.blocked}">Blocked hash</span></span>
-        <span class="font-mono text-xs text-ink-400" th:text="${row.id()}"></span>
+    <div class="flex min-w-0 items-center gap-4">
+      <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-ink-100 text-ink-500 dark:bg-ink-800 dark:text-ink-300"><i data-lucide="file-text" class="size-6"></i></span>
+      <div class="min-w-0">
+        <h1 class="truncate text-2xl font-semibold tracking-tight" th:text="${row.filename()}">file.pdf</h1>
+        <div class="mt-1.5 flex flex-wrap items-center gap-2">
+          <span th:replace="~{admin/parts :: risk(${row.riskLevel()})}"></span>
+          <span th:replace="~{admin/parts :: status(${row.status()})}"></span>
+          <span th:if="${blocked}" class="chip chip-dangerous"><i data-lucide="ban" class="size-3"></i><span th:text="#{admin.document.blocked}">Blocked hash</span></span>
+          <button type="button" class="rounded px-1 font-mono text-xs text-ink-400 transition hover:bg-ink-100 hover:text-ink-700 dark:hover:bg-ink-800 dark:hover:text-ink-200" th:attr="data-copy=${row.id()}" th:title="#{common.copy}" th:text="${row.id()}"></button>
+        </div>
       </div>
     </div>
     <div class="flex gap-2">
       <a th:if="${live}" th:href="@{/d/{id}(id=${row.id()})}" target="_blank" rel="noopener" class="btn btn-secondary"><i data-lucide="eye" class="size-4"></i><span th:text="#{admin.document.open}">Open viewer</span></a>
-      <button th:if="${live or !blocked}" type="button" class="btn btn-danger" data-dialog-open="remove-dialog"><i data-lucide="trash-2" class="size-4"></i><span th:text="${live} ? #{admin.document.remove} : #{admin.document.block}">Remove</span></button>
+      <button th:if="${live or !blocked}" type="button" class="btn btn-danger-soft" data-dialog-open="remove-dialog"><i th:attr="data-lucide=${live} ? 'trash-2' : 'ban'" class="size-4"></i><span th:text="${live} ? #{admin.document.remove} : #{admin.document.block}">Remove</span></button>
     </div>
   </div>
 
-  <div class="mt-6 grid gap-4 lg:grid-cols-3">
-    <section class="card p-5 lg:col-span-2">
-      <h2 class="text-sm font-semibold" th:text="#{admin.document.findings(${report.score()})}">Findings</h2>
-      <p th:if="${report.findings().isEmpty()}" class="mt-4 text-sm text-ink-400" th:text="#{viewer.security.none}">Nothing found.</p>
-      <ul class="mt-4 divide-y divide-ink-100 dark:divide-ink-800">
-        <li th:each="f : ${report.findings()}" class="py-3">
-          <div class="flex items-center gap-3">
-            <span class="chip" th:classappend="${f.removed()} ? 'chip-clean' : 'chip-neutral'" th:text="${f.removed()} ? #{viewer.security.stripped} : #{viewer.security.kept}">Removed</span>
-            <span class="text-sm font-medium" th:text="#{'threat.' + ${f.key()} + '.title'}">JavaScript</span>
-            <span class="text-xs text-ink-400" th:text="'×' + ${f.count()} + ' · ' + #{'severity.' + ${@formats.lower(f.severity().name())}}"></span>
+  <div class="mt-6 grid items-start gap-4 lg:grid-cols-3"
+       th:with="level=${@formats.lower(report.level().name())}, tone=${level == 'clean'} ? 'brand' : (${level == 'low'} ? 'sky' : (${level == 'suspicious'} ? 'amber' : 'rose'))">
+    <div class="space-y-4 lg:col-span-2">
+      <!-- Security -->
+      <section class="card space-y-6 p-5">
+        <div class="verdict" th:attr="data-tone=${tone}">
+          <div class="flex items-center gap-4">
+            <div class="relative size-[60px] shrink-0">
+              <svg viewBox="0 0 36 36" class="size-full -rotate-90">
+                <circle cx="18" cy="18" r="15.9" fill="none" class="verdict-track" stroke-width="3.2"></circle>
+                <circle cx="18" cy="18" r="15.9" fill="none" class="verdict-ring" stroke-width="3.2" stroke-linecap="round"
+                        th:attr="stroke-dasharray=${(report.score() == 0 ? 100 : report.score()) + ' 100'}"></circle>
+              </svg>
+              <div class="absolute inset-0 grid place-items-center">
+                <span th:if="${report.score() == 0}" class="verdict-ic"><i data-lucide="check" class="size-6"></i></span>
+                <span th:unless="${report.score() == 0}" class="text-base font-bold tabular-nums" th:text="${report.score()}">42</span>
+              </div>
+            </div>
+            <div class="min-w-0">
+              <p class="verdict-title" th:text="#{'risk.' + ${level} + '.title'}">Clean</p>
+              <p class="mt-1 text-xs leading-5 text-ink-600 dark:text-ink-300" th:text="#{'risk.' + ${level} + '.text'}">Nothing risky was found.</p>
+            </div>
           </div>
-          <ul th:unless="${f.samples().isEmpty()}" class="mt-2 space-y-1 pl-1">
-            <li th:each="s : ${f.samples()}" class="truncate font-mono text-[11px] text-ink-500" th:text="${s}"></li>
+        </div>
+
+        <div>
+          <h2 class="panel-heading" th:text="#{viewer.checks}">What was checked</h2>
+          <ul class="check-list">
+            <li th:each="check : ${report.checks()}"
+                th:with="state=${check.found() == 0} ? 'clear' : (${check.kept()} ? 'kept' : 'removed')"
+                th:attr="data-state=${state}">
+              <span class="check-ic">
+                <i th:attr="data-lucide=${check.key() == 'scripts'} ? 'code' : (${check.key() == 'files'} ? 'paperclip' : (${check.key() == 'forms'} ? 'text-cursor-input' : (${check.key() == 'links'} ? 'link' : (${check.key() == 'media'} ? 'clapperboard' : 'layers'))))" class="size-4"></i>
+              </span>
+              <div class="min-w-0 flex-1">
+                <p class="text-[13px] font-medium" th:text="#{'viewer.check.' + ${check.key()}}">Scripts</p>
+                <p class="mt-0.5 text-[11px] leading-4 text-ink-500 dark:text-ink-400" th:text="#{'viewer.check.' + ${check.key()} + '.hint'}">JavaScript</p>
+              </div>
+              <span class="check-state">
+                <i th:attr="data-lucide=${state == 'clear'} ? 'check' : (${state == 'kept'} ? 'eye' : 'eraser')" class="size-3"></i>
+                <span th:if="${state == 'clear'}" th:text="#{viewer.check.clear}">None</span>
+                <span th:if="${state == 'removed'}" th:text="#{viewer.check.removed} + ' · ' + ${check.found()}">Removed · 2</span>
+                <span th:if="${state == 'kept'}" th:text="#{viewer.check.kept} + ' · ' + ${check.found()}">Kept · 2</span>
+              </span>
+            </li>
+            <li th:with="scanned=${report.scanEngine() != null}" th:attr="data-state=${scanned} ? 'clear' : 'off'">
+              <span class="check-ic"><i data-lucide="bug" class="size-4"></i></span>
+              <div class="min-w-0 flex-1">
+                <p class="text-[13px] font-medium" th:text="#{viewer.check.antivirus}">Antivirus</p>
+                <p class="mt-0.5 text-[11px] leading-4 text-ink-500 dark:text-ink-400" th:text="${scanned} ? ${report.scanEngine()} : #{viewer.check.antivirus.off}">ClamAV</p>
+              </div>
+              <span class="check-state">
+                <i th:attr="data-lucide=${scanned} ? 'check' : 'minus'" class="size-3"></i>
+                <span th:text="${scanned} ? #{viewer.check.clean} : #{viewer.security.not-scanned}">Clean</span>
+              </span>
+            </li>
           </ul>
-        </li>
-      </ul>
+        </div>
 
-      <h2 class="mt-8 text-sm font-semibold" th:text="#{viewer.tab.metadata}">Metadata</h2>
-      <dl class="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-        <div class="flex gap-3"><dt class="w-24 shrink-0 text-ink-400" th:text="#{meta.title}">Title</dt><dd class="break-words" th:text="${metadata.title() ?: '—'}"></dd></div>
-        <div class="flex gap-3"><dt class="w-24 shrink-0 text-ink-400" th:text="#{meta.author}">Author</dt><dd class="break-words" th:text="${metadata.author() ?: '—'}"></dd></div>
-        <div class="flex gap-3"><dt class="w-24 shrink-0 text-ink-400" th:text="#{meta.creator}">Creator</dt><dd class="break-words" th:text="${metadata.creator() ?: '—'}"></dd></div>
-        <div class="flex gap-3"><dt class="w-24 shrink-0 text-ink-400" th:text="#{meta.producer}">Producer</dt><dd class="break-words" th:text="${metadata.producer() ?: '—'}"></dd></div>
-        <div class="flex gap-3"><dt class="w-24 shrink-0 text-ink-400" th:text="#{meta.version}">Version</dt><dd th:text="${metadata.pdfVersion()}"></dd></div>
-        <div class="flex gap-3"><dt class="w-24 shrink-0 text-ink-400" th:text="#{meta.pages}">Pages</dt><dd th:text="${metadata.pageCount()}"></dd></div>
-      </dl>
-    </section>
+        <div th:unless="${report.findings().isEmpty()}">
+          <h2 class="panel-heading" th:text="#{viewer.security.findings}">Findings</h2>
+          <ul class="space-y-2">
+            <li th:each="finding : ${report.findings()}" class="rounded-xl border border-ink-200 p-3 dark:border-ink-800"
+                th:with="sev=${@formats.lower(finding.severity().name())}">
+              <details class="group">
+                <summary class="flex cursor-pointer list-none items-start gap-3 [&::-webkit-details-marker]:hidden">
+                  <span class="mt-1.5 size-2 shrink-0 rounded-full"
+                        th:classappend="${sev == 'critical' or sev == 'high'} ? 'bg-rose-500' : (${sev == 'medium'} ? 'bg-amber-500' : (${sev == 'low'} ? 'bg-sky-500' : 'bg-ink-300'))"></span>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2">
+                      <p class="text-sm font-medium" th:text="#{'threat.' + ${finding.key()} + '.title'}">JavaScript</p>
+                      <span class="text-xs text-ink-400 tabular-nums" th:if="${finding.count() > 1}" th:text="'×' + ${finding.count()}">×2</span>
+                    </div>
+                    <p class="mt-0.5 flex items-center gap-1 text-[11px] font-medium"
+                       th:classappend="${finding.removed()} ? 'text-brand-600 dark:text-brand-400' : 'text-ink-400'">
+                      <i th:attr="data-lucide=${finding.removed()} ? 'check' : 'eye'" class="size-3"></i>
+                      <span th:text="${finding.removed()} ? #{viewer.security.stripped} : #{viewer.security.kept}">Removed</span>
+                      <span class="text-ink-300 dark:text-ink-600">·</span>
+                      <span class="text-ink-400" th:text="#{'severity.' + ${sev}}">High</span>
+                    </p>
+                  </div>
+                  <i data-lucide="chevron-down" class="mt-0.5 size-4 text-ink-400 transition group-open:rotate-180"></i>
+                </summary>
+                <p class="mt-2 pl-5 text-xs leading-5 text-ink-600 dark:text-ink-400" th:text="#{'threat.' + ${finding.key()} + '.desc'}">Description</p>
+                <ul th:unless="${finding.samples().isEmpty()}" class="mt-2 space-y-1 pl-5">
+                  <li th:each="sample : ${finding.samples()}" class="truncate rounded-md bg-ink-50 px-2 py-1 font-mono text-[11px] text-ink-600 dark:bg-ink-800 dark:text-ink-300" th:text="${sample}" th:title="${sample}">example.com</li>
+                </ul>
+              </details>
+            </li>
+          </ul>
+        </div>
+      </section>
 
-    <section class="card p-5">
-      <h2 class="text-sm font-semibold" th:text="#{viewer.tab.info}">Details</h2>
-      <dl class="mt-4 space-y-3 text-sm">
-        <div class="flex justify-between gap-4"><dt class="text-ink-400" th:text="#{admin.col.created}">Created</dt><dd><time data-local th:datetime="${row.createdAt()}"></time></dd></div>
-        <div class="flex justify-between gap-4"><dt class="text-ink-400" th:text="#{admin.col.expires}">Expires</dt><dd><time data-local th:datetime="${row.expiresAt()}"></time></dd></div>
-        <div th:if="${row.closedAt() != null}" class="flex justify-between gap-4"><dt class="text-ink-400" th:text="#{admin.col.closed}">Closed</dt><dd><time data-local th:datetime="${row.closedAt()}"></time></dd></div>
-        <div class="flex justify-between gap-4"><dt class="text-ink-400" th:text="#{admin.col.views}">Views</dt><dd class="tabular-nums" th:text="${row.viewCount()}"></dd></div>
-        <div class="flex justify-between gap-4"><dt class="text-ink-400" th:text="#{info.original-size}">Original</dt><dd class="tabular-nums" th:text="${@formats.bytes(blob.originalSize)}"></dd></div>
-        <div class="flex justify-between gap-4"><dt class="text-ink-400" th:text="#{info.sanitized-size}">Sanitized</dt><dd class="tabular-nums" th:text="${@formats.bytes(blob.sanitizedSize)}"></dd></div>
-        <div class="flex justify-between gap-4"><dt class="text-ink-400" th:text="#{admin.document.processing}">Processing</dt><dd class="tabular-nums" th:text="${blob.processingMillis} + ' ms'"></dd></div>
-        <div class="flex justify-between gap-4"><dt class="text-ink-400" th:text="#{admin.document.scan}">Scan</dt><dd th:text="${blob.scanEngine ?: '—'}"></dd></div>
-        <div class="flex justify-between gap-4"><dt class="text-ink-400" th:text="#{admin.document.file}">File on disk</dt><dd th:text="${blob.filePresent} ? #{common.yes} : #{common.no}"></dd></div>
-        <div class="flex justify-between gap-4"><dt class="text-ink-400" th:text="#{viewer.share.password}">Password</dt><dd th:text="${row.passwordProtected()} ? #{common.on} : #{common.off}"></dd></div>
-        <div class="flex justify-between gap-4"><dt class="text-ink-400" th:text="#{viewer.share.one-time}">One-time</dt><dd th:text="${row.oneTime()} ? #{common.on} : #{common.off}"></dd></div>
-      </dl>
-      <button type="button" class="mt-5 block w-full rounded-lg bg-ink-50 p-2.5 text-left hover:bg-ink-100 dark:bg-ink-800/60 dark:hover:bg-ink-800" th:attr="data-copy=${row.sha256()}">
-        <span class="text-[11px] text-ink-400">SHA-256</span>
-        <span class="block font-mono text-[11px] break-all" th:text="${row.sha256()}"></span>
-      </button>
-    </section>
+      <!-- Metadata and document -->
+      <section class="card grid gap-6 p-5 sm:grid-cols-2">
+        <div>
+          <h2 class="panel-heading" th:text="#{viewer.tab.metadata}">Metadata</h2>
+          <dl class="info-list" th:with="m=${metadata}">
+            <div><dt th:text="#{meta.title}">Title</dt><dd th:text="${m.title() ?: '—'}"></dd></div>
+            <div><dt th:text="#{meta.author}">Author</dt><dd th:text="${m.author() ?: '—'}"></dd></div>
+            <div th:if="${m.subject() != null}"><dt th:text="#{meta.subject}">Subject</dt><dd th:text="${m.subject()}"></dd></div>
+            <div th:if="${m.keywords() != null}"><dt th:text="#{meta.keywords}">Keywords</dt><dd th:text="${m.keywords()}"></dd></div>
+            <div><dt th:text="#{meta.creator}">Creator</dt><dd th:text="${m.creator() ?: '—'}"></dd></div>
+            <div><dt th:text="#{meta.producer}">Producer</dt><dd th:text="${m.producer() ?: '—'}"></dd></div>
+            <div th:if="${m.language() != null}"><dt th:text="#{meta.language}">Language</dt><dd th:text="${m.language()}"></dd></div>
+            <div th:if="${m.creationDate() != null}"><dt th:text="#{meta.created}">Created</dt><dd><time data-local th:datetime="${m.creationDate()}"></time></dd></div>
+            <div th:if="${m.modificationDate() != null}"><dt th:text="#{meta.modified}">Modified</dt><dd><time data-local th:datetime="${m.modificationDate()}"></time></dd></div>
+          </dl>
+        </div>
+        <div>
+          <h2 class="panel-heading" th:text="#{viewer.document}">Document</h2>
+          <dl class="info-list" th:with="m=${metadata}">
+            <div><dt th:text="#{meta.pages}">Pages</dt><dd class="tabular-nums" th:text="${m.pageCount()}">1</dd></div>
+            <div><dt th:text="#{meta.page-size}">Page size</dt><dd class="tabular-nums" th:text="${#numbers.formatDecimal(m.pageWidthMm(), 1, 0)} + ' × ' + ${#numbers.formatDecimal(m.pageHeightMm(), 1, 0)} + ' mm'">210 × 297 mm</dd></div>
+            <div><dt th:text="#{meta.version}">PDF version</dt><dd th:text="${m.pdfVersion()}">1.7</dd></div>
+            <div><dt th:text="#{meta.tagged}">Tagged</dt><dd th:text="${m.tagged()} ? #{common.yes} : #{common.no}">No</dd></div>
+            <div><dt th:text="#{meta.encrypted}">Encrypted</dt><dd th:text="${m.encrypted()} ? #{common.yes} : #{common.no}">No</dd></div>
+            <div><dt>XMP</dt><dd th:text="${m.hasXmp()} ? #{meta.xmp-yes(${m.xmpBytes()})} : #{common.no}">No</dd></div>
+          </dl>
+        </div>
+      </section>
+    </div>
+
+    <aside class="space-y-4">
+      <!-- Sharing -->
+      <section class="card p-5">
+        <h2 class="panel-heading" th:text="#{admin.document.sharing}">Sharing</h2>
+        <dl class="info-list">
+          <div><dt th:text="#{admin.col.created}">Created</dt><dd><time data-local th:datetime="${row.createdAt()}"></time></dd></div>
+          <div><dt th:text="#{admin.col.expires}">Expires</dt><dd><time data-local th:datetime="${row.expiresAt()}"></time></dd></div>
+          <div th:if="${row.closedAt() != null}"><dt th:text="#{admin.col.closed}">Closed</dt><dd><time data-local th:datetime="${row.closedAt()}"></time></dd></div>
+          <div><dt th:text="#{admin.col.views}">Views</dt><dd class="tabular-nums" th:text="${row.viewCount()}"></dd></div>
+          <div><dt th:text="#{viewer.share.password}">Password</dt><dd th:text="${row.passwordProtected()} ? #{common.on} : #{common.off}"></dd></div>
+          <div><dt th:text="#{viewer.share.one-time}">One-time</dt><dd th:text="${row.oneTime()} ? #{common.on} : #{common.off}"></dd></div>
+        </dl>
+      </section>
+
+      <!-- File -->
+      <section class="card p-5">
+        <h2 class="panel-heading" th:text="#{viewer.file}">File</h2>
+        <dl class="info-list">
+          <div><dt th:text="#{info.original-size}">Original size</dt><dd class="tabular-nums" th:text="${@formats.bytes(blob.originalSize)}"></dd></div>
+          <div><dt th:text="#{info.sanitized-size}">Sanitized size</dt><dd class="tabular-nums" th:text="${@formats.bytes(blob.sanitizedSize)}"></dd></div>
+          <div><dt th:text="#{admin.document.processing}">Processing time</dt><dd class="tabular-nums" th:text="${blob.processingMillis} + ' ms'"></dd></div>
+          <div><dt th:text="#{admin.document.scan}">Antivirus</dt><dd th:text="${blob.scanEngine ?: '—'}"></dd></div>
+          <div><dt th:text="#{admin.document.file}">File on disk</dt><dd th:text="${blob.filePresent} ? #{common.yes} : #{common.no}"></dd></div>
+        </dl>
+      </section>
+
+      <!-- Fingerprints -->
+      <section class="card p-5">
+        <h2 class="panel-heading" th:text="#{viewer.hashes}">Fingerprints (SHA-256)</h2>
+        <div class="space-y-2">
+          <button type="button" class="hash-row" th:attr="data-copy=${blob.originalSha256}" th:title="#{common.copy}">
+            <span class="min-w-0 flex-1">
+              <span class="block text-[11px] font-medium text-ink-500 dark:text-ink-400" th:text="#{info.original-hash}">Original</span>
+              <span class="mt-0.5 block truncate font-mono text-xs text-ink-800 dark:text-ink-200" th:text="${blob.originalSha256}"></span>
+            </span>
+            <i data-lucide="copy" class="size-3.5 shrink-0 text-ink-400"></i>
+          </button>
+          <button type="button" class="hash-row" th:attr="data-copy=${blob.sanitizedSha256}" th:title="#{common.copy}">
+            <span class="min-w-0 flex-1">
+              <span class="block text-[11px] font-medium text-ink-500 dark:text-ink-400" th:text="#{info.sanitized-hash}">Sanitized</span>
+              <span class="mt-0.5 block truncate font-mono text-xs text-ink-800 dark:text-ink-200" th:text="${blob.sanitizedSha256}"></span>
+            </span>
+            <i data-lucide="copy" class="size-3.5 shrink-0 text-ink-400"></i>
+          </button>
+        </div>
+      </section>
+    </aside>
   </div>
 
   <dialog id="remove-dialog" class="modal">

@@ -111,7 +111,9 @@
         <div><dt class="metric-label"><span th:text="#{admin.system.uptime}">Uptime</span><span class="info-hint" tabindex="0" role="img" th:aria-label="#{admin.system.uptime.hint}" th:attr="data-hint=#{admin.system.uptime.hint}"><i data-lucide="info" class="size-3.5"></i></span></dt><dd class="mt-0.5 font-medium tabular-nums" th:text="${sys.uptime().toDays()} + 'd ' + ${sys.uptime().toHoursPart()} + 'h ' + ${sys.uptime().toMinutesPart()} + 'm'">0</dd></div>
       </dl>
       <ul class="mt-4 flex flex-wrap gap-2 border-t border-ink-100 pt-4 dark:border-ink-800">
-        <li th:each="entry : ${dash.health()}" class="chip"
+        <li th:each="entry : ${dash.health()}" class="chip cursor-default" tabindex="0"
+            th:with="state=${entry.value == null} ? 'off' : (${entry.value} ? 'up' : 'down'), service=${@formats.lower(entry.key)}"
+            th:attr="data-hint=#{'admin.health.' + ${state}} + ' ' + #{'admin.health.' + ${service}}"
             th:classappend="${entry.value == null} ? 'chip-neutral' : (${entry.value} ? 'chip-clean' : 'chip-dangerous')">
           <span class="size-1.5 rounded-full" th:classappend="${entry.value == null} ? 'bg-ink-400' : (${entry.value} ? 'bg-brand-500' : 'bg-rose-500')"></span>
           <span th:text="${entry.key}">PostgreSQL</span>

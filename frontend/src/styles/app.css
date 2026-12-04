@@ -168,6 +168,12 @@
     @apply bg-rose-600 text-white shadow-sm hover:bg-rose-700 dark:bg-rose-500 dark:hover:bg-rose-400;
   }
 
+  /* A quieter danger button for pages where removing is one option among others. */
+  .btn-danger-soft {
+    @apply border border-rose-200 bg-rose-50 text-rose-700 hover:border-rose-300 hover:bg-rose-100
+      dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:border-rose-500/50 dark:hover:bg-rose-500/20;
+  }
+
   .icon-btn {
     @apply inline-flex size-9 items-center justify-center rounded-lg text-ink-500 transition
       hover:bg-ink-100 hover:text-ink-900 disabled:opacity-40
@@ -364,7 +370,11 @@
   /* The file column takes the slack; the rest hug their content instead of spreading apart. */
   .table-tight th,
   .table-tight td {
-    @apply whitespace-nowrap;
+    @apply px-5 whitespace-nowrap;
+  }
+
+  .table-tight td {
+    @apply py-3.5;
   }
 
   .table tbody tr {
@@ -1444,17 +1454,15 @@
       hover:text-ink-500 focus-visible:ring-2 focus-visible:ring-brand-500/50 dark:text-ink-600 dark:hover:text-ink-300;
   }
 
-  /* Justified so the lines reach the right edge; the last line stays as it is. */
+  /* Left-aligned with balanced lines: justifying a narrow box left wide gaps between words. */
   .hint-pop {
-    @apply pointer-events-none fixed z-[90] w-max max-w-72 rounded-lg border border-ink-800 bg-ink-900 px-3 py-2 text-xs
+    @apply pointer-events-none fixed z-[90] w-max max-w-72 rounded-lg border border-ink-800 bg-ink-900 px-3 py-2 text-[13px]
       leading-5 font-normal tracking-normal text-ink-100 normal-case shadow-xl animate-pop-in
       dark:border-ink-700 dark:bg-ink-800;
-    /* Lines fill the box without breaking words; a wider box keeps the gaps small. */
-    text-align: justify;
-    text-align-last: start;
+    text-align: start;
     hyphens: manual;
     overflow-wrap: normal;
-    text-wrap: pretty;
+    text-wrap: balance;
   }
 
   .row-flag {

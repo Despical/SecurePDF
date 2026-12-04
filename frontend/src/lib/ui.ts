@@ -497,8 +497,9 @@ function initHints(): void {
     const box = target.getBoundingClientRect();
     const margin = 8;
     const left = Math.min(Math.max(margin, box.left + box.width / 2 - pop.offsetWidth / 2), window.innerWidth - pop.offsetWidth - margin);
-    let top = box.bottom + 6;
-    if (top + pop.offsetHeight > window.innerHeight - margin) top = box.top - pop.offsetHeight - 6;
+    // Above the target so the cursor never covers it; below only when there is no room.
+    let top = box.top - pop.offsetHeight - 6;
+    if (top < margin) top = box.bottom + 6;
     pop.style.left = `${left}px`;
     pop.style.top = `${top}px`;
   };
