@@ -37,6 +37,7 @@ import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.interactive.action.PDActionURI;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -240,11 +241,58 @@ public class SecurePdfSteps {
         }
     }
 
+    @And("only the uploader still gets all {int} pages")
+    public void uploaderGetsEveryPage(int count) throws Exception {
+        String fileUrl = json(last()).get("fileUrl").asString();
+        String deleteToken = json(responses.getFirst()).get("deleteToken").asString();
+
+        MockHttpServletResponse file = mvc.perform(get(fileUrl).header("X-Delete-Token", deleteToken)).andReturn().getResponse();
+        assertThat(file.getStatus()).isEqualTo(200);
+        try (PDDocument document = Loader.loadPDF(file.getContentAsByteArray())) {
+            assertThat(document.getNumberOfPages()).isEqualTo(count);
+        }
+
+        assertThat(mvc.perform(get(fileUrl).header("X-Delete-Token", "not-the-token")).andReturn().getResponse().getStatus())
+            .isEqualTo(403);
+    }
+
     private void changePages(String deleteToken, String pages) throws Exception {
         responses.add(mvc.perform(put("/api/v1/documents/" + json(responses.getFirst()).get("id").asString() + "/page-order")
             .header("X-Delete-Token", deleteToken)
             .contentType("application/json")
             .content("{\"pages\":[" + pages + "]}")).andReturn().getResponse());
+    }
+
+    // Fake virus
+
+    private byte[] fakeVirus;
+
+    @When("I download the fake virus in {string}")
+    public void downloadFakeVirus(String lang) throws Exception {
+        MockHttpServletResponse response = mvc.perform(get("/pwned/download").param("lang", lang)).andReturn().getResponse();
+        assertThat(response.getStatus()).isEqualTo(200);
+        assertThat(response.getHeader("Content-Disposition")).contains("attachment");
+        fakeVirus = response.getContentAsByteArray();
+    }
+
+    @Then("it is a {int} page PDF")
+    public void pageCount(int count) throws Exception {
+        try (PDDocument document = Loader.loadPDF(fakeVirus)) {
+            assertThat(document.getNumberOfPages()).isEqualTo(count);
+        }
+    }
+
+    @And("it opens the pwned page when opened")
+    public void opensPwnedPage() throws Exception {
+        try (PDDocument document = Loader.loadPDF(fakeVirus)) {
+            assertThat(document.getDocumentCatalog().getOpenAction())
+                .isInstanceOfSatisfying(PDActionURI.class, action -> assertThat(action.getURI()).endsWith("/pwned"));
+        }
+    }
+
+    @When("I upload the fake virus")
+    public void uploadFakeVirus() throws Exception {
+        upload(fakeVirus, "application/pdf", null);
     }
 
     // Retention

@@ -104,6 +104,7 @@
     <!-- Page actions (right click on a thumbnail) -->
     <div id="thumb-menu" class="menu-pop fixed z-50 w-48" role="menu" hidden>
       <button type="button" role="menuitem" class="menu-item text-rose-600 dark:text-rose-400" data-thumb-action="remove"><i data-lucide="trash-2" class="size-4"></i><span th:text="#{viewer.pages.delete}">Delete page</span><kbd class="kbd ml-auto">Del</kbd></button>
+      <button type="button" role="menuitem" class="menu-item" data-thumb-action="restore" hidden><i data-lucide="undo-2" class="size-4"></i><span th:text="#{viewer.pages.restore}">Put page back</span></button>
     </div>
 
     <!-- Document -->
@@ -365,7 +366,7 @@
                 <input class="input input-compact" th:id="'meta-' + ${field}" th:name="${field}" th:value="${value}" th:maxlength="${field == 'language'} ? 35 : 500"
                        th:placeholder="${field == 'language'} ? 'tr-TR' : ''">
               </div>
-              <div th:each="date : ${ {'created','modified'} }" class="col-span-2 sm:col-span-1">
+              <div th:each="date : ${ {'created','modified'} }" class="col-span-2">
                 <label class="meta-label" th:for="'meta-' + ${date}" th:text="#{'meta.' + ${date}}">Created</label>
                 <input type="datetime-local" step="1" class="input input-compact input-date" th:id="'meta-' + ${date}" th:name="${date}">
               </div>
@@ -434,8 +435,7 @@
 <!-- External link warning -->
 <dialog id="link-dialog" class="modal">
   <div class="p-6">
-    <span class="grid size-11 place-items-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"><i data-lucide="external-link" class="size-5"></i></span>
-    <h2 class="mt-4 text-lg font-semibold"><span th:text="#{link.title}">Leaving SecurePDF</span></h2>
+    <h2 class="text-lg font-semibold"><span th:text="#{link.title}">Leaving SecurePDF</span></h2>
     <p class="mt-1.5 text-sm text-ink-600 dark:text-ink-400"><span th:text="#{link.text}">This link in the document points to</span> <strong data-host class="text-ink-900 dark:text-white"></strong></p>
     <p class="mt-3 rounded-lg bg-ink-50 p-3 font-mono text-xs break-all text-ink-600 dark:bg-ink-800 dark:text-ink-300" data-url></p>
     <p class="mt-3 text-xs text-ink-500" th:text="#{link.warning}">Links in PDFs are a common phishing trick. Only continue if you trust the destination.</p>

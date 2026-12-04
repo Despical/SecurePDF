@@ -1,4 +1,4 @@
-import { ColorPicker, isHex } from './colorpicker';
+import { ColorPicker, isHex, blendsIn, surfaceOf } from './colorpicker';
 
 /*
  * Floating toolbar that appears next to selected text, similar to the mini
@@ -391,10 +391,14 @@ export class SelectionMenu {
   private syncSwatches(): void {
     let preset = false;
 
+    const surface = surfaceOf(this.menu);
+
     this.menu.querySelectorAll<HTMLElement>('[data-color]').forEach((swatch) => {
       const on = swatch.dataset.color === this.color;
       preset ||= on;
       swatch.setAttribute('aria-pressed', String(on));
+      // A colour close to the menu's own (black on dark, white on light) gets an outline.
+      swatch.classList.toggle('is-faint', blendsIn(swatch.dataset.color!, surface));
     });
 
     const custom = this.menu.querySelector<HTMLElement>('[data-custom-color]');

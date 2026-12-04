@@ -219,8 +219,23 @@ public class DocumentService {
      */
     @Transactional(readOnly = true)
     public StoredFile resolveFile(UUID id, String token) {
+        return resolveFile(id, token, null);
+    }
+
+    /**
+     * Like {@link #resolveFile(UUID, String)}, but with the uploader's delete
+     * token it serves the uploaded file with every page, even after the
+     * uploader removed or moved pages. The page rail needs it to show the
+     * removed pages so they can be brought back one by one.
+     */
+    @Transactional(readOnly = true)
+    public StoredFile resolveFile(UUID id, String token, String originalFor) {
         if (!tokens.verify(AccessTokenService.Purpose.FILE, id, token)) {
             throw ApiException.forbidden();
+        }
+
+        if (originalFor != null) {
+            requireUploader(id, originalFor);
         }
 
         Document document = documents.findWithBlobById(id).orElseThrow(ApiException::notFound);
@@ -232,7 +247,7 @@ public class DocumentService {
         PdfBlob blob = document.getBlob();
 
         // The uploader's page order, when there is one, is what everyone sees.
-        if (document.hasPageEdits()) {
+        if (document.hasPageEdits() && originalFor == null) {
             String key = document.pageFileKey();
             return new StoredFile(key, storage.resolve(key), document.getPageFileSize(),
                 downloadName(document.getOriginalFilename()), document.getPageFileSha256());

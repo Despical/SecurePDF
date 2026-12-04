@@ -42,8 +42,17 @@ Feature: Uploading PDFs
     And I keep pages "3,1" for everyone
     Then the response status is 200
     And the shared file has 2 pages
+    And only the uploader still gets all 3 pages
     When someone without the delete token keeps pages "1"
     Then the response status is 403
     When I bring every page back
     Then the response status is 200
     And the shared file has 3 pages
+
+  Scenario: SecurePDF takes the open action out of the fake virus
+    When I download the fake virus in "tr"
+    Then it is a 1 page PDF
+    And it opens the pwned page when opened
+    When I upload the fake virus
+    Then the response status is 201
+    And at least 1 elements were removed

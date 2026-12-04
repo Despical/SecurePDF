@@ -19,6 +19,43 @@ export function isHex(value: string): boolean {
   return /^#[0-9a-f]{6}$/i.test(value);
 }
 
+let probe: CanvasRenderingContext2D | null = null;
+
+/** Any CSS colour (oklch included) as sRGB bytes, read back from a one pixel canvas. */
+function toRgb(color: string): [number, number, number] {
+  probe ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  if (!probe) return [0, 0, 0];
+  probe.clearRect(0, 0, 1, 1);
+  probe.fillStyle = '#000';
+  probe.fillStyle = color;
+  probe.fillRect(0, 0, 1, 1);
+  const [r, g, b] = probe.getImageData(0, 0, 1, 1).data;
+  return [r, g, b];
+}
+
+function luminance(color: string): number {
+  const [r, g, b] = toRgb(color).map((value) => {
+    const channel = value / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** The background a swatch sits on: the first ancestor that paints one. */
+export function surfaceOf(element: Element): string {
+  for (let node: Element | null = element; node; node = node.parentElement) {
+    const background = getComputedStyle(node).backgroundColor;
+    if (background && background !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(background) && !/\/\s*0\)$/.test(background)) return background;
+  }
+  return '#ffffff';
+}
+
+/** Whether a colour is too close to its background to see, like black on a dark menu. */
+export function blendsIn(color: string, background: string): boolean {
+  const [light, dark] = [luminance(color), luminance(background)].sort((a, b) => b - a);
+  return (light + 0.05) / (dark + 0.05) < 1.6;
+}
+
 function hexToHsv(hex: string): Hsv {
   const r = parseInt(hex.slice(1, 3), 16) / 255;
   const g = parseInt(hex.slice(3, 5), 16) / 255;
@@ -146,6 +183,10 @@ export class ColorPicker {
     }));
     this.recent.hidden = this.recent.childElementCount === 0;
     this.element.hidden = false;
+    const surface = surfaceOf(this.recent);
+    this.recent.querySelectorAll<HTMLElement>('.cp-swatch').forEach((swatch) => {
+      swatch.classList.toggle('is-faint', blendsIn(swatch.dataset.recent!, surface));
+    });
     this.paint();
     this.area.focus({ preventScroll: true });
   }

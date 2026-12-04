@@ -15,7 +15,7 @@ import {
   ShieldBan, ShieldCheck, ShieldX, Siren, SlidersHorizontal, Smartphone, Sparkles, Strikethrough, Sun, Tags,
   Timer, Trash2, TriangleAlert, Type, Underline, Upload, UserCheck, UserPlus, UserX, Users, WandSparkles,
   Zap, ZoomIn, ZoomOut, ArrowLeft, UserCog, CircleAlert, LogIn, Save, Play, LockKeyhole, Keyboard, Hourglass,
-  ServerCrash, Cookie, FileQuestion, Ellipsis, Presentation, Camera, LayoutGrid, Undo2, Baseline, SunMoon, TextCursorInput, Clapperboard, Pipette,
+  ServerCrash, Cookie, FileQuestion, Ellipsis, Presentation, Camera, LayoutGrid, Undo2, Baseline, SunMoon, TextCursorInput, Clapperboard, Pipette, Skull,
 } from 'lucide';
 
 /*
@@ -66,7 +66,7 @@ const icons = {
   ShieldBan, ShieldCheck, ShieldX, Siren, SlidersHorizontal, Smartphone, Sparkles, Strikethrough, Sun, Tags,
   Timer, Trash2, TriangleAlert, Type, Underline, Upload, UserCheck, UserPlus, UserX, Users, WandSparkles, X: Cross,
   Zap, ZoomIn, ZoomOut, ArrowLeft, UserCog, CircleAlert, LogIn, Save, Play, LockKeyhole, Keyboard, Hourglass,
-  ServerCrash, Cookie, FileQuestion, Ellipsis, Presentation, Camera, LayoutGrid, Undo2, Baseline, SunMoon, TextCursorInput, Clapperboard, Pipette,
+  ServerCrash, Cookie, FileQuestion, Ellipsis, Presentation, Camera, LayoutGrid, Undo2, Baseline, SunMoon, TextCursorInput, Clapperboard, Pipette, Skull,
 };
 
 export function renderIcons(root: Document | Element = document): void {
