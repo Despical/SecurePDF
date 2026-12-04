@@ -28,8 +28,11 @@ import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /**
@@ -43,6 +46,13 @@ import java.util.stream.Stream;
 @Slf4j
 @Service
 public class LocalStorageService implements StorageService {
+
+    /**
+     * Temp files are created owner only, but nginx runs as another user and
+     * serves stored files straight from the shared volume, so they must be
+     * readable by others once stored.
+     */
+    private static final Set<PosixFilePermission> STORED_PERMISSIONS = PosixFilePermissions.fromString("rw-r--r--");
 
     private final Path root;
     private final Path temp;
@@ -68,6 +78,10 @@ public class LocalStorageService implements StorageService {
         if (Files.exists(target)) {
             Files.deleteIfExists(source);
             return;
+        }
+
+        if (Files.getFileStore(source).supportsFileAttributeView("posix")) {
+            Files.setPosixFilePermissions(source, STORED_PERMISSIONS);
         }
 
         try {
