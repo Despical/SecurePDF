@@ -459,6 +459,57 @@ function initToc(): void {
   align();
 }
 
+/* ------------------------------------------------------------------ */
+/* Hints                                                               */
+/* ------------------------------------------------------------------ */
+
+/** Elements with data-hint show their text in a small box on hover and focus. */
+function initHints(): void {
+  let pop: HTMLElement | null = null;
+
+  const hide = (): void => {
+    pop?.remove();
+    pop = null;
+  };
+
+  const show = (target: HTMLElement): void => {
+    hide();
+    pop = document.createElement('div');
+    pop.className = 'hint-pop';
+    pop.setAttribute('role', 'tooltip');
+    pop.textContent = target.dataset.hint ?? '';
+    document.body.append(pop);
+
+    const box = target.getBoundingClientRect();
+    const margin = 8;
+    const left = Math.min(Math.max(margin, box.left + box.width / 2 - pop.offsetWidth / 2), window.innerWidth - pop.offsetWidth - margin);
+    let top = box.bottom + 6;
+    if (top + pop.offsetHeight > window.innerHeight - margin) top = box.top - pop.offsetHeight - 6;
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
+  };
+
+  const hintOf = (event: Event): HTMLElement | null => (event.target as Element | null)?.closest?.<HTMLElement>('[data-hint]') ?? null;
+
+  document.addEventListener('pointerover', (event) => {
+    const target = hintOf(event);
+    if (target) show(target);
+  });
+  document.addEventListener('pointerout', (event) => {
+    const target = hintOf(event);
+    if (target && !target.contains(event.relatedTarget as Node | null)) hide();
+  });
+  document.addEventListener('focusin', (event) => {
+    const target = hintOf(event);
+    if (target) show(target); else hide();
+  });
+  document.addEventListener('focusout', hide);
+  document.addEventListener('scroll', hide, true);
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') hide();
+  });
+}
+
 export function initCommon(): void {
   initTheme();
   initAnchors();
@@ -468,5 +519,6 @@ export function initCommon(): void {
   initMenus();
   initConfirmations();
   initTimes();
+  initHints();
   renderIcons();
 }

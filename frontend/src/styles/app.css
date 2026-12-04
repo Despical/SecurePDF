@@ -1278,7 +1278,19 @@
   }
 
   .info-list dt {
-    @apply shrink-0 text-ink-500 dark:text-ink-400;
+    @apply flex shrink-0 items-center gap-1.5 text-ink-500 dark:text-ink-400;
+  }
+
+  /* A small "i" that explains the label next to it; the box comes from initHints(). */
+  .info-hint {
+    @apply inline-grid size-4 shrink-0 cursor-default place-items-center rounded-full text-ink-300 transition outline-none
+      hover:text-ink-500 focus-visible:ring-2 focus-visible:ring-brand-500/50 dark:text-ink-600 dark:hover:text-ink-300;
+  }
+
+  .hint-pop {
+    @apply pointer-events-none fixed z-[90] w-max max-w-64 rounded-lg border border-ink-800 bg-ink-900 px-3 py-2 text-xs
+      leading-5 font-normal tracking-normal text-ink-100 normal-case shadow-xl animate-pop-in
+      dark:border-ink-700 dark:bg-ink-800;
   }
 
   .info-list dd {

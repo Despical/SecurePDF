@@ -306,10 +306,10 @@
               <dl class="info-list">
                 <div><dt th:text="#{meta.pages}">Pages</dt><dd class="tabular-nums" th:text="${meta.pageCount()}">1</dd></div>
                 <div><dt th:text="#{meta.page-size}">Page size</dt><dd class="tabular-nums" th:text="${#numbers.formatDecimal(meta.pageWidthMm(), 1, 0)} + ' × ' + ${#numbers.formatDecimal(meta.pageHeightMm(), 1, 0)} + ' mm'">210 × 297 mm</dd></div>
-                <div><dt th:text="#{meta.version}">PDF version</dt><dd th:text="${meta.pdfVersion()}">1.7</dd></div>
-                <div><dt th:text="#{meta.tagged}">Tagged</dt><dd th:text="${meta.tagged()} ? #{common.yes} : #{common.no}">No</dd></div>
-                <div><dt th:text="#{meta.encrypted}">Encrypted</dt><dd th:text="${meta.encrypted()} ? #{common.yes} : #{common.no}">No</dd></div>
-                <div><dt>XMP</dt><dd th:text="${meta.hasXmp()} ? #{meta.xmp-yes(${meta.xmpBytes()})} : #{common.no}">No</dd></div>
+                <div><dt><span th:text="#{meta.version}">PDF version</span><span class="info-hint" tabindex="0" role="img" th:aria-label="#{meta.version.hint}" th:attr="data-hint=#{meta.version.hint}"><i data-lucide="info" class="size-3.5"></i></span></dt><dd th:text="${meta.pdfVersion()}">1.7</dd></div>
+                <div><dt><span th:text="#{meta.tagged}">Tagged</span><span class="info-hint" tabindex="0" role="img" th:aria-label="#{meta.tagged.hint}" th:attr="data-hint=#{meta.tagged.hint}"><i data-lucide="info" class="size-3.5"></i></span></dt><dd th:text="${meta.tagged()} ? #{common.yes} : #{common.no}">No</dd></div>
+                <div><dt><span th:text="#{meta.encrypted}">Encrypted</span><span class="info-hint" tabindex="0" role="img" th:aria-label="#{meta.encrypted.hint}" th:attr="data-hint=#{meta.encrypted.hint}"><i data-lucide="info" class="size-3.5"></i></span></dt><dd th:text="${meta.encrypted()} ? #{common.yes} : #{common.no}">No</dd></div>
+                <div><dt><span>XMP</span><span class="info-hint" tabindex="0" role="img" th:aria-label="#{meta.xmp.hint}" th:attr="data-hint=#{meta.xmp.hint}"><i data-lucide="info" class="size-3.5"></i></span></dt><dd th:text="${meta.hasXmp()} ? #{meta.xmp-yes(${meta.xmpBytes()})} : #{common.no}">No</dd></div>
               </dl>
             </div>
 
@@ -332,7 +332,7 @@
 
             <!-- Fingerprints -->
             <div>
-              <h3 class="panel-heading" th:text="#{viewer.hashes}">Fingerprints (SHA-256)</h3>
+              <h3 class="panel-heading flex items-center gap-1.5"><span th:text="#{viewer.hashes}">Fingerprints (SHA-256)</span><span class="info-hint" tabindex="0" role="img" th:aria-label="#{viewer.hashes.hint}" th:attr="data-hint=#{viewer.hashes.hint}"><i data-lucide="info" class="size-3.5"></i></span></h3>
               <div class="space-y-2">
                 <button type="button" class="hash-row" th:attr="data-copy=${doc.originalSha256()}" th:title="#{common.copy}">
                   <span class="min-w-0 flex-1">
