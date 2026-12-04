@@ -481,6 +481,80 @@
     background-clip: padding-box;
   }
 
+  /* Colour picker, inside the selection toolbar */
+  .cp {
+    @apply mt-1 grid gap-3 border-t border-ink-200 p-2 pt-3 dark:border-ink-700/80;
+  }
+
+  .cp[hidden] {
+    display: none;
+  }
+
+  .cp-area {
+    @apply relative h-32 cursor-crosshair touch-none rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60;
+    background:
+      linear-gradient(to top, #000, transparent),
+      linear-gradient(to right, #fff, transparent),
+      var(--cp-hue);
+  }
+
+  .cp-area-thumb,
+  .cp-hue-thumb {
+    @apply pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white
+      shadow-[0_0_0_1px_rgb(0_0_0/0.25),0_2px_6px_rgb(0_0_0/0.35)] transition-transform;
+    background: var(--cp-color);
+  }
+
+  .is-dragging > .cp-area-thumb,
+  .is-dragging > .cp-hue-thumb {
+    @apply scale-125;
+  }
+
+  .cp-hue {
+    @apply relative h-3 cursor-pointer touch-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60;
+    background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  }
+
+  .cp-hue-thumb {
+    @apply top-1/2;
+    background: var(--cp-hue);
+  }
+
+  .cp-row {
+    @apply flex items-center gap-2;
+  }
+
+  .cp-preview {
+    @apply size-8 shrink-0 rounded-lg shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)];
+  }
+
+  .cp-hex {
+    @apply flex h-8 min-w-0 flex-1 items-center gap-1 rounded-lg border border-ink-200 bg-white px-2 font-mono text-xs text-ink-400
+      focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20 dark:border-ink-700 dark:bg-ink-950;
+  }
+
+  .cp-hex input {
+    @apply w-full min-w-0 bg-transparent text-ink-900 uppercase outline-none dark:text-ink-100;
+  }
+
+  .cp-icon {
+    @apply grid size-8 shrink-0 place-items-center rounded-lg text-ink-500 transition hover:bg-ink-100 hover:text-ink-900
+      dark:text-ink-400 dark:hover:bg-ink-800 dark:hover:text-white;
+  }
+
+  .cp-recent {
+    @apply flex flex-wrap gap-2;
+  }
+
+  .cp-recent[hidden] {
+    display: none;
+  }
+
+  .cp-swatch {
+    @apply size-5 cursor-pointer rounded-md shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)] transition hover:scale-110;
+    background: var(--c);
+  }
+
   .nav-item {
     @apply flex items-center gap-2.5 rounded-lg px-3 py-2 font-medium text-ink-600 transition hover:bg-ink-100
       hover:text-ink-900 dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-white;
