@@ -137,7 +137,7 @@
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-transparent px-4 py-2.5 text-sm font-semibold
       transition duration-150 select-none disabled:cursor-not-allowed disabled:opacity-50;
   }
 
@@ -366,6 +366,16 @@
     background: radial-gradient(circle at 1px 1px, rgb(102 113 140 / 0.38) 1px, transparent 0) 10px 0 / 22px 22px;
     /* Fading towards the edges without ever ending. */
     mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 20%, rgb(0 0 0 / 0.28) 100%);
+  }
+
+  /* Blocked and removed documents get a mark above the number, so they read differently from a plain 404. */
+  .error-badge {
+    @apply mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-rose-500/10 text-rose-600 ring-1 ring-rose-500/25
+      dark:text-rose-400;
+  }
+
+  .error-badge.is-violation {
+    @apply bg-amber-500/10 text-amber-600 ring-amber-500/25 dark:text-amber-400;
   }
 
   .error-num {
@@ -1494,66 +1504,6 @@
     overflow-wrap: normal;
     /* Plain wrapping: balanced lines would re-balance once fitToText() narrows the box, leaving a gap again. */
     text-wrap: wrap;
-  }
-
-  /* Public status page */
-  .status-banner {
-    @apply flex max-w-2xl items-center gap-4 rounded-2xl border px-5 py-4 backdrop-blur;
-  }
-
-  .status-banner.is-up {
-    @apply border-brand-500/30 bg-brand-500/10;
-  }
-
-  .status-banner.is-down {
-    @apply border-rose-500/30 bg-rose-500/10;
-  }
-
-  .status-banner-icon {
-    @apply grid size-11 shrink-0 place-items-center rounded-xl text-white;
-  }
-
-  .is-up .status-banner-icon {
-    @apply bg-brand-600;
-  }
-
-  .is-down .status-banner-icon {
-    @apply bg-rose-600;
-  }
-
-  .status-list {
-    @apply max-w-3xl divide-y divide-ink-100 overflow-hidden rounded-2xl border border-ink-200/80 bg-white dark:divide-ink-800
-      dark:border-ink-800 dark:bg-ink-900;
-  }
-
-  .status-list > li {
-    @apply flex items-center gap-4 px-5 py-4;
-  }
-
-  .status-service-icon {
-    @apply grid size-10 shrink-0 place-items-center rounded-xl bg-ink-100 text-ink-500 dark:bg-ink-800 dark:text-ink-300;
-  }
-
-  .status-state {
-    @apply inline-flex shrink-0 items-center gap-2 rounded-full px-2.5 py-1 text-xs font-semibold;
-  }
-
-  .status-state::before {
-    @apply size-2 rounded-full bg-current;
-    content: '';
-  }
-
-  .status-state.is-up {
-    @apply bg-brand-500/10 text-brand-700 dark:text-brand-300;
-  }
-
-  .status-state.is-down {
-    @apply bg-rose-500/10 text-rose-700 dark:text-rose-300;
-  }
-
-  .status-state.is-off,
-  .status-state.is-paused {
-    @apply bg-ink-100 text-ink-500 dark:bg-ink-800 dark:text-ink-400;
   }
 
   .bulk-bar {

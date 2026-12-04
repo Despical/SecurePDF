@@ -22,6 +22,7 @@ import java.util.Locale;
 
 import dev.despical.securepdf.blob.BlobProcessor;
 import dev.despical.securepdf.blob.PdfBlob;
+import dev.despical.securepdf.report.AbuseReportRepository;
 import dev.despical.securepdf.blocklist.BlockedHashRepository;
 import dev.despical.securepdf.common.ClientIp;
 import dev.despical.securepdf.common.Hashing;
@@ -66,6 +67,8 @@ import java.util.UUID;
 public class DocumentService {
 
     private static final int VIEW_HISTORY_SIZE = 30;
+    /** The resolution a report gets when the moderators took the document down over it. */
+    private static final String REPORT_REMOVED = "REMOVED";
 
     private static final int FILENAME_LIMIT = 200;
 
@@ -79,6 +82,7 @@ public class DocumentService {
     private final JsonMapper jsonMapper;
     private final AppProperties properties;
     private final ViewLog viewLog;
+    private final AbuseReportRepository reports;
 
     // ---------------------------------------------------------------------
     // Upload
@@ -173,18 +177,43 @@ public class DocumentService {
     // ---------------------------------------------------------------------
 
     /**
-     * Loads a document for its viewer page. Throws 404 for unknown ids and 410
-     * for links that existed but are no longer available.
+     * Loads a document for its viewer page. Unknown, deleted and quietly removed documents answer 404,
+     * removed ones whose file is blocked 403, ones removed over a report 451, and expired or used up
+     * links 410.
      */
     @Transactional(readOnly = true)
     public Document requireLive(UUID id) {
         Document document = documents.findWithBlobById(id).orElseThrow(ApiException::notFound);
+
+        switch (document.getStatus()) {
+            case REMOVED -> throw whyRemoved(document);
+            case DELETED -> throw ApiException.notFound();
+            default -> {
+            }
+        }
 
         if (document.getStatus() != DocumentStatus.ACTIVE || document.getExpiresAt().isBefore(Instant.now())) {
             throw ApiException.gone();
         }
 
         return document;
+    }
+
+    private ApiException whyRemoved(Document document) {
+        if (reports.existsByDocumentIdAndResolution(document.getId(), REPORT_REMOVED)) {
+            return new ApiException(HttpStatus.UNAVAILABLE_FOR_LEGAL_REASONS, ErrorCode.REMOVED_FOR_VIOLATION);
+        }
+
+        PdfBlob blob = document.getBlob();
+        List<String> hashes = blob.getSanitizedSha256() == null
+            ? List.of(blob.getOriginalSha256())
+            : List.of(blob.getOriginalSha256(), blob.getSanitizedSha256());
+
+        if (!blocklist.findBlocked(hashes).isEmpty()) {
+            return new ApiException(HttpStatus.FORBIDDEN, ErrorCode.DOCUMENT_BLOCKED);
+        }
+
+        return ApiException.notFound();
     }
 
     public boolean checkPassword(Document document, String password) {

@@ -51,7 +51,9 @@ public enum ErrorCode {
     RATE_LIMITED,
     IDEMPOTENCY_IN_PROGRESS,
     INVALID_TOKEN,
-    INTERNAL;
+    INTERNAL,
+    DOCUMENT_BLOCKED,
+    REMOVED_FOR_VIOLATION;
 
     public String key() {
         return "error." + name().toLowerCase(Locale.ROOT).replace('_', '-');

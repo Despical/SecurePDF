@@ -38,5 +38,7 @@ public interface AbuseReportRepository extends JpaRepository<AbuseReport, UUID> 
 
     long countByStatus(ReportStatus status);
 
+    boolean existsByDocumentIdAndResolution(UUID documentId, String resolution);
+
     boolean existsByDocumentIdAndReporterHashAndCreatedAtAfter(UUID documentId, String reporterHash, Instant after);
 }
