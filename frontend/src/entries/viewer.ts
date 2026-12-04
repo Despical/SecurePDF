@@ -1163,13 +1163,23 @@ function sameLine(a: Rect, b: Rect): boolean {
   return a.y + inset < b.y + b.h && b.y + inset < a.y + a.h;
 }
 
+/** Height over width of a page as stored (upright), to compare widths with line heights. */
+function pageAspect(page: number): number {
+  const element = viewerElement.querySelector<HTMLElement>(`.page[data-page-number="${page}"]`);
+  if (!element || !element.offsetWidth) return Math.SQRT2;
+  const ratio = element.offsetHeight / element.offsetWidth;
+  return viewer.pagesRotation % 180 ? 1 / ratio : ratio;
+}
+
 /**
  * Whether a selected rectangle really covers part of a marked one. Edges that
- * only touch (a letter right next to a highlight) do not count.
+ * only touch (a letter right next to a highlight) do not count; one narrow
+ * letter inside the mark does. Widths are page fractions, so the line height
+ * is turned into one with the page's aspect.
  */
-function covers(mark: Rect, selected: Rect): boolean {
+function covers(mark: Rect, selected: Rect, aspect = Math.SQRT2): boolean {
   const overlap = Math.min(mark.x + mark.w, selected.x + selected.w) - Math.max(mark.x, selected.x);
-  return sameLine(mark, selected) && overlap > Math.max(0.001, Math.min(mark.w, selected.w) * 0.3);
+  return sameLine(mark, selected) && overlap > Math.min(mark.h, selected.h) * aspect * 0.1;
 }
 
 /** The shown marks that cover part of the selected text. */
@@ -1177,8 +1187,9 @@ function marksInSelection(selection = selectedRects()): Mark[] {
   const found: Mark[] = [];
 
   for (const [page, rects] of selection) {
+    const aspect = pageAspect(page);
     for (const mark of marks.forPage(page)) {
-      if (!mark.hidden && mark.rects.some((rect) => rects.some((selected) => covers(rect, selected)))) found.push(mark);
+      if (!mark.hidden && mark.rects.some((rect) => rects.some((selected) => covers(rect, selected, aspect)))) found.push(mark);
     }
   }
 
@@ -1186,11 +1197,11 @@ function marksInSelection(selection = selectedRects()): Mark[] {
 }
 
 /** Cuts the selected stretches out of one line rectangle; returns what is left. */
-function cut(rect: Rect, selected: Rect[]): Rect[] {
+function cut(rect: Rect, selected: Rect[], aspect: number): Rect[] {
   let pieces = [rect];
 
   for (const hole of selected) {
-    if (!covers(rect, hole)) continue;
+    if (!covers(rect, hole, aspect)) continue;
     pieces = pieces.flatMap((piece) => {
       const left = { ...piece, w: Math.max(0, hole.x - piece.x) };
       const rightX = hole.x + hole.w;
@@ -1218,7 +1229,7 @@ function eraseMarks(): void {
     const after: Rect[] = [];
 
     for (const rect of mark.rects) {
-      for (const piece of cut(rect, selected)) {
+      for (const piece of cut(rect, selected, pageAspect(mark.page))) {
         const isBefore = sameLine(piece, start) ? piece.x < start.x : piece.y + piece.h / 2 < start.y + start.h / 2;
         (isBefore ? before : after).push(piece);
       }
