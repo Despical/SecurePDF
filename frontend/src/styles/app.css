@@ -1812,7 +1812,8 @@ html.dark {
 
   /* Home page teaser */
   .pw-teaser {
-    @apply relative grid gap-8 overflow-hidden rounded-3xl bg-ink-950 p-8 text-white sm:p-12 md:grid-cols-[1fr_auto] md:items-center;
+    @apply relative grid gap-8 overflow-hidden rounded-3xl border border-ink-900 bg-ink-950 p-8 text-white transition sm:p-12
+      md:grid-cols-[1fr_auto] md:items-center dark:border-white/10 dark:hover:border-rose-500/30;
     background-image: radial-gradient(ellipse 55% 90% at 100% 50%, rgb(239 68 68 / 0.2), transparent 70%);
   }
 
