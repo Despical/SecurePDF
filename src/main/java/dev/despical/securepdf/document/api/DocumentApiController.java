@@ -26,6 +26,7 @@ import dev.despical.securepdf.document.Document;
 import dev.despical.securepdf.document.DocumentMapper;
 import dev.despical.securepdf.document.DocumentRepository;
 import dev.despical.securepdf.document.DocumentService;
+import dev.despical.securepdf.document.PageLayoutService;
 import dev.despical.securepdf.pdf.DocumentExporter;
 import dev.despical.securepdf.pdf.MarkPainter;
 import dev.despical.securepdf.pdf.MetadataEditor;
@@ -48,6 +49,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -85,6 +87,7 @@ public class DocumentApiController {
     private final DocumentMapper mapper;
     private final MetadataEditor metadataEditor;
     private final PageEditor pageEditor;
+    private final PageLayoutService pageLayouts;
     private final DocumentExporter exporter;
     private final AccessTokenService tokens;
     private final AbuseReportService reports;
@@ -138,6 +141,34 @@ public class DocumentApiController {
         Document document = documentService.updateSharing(id, deleteToken,
             new DocumentService.SharingOptions(request.retentionDays(), request.password(), request.oneTime()));
         return mapper.toStatusResponse(document);
+    }
+
+    @Operation(summary = "Remove or reorder pages for everyone", description = """
+        Uploader only: send the delete token. Lists the pages of the uploaded file to keep, 1-based,         in their new order. Everyone with the link then sees this version; the original order resets it.""")
+    @PutMapping("/documents/{id}/page-order")
+    public PageLayoutResponse savePageOrder(@PathVariable UUID id,
+                                            @RequestHeader(DELETE_TOKEN_HEADER) String deleteToken,
+                                            @Valid @RequestBody PageOrderRequest request) {
+        if (request.pages().stream().anyMatch(page -> page == null || page < 1)
+            || request.pages().stream().distinct().count() != request.pages().size()) {
+            throw ApiException.badRequest(ErrorCode.VALIDATION);
+        }
+
+        return toLayout(pageLayouts.save(id, deleteToken, request.pages()));
+    }
+
+    @Operation(summary = "Bring every page back for everyone", description = "Uploader only: send the delete token.")
+    @DeleteMapping("/documents/{id}/page-order")
+    public PageLayoutResponse resetPageOrder(@PathVariable UUID id,
+                                             @RequestHeader(DELETE_TOKEN_HEADER) String deleteToken) {
+        return toLayout(pageLayouts.reset(id, deleteToken));
+    }
+
+    private PageLayoutResponse toLayout(PageLayoutService.Layout layout) {
+        String token = tokens.issue(AccessTokenService.Purpose.FILE, layout.document().getId());
+        String fileUrl = layout.document().fileUrl(token);
+        return new PageLayoutResponse(layout.pages(), layout.pageCount(), fileUrl, fileUrl + "&download=true",
+            token, layout.sha256(), layout.size());
     }
 
     @Operation(summary = "Download a copy with edited metadata")

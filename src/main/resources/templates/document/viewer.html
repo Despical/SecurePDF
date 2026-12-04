@@ -5,7 +5,7 @@
       th:with="report=${doc.report()}, meta=${doc.metadata()}, level=${@formats.lower(report.level().name())}">
 
 <div id="app" class="flex h-full flex-col"
-     th:attr="data-id=${doc.id()},data-file-url=${doc.fileUrl()},data-download-url=${doc.downloadUrl()},data-token=${doc.accessToken()},data-name=${doc.filename()},data-share-url=${doc.shareUrl()}">
+     th:attr="data-id=${doc.id()},data-file-url=${doc.fileUrl()},data-download-url=${doc.downloadUrl()},data-token=${doc.accessToken()},data-name=${doc.filename()},data-share-url=${doc.shareUrl()},data-page-order=${doc.pageOrder()},data-original-pages=${meta.pageCount()}">
 
   <!-- Top bar -->
   <header class="relative z-30 flex h-14 shrink-0 items-center gap-3 border-b border-ink-200 bg-white/90 px-2.5 backdrop-blur-xl sm:px-3 dark:border-ink-800 dark:bg-ink-900/90"
@@ -94,8 +94,8 @@
         </div>
         <div id="thumbnail-list" class="min-h-0 flex-1 space-y-1 overflow-y-auto px-2.5 pb-4"></div>
         <div class="thumb-edit-bar" data-pages-bar hidden>
-          <p class="text-xs leading-5 text-ink-500 dark:text-ink-400" th:text="#{viewer.pages.hint}">Your changes go into a downloaded copy.</p>
-          <button type="button" class="btn btn-primary btn-sm w-full" data-pages-download><i data-lucide="download" class="size-3.5"></i><span th:text="#{viewer.pages.download}">Download copy</span></button>
+          <p class="flex items-center gap-1.5 text-xs font-semibold text-ink-800 dark:text-ink-100"><i data-lucide="layers" class="size-3.5 text-brand-500"></i><span th:text="#{viewer.pages.changed}">Pages changed</span></p>
+          <p class="text-xs leading-5 text-ink-500 dark:text-ink-400" th:text="#{viewer.pages.hint}">Everyone with the link sees this version.</p>
           <button type="button" class="btn btn-secondary btn-sm w-full" data-pages-reset th:text="#{viewer.pages.reset}">Reset</button>
         </div>
       </div>
@@ -104,7 +104,6 @@
     <!-- Page actions (right click on a thumbnail) -->
     <div id="thumb-menu" class="menu-pop fixed z-50 w-48" role="menu" hidden>
       <button type="button" role="menuitem" class="menu-item text-rose-600 dark:text-rose-400" data-thumb-action="remove"><i data-lucide="trash-2" class="size-4"></i><span th:text="#{viewer.pages.delete}">Delete page</span><kbd class="kbd ml-auto">Del</kbd></button>
-      <button type="button" role="menuitem" class="menu-item" data-thumb-action="restore"><i data-lucide="undo-2" class="size-4"></i><span th:text="#{viewer.pages.restore}">Put page back</span></button>
     </div>
 
     <!-- Document -->
@@ -264,7 +263,7 @@
         <!-- Details -->
         <section data-tab-panel="details" class="p-5" hidden>
           <div id="metadata-view" class="space-y-6"
-               th:attr="data-created=${meta.creationDate()}"
+               th:attr="data-created=${meta.creationDate()},data-modified=${meta.modificationDate()}"
                th:with="hasMeta=${meta.title() != null or meta.author() != null or meta.subject() != null or meta.keywords() != null or meta.creator() != null or meta.producer() != null or meta.language() != null or meta.creationDate() != null or meta.modificationDate() != null or !meta.custom().isEmpty()}">
             <!-- Metadata -->
             <div>
@@ -284,11 +283,11 @@
                     <dd th:text="${value}">Value</dd>
                   </div>
                 </th:block>
-                <div th:if="${meta.creationDate() != null}" data-meta-extra>
+                <div data-meta-date="created" th:hidden="${meta.creationDate() == null}">
                   <dt th:text="#{meta.created}">Created</dt>
                   <dd><time data-local th:datetime="${meta.creationDate()}" th:text="${meta.creationDate()}"></time></dd>
                 </div>
-                <div th:if="${meta.modificationDate() != null}" data-meta-extra>
+                <div data-meta-date="modified" th:hidden="${meta.modificationDate() == null}">
                   <dt th:text="#{meta.modified}">Modified</dt>
                   <dd><time data-local th:datetime="${meta.modificationDate()}" th:text="${meta.modificationDate()}"></time></dd>
                 </div>
@@ -304,12 +303,12 @@
             <div>
               <h3 class="panel-heading" th:text="#{viewer.document}">Document</h3>
               <dl class="info-list">
-                <div><dt th:text="#{meta.pages}">Pages</dt><dd class="tabular-nums" th:text="${meta.pageCount()}">1</dd></div>
+                <div><dt th:text="#{meta.pages}">Pages</dt><dd class="tabular-nums" data-page-total th:text="${doc.pageCount()}">1</dd></div>
                 <div><dt th:text="#{meta.page-size}">Page size</dt><dd class="tabular-nums" th:text="${#numbers.formatDecimal(meta.pageWidthMm(), 1, 0)} + ' × ' + ${#numbers.formatDecimal(meta.pageHeightMm(), 1, 0)} + ' mm'">210 × 297 mm</dd></div>
-                <div><dt th:text="#{meta.version}">PDF version</dt><dd th:text="${meta.pdfVersion()}">1.7</dd></div>
-                <div><dt th:text="#{meta.tagged}">Tagged</dt><dd th:text="${meta.tagged()} ? #{common.yes} : #{common.no}">No</dd></div>
-                <div><dt th:text="#{meta.encrypted}">Encrypted</dt><dd th:text="${meta.encrypted()} ? #{common.yes} : #{common.no}">No</dd></div>
-                <div><dt>XMP</dt><dd th:text="${meta.hasXmp()} ? #{meta.xmp-yes(${meta.xmpBytes()})} : #{common.no}">No</dd></div>
+                <div><dt><span th:text="#{meta.version}">PDF version</span><span class="info-hint" tabindex="0" role="img" th:aria-label="#{meta.version.hint}" th:attr="data-hint=#{meta.version.hint}"><i data-lucide="info" class="size-3.5"></i></span></dt><dd th:text="${meta.pdfVersion()}">1.7</dd></div>
+                <div><dt><span th:text="#{meta.tagged}">Tagged</span><span class="info-hint" tabindex="0" role="img" th:aria-label="#{meta.tagged.hint}" th:attr="data-hint=#{meta.tagged.hint}"><i data-lucide="info" class="size-3.5"></i></span></dt><dd th:text="${meta.tagged()} ? #{common.yes} : #{common.no}">No</dd></div>
+                <div><dt><span th:text="#{meta.encrypted}">Encrypted</span><span class="info-hint" tabindex="0" role="img" th:aria-label="#{meta.encrypted.hint}" th:attr="data-hint=#{meta.encrypted.hint}"><i data-lucide="info" class="size-3.5"></i></span></dt><dd th:text="${meta.encrypted()} ? #{common.yes} : #{common.no}">No</dd></div>
+                <div><dt><span>XMP</span><span class="info-hint" tabindex="0" role="img" th:aria-label="#{meta.xmp.hint}" th:attr="data-hint=#{meta.xmp.hint}"><i data-lucide="info" class="size-3.5"></i></span></dt><dd th:text="${meta.hasXmp()} ? #{meta.xmp-yes(${meta.xmpBytes()})} : #{common.no}">No</dd></div>
               </dl>
             </div>
 
@@ -324,7 +323,7 @@
                   <dd class="tabular-nums" th:title="#{info.original-size} + ' → ' + #{info.sanitized-size}">
                     <span class="text-ink-400" th:text="${@formats.bytes(doc.originalSize())}">1.6 KB</span>
                     <i data-lucide="arrow-right" class="mx-0.5 inline size-3 text-ink-400"></i>
-                    <span th:text="${@formats.bytes(doc.sanitizedSize())}">1.2 KB</span>
+                    <span data-sanitized-size th:text="${@formats.bytes(doc.sanitizedSize())}">1.2 KB</span>
                   </dd>
                 </div>
               </dl>
@@ -332,7 +331,7 @@
 
             <!-- Fingerprints -->
             <div>
-              <h3 class="panel-heading" th:text="#{viewer.hashes}">Fingerprints (SHA-256)</h3>
+              <h3 class="panel-heading flex items-center gap-1.5"><span th:text="#{viewer.hashes}">Fingerprints (SHA-256)</span><span class="info-hint" tabindex="0" role="img" th:aria-label="#{viewer.hashes.hint}" th:attr="data-hint=#{viewer.hashes.hint}"><i data-lucide="info" class="size-3.5"></i></span></h3>
               <div class="space-y-2">
                 <button type="button" class="hash-row" th:attr="data-copy=${doc.originalSha256()}" th:title="#{common.copy}">
                   <span class="min-w-0 flex-1">
@@ -341,10 +340,10 @@
                   </span>
                   <i data-lucide="copy" class="size-3.5 shrink-0 text-ink-400"></i>
                 </button>
-                <button type="button" class="hash-row" th:attr="data-copy=${doc.sanitizedSha256()}" th:title="#{common.copy}">
+                <button type="button" class="hash-row" data-sanitized-hash th:attr="data-copy=${doc.sanitizedSha256()}" th:title="#{common.copy}">
                   <span class="min-w-0 flex-1">
                     <span class="block text-[11px] font-medium text-ink-500 dark:text-ink-400" th:text="#{info.sanitized-hash}">Sanitized</span>
-                    <span class="mt-0.5 block truncate font-mono text-xs text-ink-800 dark:text-ink-200" th:text="${doc.sanitizedSha256()}"></span>
+                    <span class="mt-0.5 block truncate font-mono text-xs text-ink-800 dark:text-ink-200" data-hash-text th:text="${doc.sanitizedSha256()}"></span>
                   </span>
                   <i data-lucide="copy" class="size-3.5 shrink-0 text-ink-400"></i>
                 </button>
@@ -366,7 +365,12 @@
                 <input class="input input-compact" th:id="'meta-' + ${field}" th:name="${field}" th:value="${value}" th:maxlength="${field == 'language'} ? 35 : 500"
                        th:placeholder="${field == 'language'} ? 'tr-TR' : ''">
               </div>
+              <div th:each="date : ${ {'created','modified'} }" class="col-span-2 sm:col-span-1">
+                <label class="meta-label" th:for="'meta-' + ${date}" th:text="#{'meta.' + ${date}}">Created</label>
+                <input type="datetime-local" step="1" class="input input-compact input-date" th:id="'meta-' + ${date}" th:name="${date}">
+              </div>
             </div>
+            <p class="mt-2 text-[11px] leading-4 text-ink-400" th:text="#{viewer.metadata.dates-hint}">Leave the modified date empty to use the time of the download.</p>
             <button type="button" id="metadata-clear" class="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"><i data-lucide="eraser" class="size-3.5"></i><span th:text="#{viewer.metadata.clear}">Remove all metadata</span></button>
             <div class="mt-4 flex gap-2 border-t border-ink-200 pt-4 dark:border-ink-800">
               <button type="button" id="metadata-cancel" class="btn btn-secondary btn-sm flex-1" th:text="#{common.cancel}">Cancel</button>
@@ -406,6 +410,7 @@
     <button type="button" class="sel-btn" data-action="text" data-style="text" th:title="#{selection.text}"><i data-lucide="baseline" class="size-4"></i></button>
     <button type="button" class="sel-btn" data-action="underline" data-style="underline" th:title="#{selection.underline}"><i data-lucide="underline" class="size-4"></i></button>
     <button type="button" class="sel-btn" data-action="strike" data-style="strike" th:title="#{selection.strike}"><i data-lucide="strikethrough" class="size-4"></i></button>
+    <button type="button" class="sel-btn sel-btn-erase" data-action="erase" th:title="#{selection.erase}" th:aria-label="#{selection.erase}" hidden><i data-lucide="eraser" class="size-4"></i></button>
     <span class="sel-sep"></span>
     <button type="button" class="sel-btn" data-action="copy" th:title="#{selection.copy}"><i data-lucide="copy" class="size-4"></i></button>
     <button type="button" class="sel-btn" data-action="find" th:title="#{selection.find}"><i data-lucide="file-search" class="size-4"></i></button>
@@ -421,9 +426,7 @@
       <button type="button" class="swatch" data-color="#ef4444" style="--c:#ef4444" th:title="#{selection.color.red}" th:aria-label="#{selection.color.red}"></button>
       <button type="button" class="swatch" data-color="#f97316" style="--c:#f97316" th:title="#{selection.color.orange}" th:aria-label="#{selection.color.orange}"></button>
       <button type="button" class="swatch" data-color="#a855f7" style="--c:#a855f7" th:title="#{selection.color.purple}" th:aria-label="#{selection.color.purple}"></button>
-      <label class="swatch swatch-custom" data-custom-color th:title="#{selection.color.custom}">
-        <input type="color" class="sr-only" value="#14b8a6" th:aria-label="#{selection.color.custom}">
-      </label>
+      <button type="button" class="swatch swatch-custom" data-custom-color aria-expanded="false" th:title="#{selection.color.custom}" th:aria-label="#{selection.color.custom}"></button>
     </div>
   </div>
 </div>

@@ -230,6 +230,14 @@ public class DocumentService {
         }
 
         PdfBlob blob = document.getBlob();
+
+        // The uploader's page order, when there is one, is what everyone sees.
+        if (document.hasPageEdits()) {
+            String key = document.pageFileKey();
+            return new StoredFile(key, storage.resolve(key), document.getPageFileSize(),
+                downloadName(document.getOriginalFilename()), document.getPageFileSha256());
+        }
+
         return new StoredFile(blob.getStorageKey(), storage.resolve(blob.getStorageKey()), blob.getSanitizedSize(),
             downloadName(document.getOriginalFilename()), blob.getSanitizedSha256());
     }
@@ -268,7 +276,11 @@ public class DocumentService {
         return document;
     }
 
-    private Document requireUploader(UUID id, String deleteToken) {
+    /**
+     * Loads a live document and checks the delete token, which only the
+     * uploader holds.
+     */
+    Document requireUploader(UUID id, String deleteToken) {
         Document document = documents.findById(id).orElseThrow(ApiException::notFound);
 
         if (!document.getStatus().isLive()) {

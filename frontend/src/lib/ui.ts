@@ -103,16 +103,22 @@ export function toast(message: string, iconName = 'check', tone: 'ok' | 'error' 
   const live = Array.from(region.querySelectorAll<HTMLElement>('.toast:not([data-leaving])'));
   live.slice(0, Math.max(0, live.length - MAX_TOASTS)).forEach((old) => old.remove());
 
-  setTimeout(() => {
+  const leave = (quick: boolean): void => {
+    if (element.dataset.leaving !== undefined) return;
     element.dataset.leaving = '';
-    element.style.transition = 'opacity .3s, transform .3s';
+    const duration = quick ? 180 : 300;
+    element.style.transition = `opacity ${duration}ms, transform ${duration}ms cubic-bezier(0.4, 0, 1, 1)`;
     element.style.opacity = '0';
-    element.style.transform = 'translateY(6px)';
+    element.style.transform = quick ? 'translateY(10px) scale(0.94)' : 'translateY(6px)';
     setTimeout(() => {
       element.remove();
       if (region.childElementCount === 0 && region.matches(':popover-open')) region.hidePopover();
-    }, 320);
-  }, tone === 'error' ? 5000 : 2600);
+    }, duration + 20);
+  };
+
+  // A click sends it away at once.
+  element.addEventListener('click', () => leave(true));
+  setTimeout(() => leave(false), tone === 'error' ? 5000 : 2600);
 }
 
 /* ------------------------------------------------------------------ */
@@ -459,6 +465,57 @@ function initToc(): void {
   align();
 }
 
+/* ------------------------------------------------------------------ */
+/* Hints                                                               */
+/* ------------------------------------------------------------------ */
+
+/** Elements with data-hint show their text in a small box on hover and focus. */
+function initHints(): void {
+  let pop: HTMLElement | null = null;
+
+  const hide = (): void => {
+    pop?.remove();
+    pop = null;
+  };
+
+  const show = (target: HTMLElement): void => {
+    hide();
+    pop = document.createElement('div');
+    pop.className = 'hint-pop';
+    pop.setAttribute('role', 'tooltip');
+    pop.textContent = target.dataset.hint ?? '';
+    document.body.append(pop);
+
+    const box = target.getBoundingClientRect();
+    const margin = 8;
+    const left = Math.min(Math.max(margin, box.left + box.width / 2 - pop.offsetWidth / 2), window.innerWidth - pop.offsetWidth - margin);
+    let top = box.bottom + 6;
+    if (top + pop.offsetHeight > window.innerHeight - margin) top = box.top - pop.offsetHeight - 6;
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
+  };
+
+  const hintOf = (event: Event): HTMLElement | null => (event.target as Element | null)?.closest?.<HTMLElement>('[data-hint]') ?? null;
+
+  document.addEventListener('pointerover', (event) => {
+    const target = hintOf(event);
+    if (target) show(target);
+  });
+  document.addEventListener('pointerout', (event) => {
+    const target = hintOf(event);
+    if (target && !target.contains(event.relatedTarget as Node | null)) hide();
+  });
+  document.addEventListener('focusin', (event) => {
+    const target = hintOf(event);
+    if (target) show(target); else hide();
+  });
+  document.addEventListener('focusout', hide);
+  document.addEventListener('scroll', hide, true);
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') hide();
+  });
+}
+
 export function initCommon(): void {
   initTheme();
   initAnchors();
@@ -468,5 +525,6 @@ export function initCommon(): void {
   initMenus();
   initConfirmations();
   initTimes();
+  initHints();
   renderIcons();
 }

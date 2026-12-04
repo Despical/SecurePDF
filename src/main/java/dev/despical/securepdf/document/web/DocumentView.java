@@ -25,7 +25,10 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Everything the viewer template needs about one document.
+ * Everything the viewer template needs about one document. Sizes, hashes and
+ * the page count describe the file everyone sees, which has the uploader's
+ * page changes when there are any; {@code pageOrder} lists them (null when
+ * unchanged).
  *
  * @author Despical
  * <p>
@@ -47,6 +50,8 @@ public record DocumentView(
     long sanitizedSize,
     String originalSha256,
     String sanitizedSha256,
+    int pageCount,
+    String pageOrder,
     ThreatReport report,
     PdfMetadata metadata
 ) {

@@ -20,8 +20,10 @@ package dev.despical.securepdf.cleanup;
 
 import dev.despical.securepdf.blob.PdfBlob;
 import dev.despical.securepdf.blob.PdfBlobRepository;
+import dev.despical.securepdf.document.Document;
 import dev.despical.securepdf.document.DocumentRepository;
 import dev.despical.securepdf.document.DocumentStatus;
+import dev.despical.securepdf.document.PageLayoutService;
 import dev.despical.securepdf.storage.StorageService;
 import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
@@ -47,6 +49,7 @@ import java.util.UUID;
  *       row and its UUID stay forever.</li>
  *   <li>Blobs no live document points to are deleted from disk. Their analysis
  *       is kept so statistics and the blocklist keep working.</li>
+ *   <li>Page edits of links that are no longer live are deleted from disk.</li>
  * </ol>
  *
  * @author Despical
@@ -63,6 +66,7 @@ public class RetentionJob {
 
     private final DocumentRepository documents;
     private final PdfBlobRepository blobs;
+    private final PageLayoutService pageLayouts;
     private final StorageService storage;
     private final TransactionTemplate transactions;
     private final MeterRegistry meterRegistry;
@@ -82,7 +86,7 @@ public class RetentionJob {
      */
     public Result runOnce() {
         int expired = expireDocuments();
-        int purged = purgeOrphans();
+        int purged = purgeOrphans() + purgePageFiles();
         meterRegistry.counter("securepdf.retention.expired").increment(expired);
         meterRegistry.counter("securepdf.retention.purged").increment(purged);
         return new Result(expired, purged);
@@ -128,6 +132,16 @@ public class RetentionJob {
         }
 
         return purged;
+    }
+
+    private int purgePageFiles() {
+        List<Document> closed = documents.findClosedWithPageFile(List.of(DocumentStatus.ACTIVE, DocumentStatus.CONSUMED));
+
+        for (Document document : closed) {
+            transactions.executeWithoutResult(status -> documents.findById(document.getId()).ifPresent(pageLayouts::discard));
+        }
+
+        return closed.size();
     }
 
     public record Result(int expired, int purged) {

@@ -1,3 +1,5 @@
+import { ColorPicker, isHex } from './colorpicker';
+
 /*
  * Floating toolbar that appears next to selected text, similar to the mini
  * toolbar of word processors, plus the local store for the marks it creates.
@@ -49,6 +51,21 @@ export class MarkStore {
     return !mark.hidden;
   }
 
+  /** Takes over a mark from another store as it is, id included. */
+  import(mark: Mark): void {
+    this.marks.push(mark);
+    this.save();
+  }
+
+  /** Puts the given marks where one mark was, e.g. the two halves left after erasing its middle. */
+  replace(id: string, parts: Array<Omit<Mark, 'id' | 'createdAt'>>): void {
+    const old = this.marks.find((mark) => mark.id === id);
+    if (!old) return;
+    this.marks = this.marks.filter((mark) => mark !== old);
+    this.marks.push(...parts.map((part) => ({ ...part, id: crypto.randomUUID(), createdAt: old.createdAt })));
+    this.save();
+  }
+
   remove(id: string): void {
     this.marks = this.marks.filter((mark) => mark.id !== id);
     this.save();
@@ -85,6 +102,10 @@ export interface SelectionActions {
   web(text: string): void;
   quote(text: string): void;
   count(text: string): void;
+  /** Whether the selected text has any of the user's marks on it. */
+  hasMarks(): boolean;
+  /** Removes the user's marks from the selected text. */
+  erase(): void;
 }
 
 const COLOR_KEY = 'spdf:mark-color';
@@ -99,7 +120,7 @@ export class SelectionMenu {
   private text = '';
   private frame = 0;
   private savedRange: Range | null = null;
-  private readonly picker: HTMLInputElement | null;
+  private readonly picker: ColorPicker;
   private palette: string[];
   /** Names of the built-in colours, read from the markup; picked colours show their hex code. */
   private readonly names = new Map<string, string>();
@@ -112,7 +133,8 @@ export class SelectionMenu {
     this.color = this.stored(COLOR_KEY) ?? '#facc15';
     const style = this.stored(STYLE_KEY) as MarkStyle | null;
     this.style = style && STYLES.includes(style) ? style : 'highlight';
-    this.picker = menu.querySelector<HTMLInputElement>('[data-custom-color] input');
+    this.picker = new ColorPicker((color) => this.pickCustom(color));
+    menu.append(this.picker.element);
     const presets = Array.from(menu.querySelectorAll<HTMLElement>('[data-color]'), (swatch) => {
       this.names.set(swatch.dataset.color!, swatch.title);
       return swatch.dataset.color!;
@@ -121,46 +143,32 @@ export class SelectionMenu {
     this.renderPalette();
     this.syncSwatches();
 
-    // The native colour picker takes focus: keep the selection to apply the colour to,
+    // The picker panel takes focus: keep the selection to apply the colour to,
     // and keep the menu open (update() leaves it alone while a range is saved).
     const custom = menu.querySelector<HTMLElement>('[data-custom-color]');
     custom?.addEventListener('click', (event) => {
       event.preventDefault();
-      if (!this.picker) return;
+
+      if (this.picker.open) {
+        this.closePicker();
+        this.restoreRange();
+        return;
+      }
+
       const selection = window.getSelection();
       this.savedRange = selection && selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
-      this.picker.value = this.color.startsWith('#') && this.color.length === 7 ? this.color : '#14b8a6';
-
-      try {
-        this.picker.showPicker();
-      } catch {
-        this.picker.click();
-      }
+      const presets = new Set(this.names.keys());
+      this.picker.show(this.color, this.palette.filter((color) => !presets.has(color)));
+      custom.setAttribute('aria-expanded', 'true');
+      this.fit();
     });
-    // Closing the picker without a choice: forget the saved selection on the next interaction.
+    // Leaving the picker without a choice: forget the saved selection on the next interaction.
     document.addEventListener('pointerdown', (event) => {
-      if (this.savedRange && !menu.contains(event.target as Node)) this.savedRange = null;
-    }, true);
-    this.picker?.addEventListener('change', () => {
-      if (!this.picker) return;
-      this.color = this.picker.value;
-      this.store(COLOR_KEY, this.color);
-      // A picked colour goes to the front of the palette; the last one makes room.
-      this.palette = [this.color, ...this.palette.filter((color) => color !== this.color)].slice(0, PALETTE_SIZE);
-      this.store(PALETTE_KEY, JSON.stringify(this.palette));
-      this.renderPalette();
-      this.syncSwatches();
-
-      if (this.savedRange) {
-        const selection = window.getSelection();
-        selection?.removeAllRanges();
-        selection?.addRange(this.savedRange);
+      if (this.savedRange && !menu.contains(event.target as Node)) {
         this.savedRange = null;
-        this.actions.mark(this.style, this.color);
+        this.hide();
       }
-
-      this.hide();
-    });
+    }, true);
 
     document.addEventListener('selectionchange', () => this.schedule());
     scope.addEventListener('scroll', () => this.hide(), { passive: true });
@@ -172,8 +180,10 @@ export class SelectionMenu {
       }
     });
 
-    // Keep the selection alive while interacting with the menu (but let the colour picker open).
-    menu.addEventListener('mousedown', (event) => event.preventDefault());
+    // Keep the selection alive while interacting with the menu (the picker's hex field still takes focus).
+    menu.addEventListener('mousedown', (event) => {
+      if (!(event.target as Element).closest('.cp input')) event.preventDefault();
+    });
     menu.addEventListener('click', (event) => this.onClick(event));
   }
 
@@ -209,6 +219,8 @@ export class SelectionMenu {
     }
 
     this.text = text;
+    const erase = this.menu.querySelector<HTMLElement>('[data-action="erase"]');
+    if (erase) erase.hidden = !this.actions.hasMarks();
     this.show(range);
   }
 
@@ -247,12 +259,55 @@ export class SelectionMenu {
 
   hide(): void {
     this.menu.hidden = true;
+    this.closePicker();
+  }
+
+  private closePicker(): void {
+    if (!this.picker.open) return;
+    this.picker.hide();
+    this.menu.querySelector('[data-custom-color]')?.setAttribute('aria-expanded', 'false');
+  }
+
+  /** Keeps the menu on screen after it grew. */
+  private fit(): void {
+    const box = this.menu.getBoundingClientRect();
+    if (box.bottom > window.innerHeight - 8) this.menu.style.top = `${Math.max(8, window.innerHeight - box.height - 8)}px`;
+    if (box.right > window.innerWidth - 8) this.menu.style.left = `${Math.max(8, window.innerWidth - box.width - 8)}px`;
+  }
+
+  /** A colour from the picker: remembered in the palette and applied to the saved selection. */
+  private pickCustom(color: string): void {
+    this.color = color;
+    this.store(COLOR_KEY, this.color);
+    // A picked colour goes to the front of the palette; the last one makes room.
+    this.palette = [this.color, ...this.palette.filter((other) => other !== this.color)].slice(0, PALETTE_SIZE);
+    this.store(PALETTE_KEY, JSON.stringify(this.palette));
+    this.renderPalette();
+    this.syncSwatches();
+
+    if (this.restoreRange()) this.actions.mark(this.style, this.color);
+
+    this.hide();
+  }
+
+  /** Selects the saved range again, if there is one. */
+  private restoreRange(): boolean {
+    if (!this.savedRange) return false;
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(this.savedRange);
+    this.savedRange = null;
+    return true;
   }
 
   private onClick(event: MouseEvent): void {
     const target = (event.target as Element).closest<HTMLElement>('[data-action], [data-color]');
 
     if (!target) return;
+
+    // The picker may have taken the selection away; the toolbar acts on the saved one.
+    this.closePicker();
+    this.restoreRange();
 
     // A preset colour applies the current style right away.
     if (target.dataset.color) {
@@ -292,6 +347,9 @@ export class SelectionMenu {
       case 'count':
         this.actions.count(text);
         return;
+      case 'erase':
+        this.actions.erase();
+        break;
       default:
         return;
     }
@@ -303,7 +361,7 @@ export class SelectionMenu {
     try {
       const list = JSON.parse(this.stored(PALETTE_KEY) ?? 'null') as unknown;
       if (!Array.isArray(list)) return null;
-      const colors = list.filter((color): color is string => typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color));
+      const colors = list.filter((color): color is string => typeof color === 'string' && isHex(color));
       return colors.length ? colors.slice(0, PALETTE_SIZE) : null;
     } catch {
       return null;
@@ -344,7 +402,6 @@ export class SelectionMenu {
     if (custom) {
       custom.toggleAttribute('data-active', !preset);
       custom.style.setProperty('--c', preset ? '' : this.color);
-      if (!preset && this.picker) this.picker.value = this.color;
     }
 
     this.menu.querySelectorAll<HTMLElement>('[data-style]').forEach((button) => {

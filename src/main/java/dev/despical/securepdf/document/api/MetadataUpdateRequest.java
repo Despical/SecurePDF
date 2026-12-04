@@ -23,7 +23,8 @@ import jakarta.validation.constraints.Size;
 import java.time.Instant;
 
 /**
- * Metadata values for an edited download. Blank values remove the field.
+ * Metadata values for an edited download. Blank values remove the field; a
+ * missing modification date becomes the time of the download.
  *
  * @author Despical
  * <p>
@@ -37,6 +38,7 @@ public record MetadataUpdateRequest(
     @Size(max = 500) String creator,
     @Size(max = 500) String producer,
     @Size(max = 35) String language,
-    Instant creationDate
+    Instant creationDate,
+    Instant modificationDate
 ) {
 }
