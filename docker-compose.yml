@@ -30,7 +30,10 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    networks: [backend]
+    networks:
+      backend:
+        # A unique name, so the nginx below still finds this app when it also joins a shared proxy network.
+        aliases: [securepdf-app]
     deploy:
       resources:
         limits:
