@@ -103,16 +103,22 @@ export function toast(message: string, iconName = 'check', tone: 'ok' | 'error' 
   const live = Array.from(region.querySelectorAll<HTMLElement>('.toast:not([data-leaving])'));
   live.slice(0, Math.max(0, live.length - MAX_TOASTS)).forEach((old) => old.remove());
 
-  setTimeout(() => {
+  const leave = (quick: boolean): void => {
+    if (element.dataset.leaving !== undefined) return;
     element.dataset.leaving = '';
-    element.style.transition = 'opacity .3s, transform .3s';
+    const duration = quick ? 180 : 300;
+    element.style.transition = `opacity ${duration}ms, transform ${duration}ms cubic-bezier(0.4, 0, 1, 1)`;
     element.style.opacity = '0';
-    element.style.transform = 'translateY(6px)';
+    element.style.transform = quick ? 'translateY(10px) scale(0.94)' : 'translateY(6px)';
     setTimeout(() => {
       element.remove();
       if (region.childElementCount === 0 && region.matches(':popover-open')) region.hidePopover();
-    }, 320);
-  }, tone === 'error' ? 5000 : 2600);
+    }, duration + 20);
+  };
+
+  // A click sends it away at once.
+  element.addEventListener('click', () => leave(true));
+  setTimeout(() => leave(false), tone === 'error' ? 5000 : 2600);
 }
 
 /* ------------------------------------------------------------------ */
