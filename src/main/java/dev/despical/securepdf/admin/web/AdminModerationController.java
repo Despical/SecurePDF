@@ -62,8 +62,11 @@ public class AdminModerationController {
     private final AdminMapper mapper;
 
     @GetMapping("/admin/reports")
-    public String reports(@RequestParam(defaultValue = "OPEN") ReportStatus status,
-                          @RequestParam(defaultValue = "0") int page, Model model) {
+    public String reports(
+        @RequestParam(defaultValue = "OPEN") ReportStatus status,
+        @RequestParam(defaultValue = "0") int page,
+        Model model
+    ) {
         model.addAttribute("rows", reports.findByStatusOrderByCreatedAtDesc(status,
             PageRequest.of(Math.max(page, 0), PAGE_SIZE)).map(mapper::toRow));
         model.addAttribute("status", status);
@@ -72,8 +75,11 @@ public class AdminModerationController {
     }
 
     @PostMapping("/admin/reports/{id}/resolve")
-    public String resolve(@PathVariable UUID id, @RequestParam boolean remove,
-                          @AuthenticationPrincipal AdminPrincipal me) {
+    public String resolve(
+        @PathVariable UUID id,
+        @RequestParam boolean remove,
+        @AuthenticationPrincipal AdminPrincipal me
+    ) {
         moderation.resolveReport(id, remove, me);
         return "redirect:/admin/reports?flash=" + (remove ? "admin.flash.report-resolved" : "admin.flash.report-dismissed");
     }
@@ -118,8 +124,11 @@ public class AdminModerationController {
     }
 
     @PostMapping("/admin/blocklist")
-    public String block(@RequestParam String sha256, @RequestParam(defaultValue = "") String reason,
-                        @AuthenticationPrincipal AdminPrincipal me) {
+    public String block(
+        @RequestParam String sha256,
+        @RequestParam(defaultValue = "") String reason,
+        @AuthenticationPrincipal AdminPrincipal me
+    ) {
         moderation.block(sha256, reason, me);
         return "redirect:/admin/blocklist?flash=admin.flash.hash-blocked";
     }

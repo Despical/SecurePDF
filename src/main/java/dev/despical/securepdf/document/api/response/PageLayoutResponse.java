@@ -40,8 +40,16 @@ import java.util.UUID;
 /**
  * @param fork set when a visitor's change to a view only link went into a copy of their own
  */
-public record PageLayoutResponse(List<Integer> pages, int pageCount, String fileUrl, String downloadUrl,
-                                 String accessToken, String sha256, long size, Fork fork) {
+public record PageLayoutResponse(
+    List<Integer> pages,
+    int pageCount,
+    String fileUrl,
+    String downloadUrl,
+    String accessToken,
+    String sha256,
+    long size,
+    Fork fork
+) {
 
     /**
      * The visitor's copy: its link and the delete token that makes them its uploader.

@@ -27,16 +27,30 @@ import java.util.Collection;
 import java.util.Set;
 
 /**
+ * Stores the fingerprints of files that may not be shared.
+ *
+ * A fingerprint is the SHA-256 of a file, either the uploaded one or the rebuilt copy, in lower case. An upload
+ * whose fingerprint is listed is refused, and blocking a fingerprint also closes every link that shares it.
+ *
  * @author Despical
  * <p>
  * Created at 02.12.2026
  */
 public interface BlockedHashRepository extends JpaRepository<BlockedHash, String> {
 
+    /**
+     * The blocklist for the admin page, the latest blocks first.
+     *
+     * @param pageable which page and how many entries on it
+     * @return the blocked fingerprints on that page, with who blocked them and why
+     */
     Page<BlockedHash> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
     /**
      * Which of the given fingerprints are on the blocklist, for flagging table rows in one query.
+     *
+     * @param hashes lower case SHA-256 fingerprints
+     * @return the ones that are blocked; empty when none is
      */
     @Query("select b.sha256 from BlockedHash b where b.sha256 in :hashes")
     Set<String> findBlocked(Collection<String> hashes);

@@ -59,18 +59,22 @@ public class AdminAccountController {
     }
 
     @PostMapping("/admin/account/profile")
-    public String changeDisplayName(@AuthenticationPrincipal AdminPrincipal me,
-                                    @RequestParam(defaultValue = "") String displayName) {
+    public String changeDisplayName(
+        @AuthenticationPrincipal AdminPrincipal me,
+        @RequestParam(defaultValue = "") String displayName
+    ) {
         adminUsers.changeDisplayName(me, displayName);
         return "redirect:/admin/account?flash=admin.flash.saved";
     }
 
     @PostMapping("/admin/account/password")
-    public String changePassword(@AuthenticationPrincipal AdminPrincipal me,
-                                 @RequestParam(defaultValue = "") String current,
-                                 @RequestParam(defaultValue = "") String next,
-                                 @RequestParam(defaultValue = "") String confirm,
-                                 HttpServletResponse response) {
+    public String changePassword(
+        @AuthenticationPrincipal AdminPrincipal me,
+        @RequestParam(defaultValue = "") String current,
+        @RequestParam(defaultValue = "") String next,
+        @RequestParam(defaultValue = "") String confirm,
+        HttpServletResponse response
+    ) {
         if (!next.equals(confirm)) {
             return "redirect:/admin/account?error=admin.error.password-mismatch";
         }

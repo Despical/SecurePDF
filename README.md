@@ -76,7 +76,7 @@ in-memory Redis.
 ```
 
 Open http://localhost:8080. The admin panel is at http://localhost:8080/admin. Sign in with `admin` /
-`change-me-please-now`. These are development credentials, created by `TestSecurePdfApplication`.
+`change-me-please-now`. These are development credentials, created by `TestSecurePDFApplication`.
 
 When you are only changing Java code, `-PskipFrontend` skips the Vite build. To rebuild the frontend on every change,
 run `npm run watch` in `frontend/`.

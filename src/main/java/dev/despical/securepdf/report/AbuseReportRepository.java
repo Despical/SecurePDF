@@ -27,18 +27,52 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
+ * Stores visitors' reports about links that break the rules.
+ *
+ * A report is kept after it is handled, with who handled it and how, so a link removed because of a report can
+ * later say so to the people who open it.
+ *
  * @author Despical
  * <p>
  * Created at 02.12.2026
  */
 public interface AbuseReportRepository extends JpaRepository<AbuseReport, UUID> {
 
+    /**
+     * The reports in a state for the moderation page, the latest first.
+     *
+     * @param status   open or handled
+     * @param pageable which page and how many on it
+     * @return the reports on that page, with their documents
+     */
     @EntityGraph(attributePaths = "document")
     Page<AbuseReport> findByStatusOrderByCreatedAtDesc(ReportStatus status, Pageable pageable);
 
+    /**
+     * How many reports are in a state, e.g. the open ones for the badge in the admin menu.
+     *
+     * @param status the state
+     * @return the count
+     */
     long countByStatus(ReportStatus status);
 
+    /**
+     * Whether a link was handled in a certain way, e.g. removed because of a report, which changes what its error
+     * page says.
+     *
+     * @param documentId the reported document
+     * @param resolution how a report was handled, as stored
+     * @return true when at least one of its reports was handled that way
+     */
     boolean existsByDocumentIdAndResolution(UUID documentId, String resolution);
 
+    /**
+     * Whether the same visitor already reported this link recently, so repeated reports are not stored twice.
+     *
+     * @param documentId   the reported document
+     * @param reporterHash the visitor's address, hashed with the site's secret so it cannot be read back
+     * @param after        the start of the period to look at
+     * @return true when there is such a report
+     */
     boolean existsByDocumentIdAndReporterHashAndCreatedAtAfter(UUID documentId, String reporterHash, Instant after);
 }

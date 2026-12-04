@@ -187,10 +187,20 @@ public class MonitoringService {
         }
     }
 
-    public record Dashboard(long totalDocuments, long activeDocuments, long uploadsLastDay, long totalViews,
-                            long threatsRemoved, long storedBytes, long openReports, long avgProcessingMillis,
-                            Map<RiskLevel, Long> riskBreakdown, List<DayCount> history, SystemInfo system,
-                            Map<String, Boolean> health) {
+    public record Dashboard(
+        long totalDocuments,
+        long activeDocuments,
+        long uploadsLastDay,
+        long totalViews,
+        long threatsRemoved,
+        long storedBytes,
+        long openReports,
+        long avgProcessingMillis,
+        Map<RiskLevel, Long> riskBreakdown,
+        List<DayCount> history,
+        SystemInfo system,
+        Map<String, Boolean> health
+    ) {
 
         public long maxPerDay() {
             return Math.max(1, history.stream().mapToLong(DayCount::count).max().orElse(1));
@@ -204,9 +214,21 @@ public class MonitoringService {
     public record DayCount(LocalDate day, long count) {
     }
 
-    public record SystemInfo(String javaVersion, long heapUsed, long heapMax, double cpuLoad, int processors,
-                             double systemLoad, int threads, Duration uptime, long diskFree, long diskTotal,
-                             int processingActive, int processingWaiting, long processingP95Millis) {
+    public record SystemInfo(
+        String javaVersion,
+        long heapUsed,
+        long heapMax,
+        double cpuLoad,
+        int processors,
+        double systemLoad,
+        int threads,
+        Duration uptime,
+        long diskFree,
+        long diskTotal,
+        int processingActive,
+        int processingWaiting,
+        long processingP95Millis
+    ) {
 
         public int heapPercent() {
             return heapMax <= 0 ? 0 : (int) (heapUsed * 100 / heapMax);

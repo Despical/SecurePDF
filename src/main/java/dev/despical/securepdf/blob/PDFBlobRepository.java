@@ -25,6 +25,12 @@ import java.time.Instant;
 import java.util.List;
 
 /**
+ * Stores what is known about each distinct uploaded file: its fingerprint, the rebuilt copy, the scan result and
+ * whether the rebuilt file is still on disk.
+ *
+ * A blob is keyed by the fingerprint of the uploaded bytes, so the same file uploaded twice is scanned and stored
+ * once and every link to it shares the blob. The figures here also feed the admin dashboard.
+ *
  * @author Despical
  * <p>
  * Created at 02.12.2026
@@ -32,8 +38,11 @@ import java.util.List;
 public interface PDFBlobRepository extends JpaRepository<PDFBlob, String> {
 
     /**
-     * Blobs whose file is still on disk but no longer referenced by any live
-     * document. Candidates for purging.
+     * Blobs whose file is still on disk but that no live link uses any more, so the file can be deleted.
+     *
+     * @param before only blobs last used before this moment, so a file that is being uploaded again right now is
+     *               not taken away
+     * @return the blobs whose files can go
      */
     @Query("""
         select b from PDFBlob b
@@ -48,15 +57,36 @@ public interface PDFBlobRepository extends JpaRepository<PDFBlob, String> {
         """)
     List<PDFBlob> findOrphaned(Instant before);
 
+    /**
+     * How much the rebuilt files on disk take up.
+     *
+     * @return the total size in bytes, 0 when nothing is stored
+     */
     @Query("select coalesce(sum(b.sanitizedSize), 0) from PDFBlob b where b.filePresent = true")
     long sumStoredBytes();
 
+    /**
+     * How many risky parts (scripts, attachments, open actions and so on) were taken out of uploads so far.
+     *
+     * @return the total over every blob ever stored
+     */
     @Query("select coalesce(sum(b.removedCount), 0) from PDFBlob b")
     long sumRemovedThreats();
 
+    /**
+     * How many blobs ended up at each risk level, for the dashboard's breakdown.
+     *
+     * @return one {@code [RiskLevel, Long]} row per level that occurs
+     */
     @Query("select b.riskLevel, count(b) from PDFBlob b group by b.riskLevel")
     List<Object[]> countByRiskLevel();
 
+    /**
+     * How long checking and rebuilding a file took on average.
+     *
+     * @param since only files processed after this moment
+     * @return the average in milliseconds, 0 when nothing was processed
+     */
     @Query("select coalesce(avg(b.processingMillis), 0) from PDFBlob b where b.createdAt > :since")
     double averageProcessingMillis(Instant since);
 }

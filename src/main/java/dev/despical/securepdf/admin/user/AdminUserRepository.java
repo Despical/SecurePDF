@@ -26,18 +26,48 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
+ * Stores the people who can sign in to the admin panel.
+ *
+ * Usernames are compared without regard to case everywhere (signing in, creating an account), so "Admin" and
+ * "admin" are the same person. Accounts are never deleted, only disabled, so the audit log keeps pointing at a
+ * name that still exists.
+ *
  * @author Despical
  * <p>
  * Created at 02.12.2026
  */
 public interface AdminUserRepository extends JpaRepository<AdminUser, UUID> {
 
+    /**
+     * Looks up the account to sign in with.
+     *
+     * @param username the name as typed on the sign-in page, in any case
+     * @return the account with that name, or empty when there is none
+     */
     @Query("select a from AdminUser a where lower(a.username) = lower(:username)")
     Optional<AdminUser> findByUsername(String username);
 
+    /**
+     * Tells whether a name is taken, before a new account is created with it.
+     *
+     * @param username the wanted name, in any case
+     * @return true when an account with that name exists, enabled or not
+     */
     boolean existsByUsernameIgnoreCase(String username);
 
+    /**
+     * Every account for the users page, the oldest first, so the account made at setup stays on top.
+     *
+     * @return all accounts, disabled ones included
+     */
     List<AdminUser> findAllByOrderByCreatedAtAsc();
 
+    /**
+     * Counts the enabled accounts with a role. Used to refuse disabling or demoting the last owner, which would leave
+     * nobody able to manage the other accounts.
+     *
+     * @param role the role to count
+     * @return how many enabled accounts have it
+     */
     long countByRoleAndEnabledTrue(AdminRole role);
 }

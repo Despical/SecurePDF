@@ -82,7 +82,9 @@ public class PageController {
         return "pages/pwned";
     }
 
-    /** The harmless "fake virus" offered on the pwned page. */
+    /**
+     * The harmless "fake virus" offered on the pwned page.
+     */
     @GetMapping(path = "/pwned/download", produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<byte[]> pwnedDownload() {
         Locale locale = LocaleContextHolder.getLocale();

@@ -21,7 +21,11 @@ package dev.despical.securepdf.scan;
 import java.nio.file.Path;
 
 /**
- * Antivirus engine abstraction.
+ * An antivirus engine that every upload is scanned with before it is rebuilt.
+ *
+ * The default implementation talks to ClamAV over its socket; when scanning is turned off a scanner that finds
+ * nothing is used instead, and {@link #engine()} returns {@code null} so reports do not claim a scan happened.
+ * Implementations must be safe to call from several uploads at once.
  *
  * @author Despical
  * <p>
@@ -30,19 +34,26 @@ import java.nio.file.Path;
 public interface VirusScanner {
 
     /**
-     * Scans the file at {@code path}.
+     * Scans a file.
      *
-     * @throws ScannerUnavailableException when the engine cannot be reached
+     * @param path the uploaded file, as it arrived
+     * @return whether it is clean and, if not, what was found
+     * @throws ScannerUnavailableException when the engine cannot be reached or does not answer in time; the upload
+     *                                     is then refused, unless the configuration allows going on without a scan
      */
     ScanResult scan(Path path);
 
     /**
-     * Short engine name stored with the report, {@code null} when disabled.
+     * The engine's short name, stored with each file's report.
+     *
+     * @return e.g. {@code ClamAV}, or {@code null} when scanning is turned off
      */
     String engine();
 
     /**
-     * Whether the engine is reachable right now. Used by health checks.
+     * Whether the engine answers right now. Used by the health check and the admin dashboard; it never throws.
+     *
+     * @return true when the engine is reachable
      */
     boolean ping();
 

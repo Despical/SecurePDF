@@ -37,7 +37,9 @@ import java.util.Set;
  */
 public record ThreatReport(RiskLevel level, int score, int removedCount, List<Finding> findings, String scanEngine) {
 
-    /** What the viewer lists as checked, and which finding keys belong to each. */
+    /**
+     * What the viewer lists as checked, and which finding keys belong to each.
+     */
     private static final Map<String, Set<String>> CHECK_GROUPS = Map.of(
         "scripts", Set.of("javascript", "open-action", "additional-actions", "launch-action"),
         "files", Set.of("embedded-executable", "embedded-file", "portfolio"),

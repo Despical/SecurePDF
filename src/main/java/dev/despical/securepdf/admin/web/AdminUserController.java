@@ -60,8 +60,13 @@ public class AdminUserController {
      * temporary password never travels through a URL.
      */
     @PostMapping("/admin/admins")
-    public String create(@RequestParam String username, @RequestParam(defaultValue = "") String displayName,
-                         @RequestParam AdminRole role, @AuthenticationPrincipal AdminPrincipal me, Model model) {
+    public String create(
+        @RequestParam String username,
+        @RequestParam(defaultValue = "") String displayName,
+        @RequestParam AdminRole role,
+        @AuthenticationPrincipal AdminPrincipal me,
+        Model model
+    ) {
         String temporary = adminUsers.create(username, displayName, role, me);
         model.addAttribute("createdUsername", username.strip());
         model.addAttribute("temporaryPassword", temporary);
@@ -69,15 +74,21 @@ public class AdminUserController {
     }
 
     @PostMapping("/admin/admins/{id}/enabled")
-    public String setEnabled(@PathVariable UUID id, @RequestParam boolean enabled,
-                             @AuthenticationPrincipal AdminPrincipal me) {
+    public String setEnabled(
+        @PathVariable UUID id,
+        @RequestParam boolean enabled,
+        @AuthenticationPrincipal AdminPrincipal me
+    ) {
         adminUsers.setEnabled(id, enabled, me);
         return "redirect:/admin/admins?flash=admin.flash.saved";
     }
 
     @PostMapping("/admin/admins/{id}/role")
-    public String setRole(@PathVariable UUID id, @RequestParam AdminRole role,
-                          @AuthenticationPrincipal AdminPrincipal me) {
+    public String setRole(
+        @PathVariable UUID id,
+        @RequestParam AdminRole role,
+        @AuthenticationPrincipal AdminPrincipal me
+    ) {
         adminUsers.setRole(id, role, me);
         return "redirect:/admin/admins?flash=admin.flash.saved";
     }

@@ -111,11 +111,13 @@ public class DocumentAPIController {
         Scans, sanitizes and stores the file. Send an Idempotency-Key header to make retries safe: \
         repeating a request with the same key returns the original response.""")
     @PostMapping(path = "/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<UploadResponse> upload(@RequestParam("file") MultipartFile file,
-                                                 @RequestParam(required = false) Integer retentionDays,
-                                                 @RequestParam(required = false) String password,
-                                                 @RequestParam(defaultValue = "false") boolean oneTime,
-                                                 HttpServletRequest request) {
+    public ResponseEntity<UploadResponse> upload(
+        @RequestParam("file") MultipartFile file,
+        @RequestParam(required = false) Integer retentionDays,
+        @RequestParam(required = false) String password,
+        @RequestParam(defaultValue = "false") boolean oneTime,
+        HttpServletRequest request
+    ) {
         if (password != null && password.length() > 128) {
             throw APIException.badRequest(ErrorCode.VALIDATION);
         }
@@ -138,8 +140,10 @@ public class DocumentAPIController {
 
     @Operation(summary = "Delete a document early using its delete token")
     @DeleteMapping("/documents/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id,
-                                       @RequestHeader(DELETE_TOKEN_HEADER) String deleteToken) {
+    public ResponseEntity<Void> delete(
+        @PathVariable UUID id,
+        @RequestHeader(DELETE_TOKEN_HEADER) String deleteToken
+    ) {
         documentService.deleteByUploader(id, deleteToken);
         stats.invalidate();
         return ResponseEntity.noContent().build();
@@ -148,17 +152,21 @@ public class DocumentAPIController {
     @Operation(summary = "How often the link was opened and downloaded", description = """
         Uploader only: send the delete token. Opens, downloads, the last open and how many opens came         from each kind of device; nothing that identifies a visitor is kept.""")
     @GetMapping("/documents/{id}/stats")
-    public DocumentService.Stats documentStats(@PathVariable UUID id,
-                                       @RequestHeader(DELETE_TOKEN_HEADER) String deleteToken) {
+    public DocumentService.Stats documentStats(
+        @PathVariable UUID id,
+        @RequestHeader(DELETE_TOKEN_HEADER) String deleteToken
+    ) {
         return documentService.stats(id, deleteToken);
     }
 
     @Operation(summary = "Change how a link is shared", description = """
         Uploader only: send the delete token. Retention counts from the upload time; a blank         password removes the password, an omitted one keeps it.""")
     @PatchMapping("/documents/{id}/sharing")
-    public DocumentStatusResponse updateSharing(@PathVariable UUID id,
-                                                @RequestHeader(DELETE_TOKEN_HEADER) String deleteToken,
-                                                @Valid @RequestBody SharingUpdateRequest request) {
+    public DocumentStatusResponse updateSharing(
+        @PathVariable UUID id,
+        @RequestHeader(DELETE_TOKEN_HEADER) String deleteToken,
+        @Valid @RequestBody SharingUpdateRequest request
+    ) {
         Document document = documentService.updateSharing(id, deleteToken,
             new DocumentService.SharingOptions(request.retentionDays(), request.password(), request.oneTime(),
                 request.editable()));
@@ -168,11 +176,13 @@ public class DocumentAPIController {
     @Operation(summary = "Remove or reorder pages", description = """
         The uploader sends the delete token and lists the pages of the uploaded file to keep, 1-based, in         their new order; everyone with the link then sees this version, and the original order resets it.         A visitor sends the access token of the viewer page instead and may only drop or move the pages the         link shows: on an editable link the change applies for everyone, on a view only link it goes into a         new copy of their own, returned as "fork".""")
     @PutMapping("/documents/{id}/page-order")
-    public PageLayoutResponse savePageOrder(@PathVariable UUID id,
-                                            @RequestHeader(value = DELETE_TOKEN_HEADER, required = false) String deleteToken,
-                                            @RequestHeader(value = ACCESS_TOKEN_HEADER, required = false) String accessToken,
-                                            @Valid @RequestBody PageOrderRequest request,
-                                            HttpServletRequest servletRequest) {
+    public PageLayoutResponse savePageOrder(
+        @PathVariable UUID id,
+        @RequestHeader(value = DELETE_TOKEN_HEADER, required = false) String deleteToken,
+        @RequestHeader(value = ACCESS_TOKEN_HEADER, required = false) String accessToken,
+        @Valid @RequestBody PageOrderRequest request,
+        HttpServletRequest servletRequest
+    ) {
         if (request.pages().stream().anyMatch(page -> page == null || page < 1)
             || request.pages().stream().distinct().count() != request.pages().size()) {
             throw APIException.badRequest(ErrorCode.VALIDATION);
@@ -193,10 +203,12 @@ public class DocumentAPIController {
     @Operation(summary = "Make a copy of a link", description = """
         A visitor sends the access token of the viewer page and gets a new link of their own, with its         delete token: the same file, the given marks and, optionally, only the given pages of the uploaded         file. The viewer does this when someone marks or changes a view only link.""")
     @PostMapping("/documents/{id}/fork")
-    public PageLayoutResponse fork(@PathVariable UUID id,
-                                   @RequestHeader(ACCESS_TOKEN_HEADER) String accessToken,
-                                   @Valid @RequestBody ForkRequest request,
-                                   HttpServletRequest servletRequest) {
+    public PageLayoutResponse fork(
+        @PathVariable UUID id,
+        @RequestHeader(ACCESS_TOKEN_HEADER) String accessToken,
+        @Valid @RequestBody ForkRequest request,
+        HttpServletRequest servletRequest
+    ) {
         if (request.pages() != null && request.pages().stream().anyMatch(page -> page == null || page < 1)) {
             throw APIException.badRequest(ErrorCode.VALIDATION);
         }
@@ -209,14 +221,18 @@ public class DocumentAPIController {
     @Operation(summary = "Replace the marks of a copy", description = """
         Owner of a copy only: send its delete token. Everyone who opens the copy sees these marks.""")
     @PutMapping("/documents/{id}/marks")
-    public ResponseEntity<Void> updateMarks(@PathVariable UUID id,
-                                            @RequestHeader(DELETE_TOKEN_HEADER) String deleteToken,
-                                            @Valid @RequestBody MarksRequest request) {
+    public ResponseEntity<Void> updateMarks(
+        @PathVariable UUID id,
+        @RequestHeader(DELETE_TOKEN_HEADER) String deleteToken,
+        @Valid @RequestBody MarksRequest request
+    ) {
         documentService.updateMarks(id, deleteToken, marksJson(request.marks()));
         return ResponseEntity.noContent().build();
     }
 
-    /** The checked marks as stored; null when there are none. */
+    /**
+     * The checked marks as stored; null when there are none.
+     */
     private String marksJson(List<SharedMark> marks) {
         return marks == null || marks.isEmpty() ? null : jsonMapper.writeValueAsString(marks);
     }
@@ -232,8 +248,10 @@ public class DocumentAPIController {
 
     @Operation(summary = "Bring every page back for everyone", description = "Uploader only: send the delete token.")
     @DeleteMapping("/documents/{id}/page-order")
-    public PageLayoutResponse resetPageOrder(@PathVariable UUID id,
-                                             @RequestHeader(DELETE_TOKEN_HEADER) String deleteToken) {
+    public PageLayoutResponse resetPageOrder(
+        @PathVariable UUID id,
+        @RequestHeader(DELETE_TOKEN_HEADER) String deleteToken
+    ) {
         return toLayout(pageLayouts.reset(id, deleteToken), null);
     }
 
@@ -246,9 +264,11 @@ public class DocumentAPIController {
 
     @Operation(summary = "Download a copy with edited metadata")
     @PostMapping(path = "/documents/{id}/metadata", produces = MediaType.APPLICATION_PDF_VALUE)
-    public ResponseEntity<StreamingResponseBody> editMetadata(@PathVariable UUID id,
-                                                              @RequestHeader(ACCESS_TOKEN_HEADER) String token,
-                                                              @Valid @RequestBody MetadataUpdateRequest request) {
+    public ResponseEntity<StreamingResponseBody> editMetadata(
+        @PathVariable UUID id,
+        @RequestHeader(ACCESS_TOKEN_HEADER) String token,
+        @Valid @RequestBody MetadataUpdateRequest request
+    ) {
         DocumentService.StoredFile file = documentService.resolveFile(id, token);
         MetadataEditor.MetadataChanges changes = mapper.toChanges(request);
         return pdfDownload(file.downloadName(), output -> metadataEditor.writeEdited(file.path(), changes, output));
@@ -256,9 +276,11 @@ public class DocumentAPIController {
 
     @Operation(summary = "Download a copy with pages reordered or removed")
     @PostMapping(path = "/documents/{id}/pages", produces = MediaType.APPLICATION_PDF_VALUE)
-    public ResponseEntity<StreamingResponseBody> rearrangePages(@PathVariable UUID id,
-                                                                @RequestHeader(ACCESS_TOKEN_HEADER) String token,
-                                                                @Valid @RequestBody PageOrderRequest request) {
+    public ResponseEntity<StreamingResponseBody> rearrangePages(
+        @PathVariable UUID id,
+        @RequestHeader(ACCESS_TOKEN_HEADER) String token,
+        @Valid @RequestBody PageOrderRequest request
+    ) {
         // Checked before streaming starts; the editor also checks against the page count.
         if (request.pages().stream().anyMatch(page -> page == null || page < 1)
             || request.pages().stream().distinct().count() != request.pages().size()) {
@@ -271,17 +293,21 @@ public class DocumentAPIController {
 
     @Operation(summary = "Download a copy without any metadata")
     @PostMapping(path = "/documents/{id}/metadata/strip", produces = MediaType.APPLICATION_PDF_VALUE)
-    public ResponseEntity<StreamingResponseBody> stripMetadata(@PathVariable UUID id,
-                                                               @RequestHeader(ACCESS_TOKEN_HEADER) String token) {
+    public ResponseEntity<StreamingResponseBody> stripMetadata(
+        @PathVariable UUID id,
+        @RequestHeader(ACCESS_TOKEN_HEADER) String token
+    ) {
         DocumentService.StoredFile file = documentService.resolveFile(id, token);
         return pdfDownload(file.downloadName(), output -> metadataEditor.writeStripped(file.path(), output));
     }
 
     @Operation(summary = "Download a copy with highlights, page order and metadata changes applied")
     @PostMapping(path = "/documents/{id}/export", produces = MediaType.APPLICATION_PDF_VALUE)
-    public ResponseEntity<StreamingResponseBody> export(@PathVariable UUID id,
-                                                        @RequestHeader(ACCESS_TOKEN_HEADER) String token,
-                                                        @Valid @RequestBody ExportRequest request) {
+    public ResponseEntity<StreamingResponseBody> export(
+        @PathVariable UUID id,
+        @RequestHeader(ACCESS_TOKEN_HEADER) String token,
+        @Valid @RequestBody ExportRequest request
+    ) {
         List<Integer> pages = request.pages();
 
         if (pages != null && (pages.isEmpty() || pages.stream().anyMatch(page -> page == null || page < 1)
@@ -307,8 +333,11 @@ public class DocumentAPIController {
 
     @Operation(summary = "Report a document for abuse")
     @PostMapping("/documents/{id}/reports")
-    public ResponseEntity<Void> report(@PathVariable UUID id, @Valid @RequestBody ReportRequest request,
-                                       HttpServletRequest http) {
+    public ResponseEntity<Void> report(
+        @PathVariable UUID id,
+        @Valid @RequestBody ReportRequest request,
+        HttpServletRequest http
+    ) {
         reports.submit(id, request, http);
         return ResponseEntity.status(HttpStatus.ACCEPTED).build();
     }

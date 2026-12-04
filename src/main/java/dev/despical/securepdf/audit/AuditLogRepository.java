@@ -27,18 +27,43 @@ import java.time.Instant;
 import java.util.List;
 
 /**
+ * Reads and writes the audit log: one entry for each change an admin made, such as removing a document, blocking
+ * a file or changing a setting.
+ *
+ * Entries are only ever added, never changed or deleted, and the id grows with every entry, so ordering by id is
+ * ordering by time.
+ *
  * @author Despical
  * <p>
  * Created at 02.12.2026
  */
 public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
 
+    /**
+     * The whole log, newest first, one page at a time.
+     *
+     * @param pageable which page and how many entries on it
+     * @return the entries on that page
+     */
     Page<AuditLog> findAllByOrderByIdDesc(Pageable pageable);
 
+    /**
+     * The latest entries, for the recent activity card on the dashboard.
+     *
+     * @return at most six entries, newest first
+     */
     List<AuditLog> findTop6ByOrderByIdDesc();
 
     /**
-     * The log narrowed by who did it, what they did and when, newest first. Every filter is optional.
+     * The log narrowed by who did it, what they did and when, newest first. Every filter is optional: pass
+     * {@code null} to leave it out.
+     *
+     * @param actor    the admin's username, exactly as stored
+     * @param action   the kind of change
+     * @param from     the first moment to include
+     * @param to       the first moment to leave out, so a whole day is {@code [day, day + 1)}
+     * @param pageable which page and how many entries on it
+     * @return the matching entries on that page
      */
     @Query("""
         select a from AuditLog a
@@ -50,6 +75,11 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
         """)
     Page<AuditLog> search(String actor, AuditAction action, Instant from, Instant to, Pageable pageable);
 
+    /**
+     * Every name that appears in the log, for the filter's list of admins. Includes admins that were disabled since.
+     *
+     * @return the distinct usernames, sorted
+     */
     @Query("select distinct a.actor from AuditLog a order by a.actor")
     List<String> findActors();
 }

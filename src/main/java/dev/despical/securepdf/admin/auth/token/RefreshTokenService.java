@@ -48,7 +48,9 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class RefreshTokenService {
 
-    /** How long a token from a device that was not remembered stays valid. */
+    /**
+     * How long a token from a device that was not remembered stays valid.
+     */
     public static final Duration SESSION_TTL = Duration.ofHours(12);
     private static final Duration ROTATION_GRACE = Duration.ofSeconds(20);
 

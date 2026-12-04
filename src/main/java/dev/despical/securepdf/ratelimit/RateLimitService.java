@@ -70,8 +70,11 @@ public class RateLimitService {
 
     private volatile ProxyManager<byte[]> proxyManager;
 
-    public RateLimitService(AppProperties properties, LettuceConnectionFactory connectionFactory,
-                            MeterRegistry meterRegistry) {
+    public RateLimitService(
+        AppProperties properties,
+        LettuceConnectionFactory connectionFactory,
+        MeterRegistry meterRegistry
+    ) {
         this.properties = properties.rateLimit();
         this.connectionFactory = connectionFactory;
         this.meterRegistry = meterRegistry;
