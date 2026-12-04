@@ -446,7 +446,8 @@ function buildThumbnails(pdf: pdfjs.PDFDocumentProxy): void {
 /* ------------------------------------------------------------------ */
 
 // Pages are dragged straight in the rail and removed from the right click
-// menu. Once anything differs from the document, a bar offers the copy.
+// menu. Once anything differs from the document, a bar says so and offers a
+// reset; the usual download buttons then save the changed copy.
 const thumbList = document.querySelector<HTMLElement>('#thumbnail-list')!;
 const pagesBar = thumbs.querySelector<HTMLElement>('[data-pages-bar]')!;
 const thumbMenu = document.querySelector<HTMLElement>('#thumb-menu')!;
@@ -646,16 +647,10 @@ window.addEventListener('pointerup', (event) => {
 window.addEventListener('pointercancel', () => endDrag(true));
 window.addEventListener('blur', () => endDrag(true));
 
-thumbs.querySelector<HTMLButtonElement>('[data-pages-download]')!.addEventListener('click', (event) => {
-  const pages = Array.from(thumbList.querySelectorAll<HTMLElement>('.spdf-thumb:not(.is-removed)')).map((item) => Number(item.dataset.page));
-
-  if (pages.length === 0) {
-    toast(t('viewer.pages.empty'), 'circle-x', 'error');
-    return;
-  }
-
-  void downloadCopy(event.currentTarget as HTMLButtonElement, pages);
-});
+/** The pages to download, in order, or undefined when they are as in the document. */
+function chosenPages(): number[] | undefined {
+  return pagesBar.hidden ? undefined : thumbItems().filter((item) => !item.classList.contains('is-removed')).map((item) => Number(item.dataset.page));
+}
 
 function highlightThumbnail(number: number): void {
   document.querySelectorAll<HTMLElement>('.spdf-thumb').forEach((thumb) => {
@@ -1176,7 +1171,14 @@ async function downloadCopy(button: HTMLButtonElement | null, pages?: number[]):
 }
 
 document.querySelectorAll<HTMLButtonElement>('[data-download]').forEach((button) => button.addEventListener('click', () => {
-  void downloadCopy(button);
+  const pages = chosenPages();
+
+  if (pages?.length === 0) {
+    toast(t('viewer.pages.empty'), 'circle-x', 'error');
+    return;
+  }
+
+  void downloadCopy(button, pages);
 }));
 
 const metadataForm = document.querySelector<HTMLFormElement>('#metadata-form');
