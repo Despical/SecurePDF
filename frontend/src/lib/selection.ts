@@ -49,6 +49,15 @@ export class MarkStore {
     return !mark.hidden;
   }
 
+  /** Puts the given marks where one mark was, e.g. the two halves left after erasing its middle. */
+  replace(id: string, parts: Array<Omit<Mark, 'id' | 'createdAt'>>): void {
+    const old = this.marks.find((mark) => mark.id === id);
+    if (!old) return;
+    this.marks = this.marks.filter((mark) => mark !== old);
+    this.marks.push(...parts.map((part) => ({ ...part, id: crypto.randomUUID(), createdAt: old.createdAt })));
+    this.save();
+  }
+
   remove(id: string): void {
     this.marks = this.marks.filter((mark) => mark.id !== id);
     this.save();

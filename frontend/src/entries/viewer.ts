@@ -1039,30 +1039,90 @@ function addMark(style: Mark['style'], color: string): void {
   toast(t(`viewer.marks.added.${style}`), markIcon[style]);
 }
 
-/** The shown marks that cover part of the selected text. */
-function marksInSelection(): Mark[] {
-  const found: Mark[] = [];
-  // A little inset, so the line above or below the selection does not count.
-  const overlaps = (a: Rect, b: Rect): boolean => {
-    const inset = Math.min(a.h, b.h) * 0.25;
-    return a.x < b.x + b.w && b.x < a.x + a.w && a.y + inset < b.y + b.h && b.y + inset < a.y + a.h;
-  };
+/* Erasing: the selected part comes off a mark, and what is left on either side stays. */
 
-  for (const [page, rects] of selectedRects()) {
+/** Whether two rectangles sit on the same line of text. */
+function sameLine(a: Rect, b: Rect): boolean {
+  const inset = Math.min(a.h, b.h) * 0.25;
+  return a.y + inset < b.y + b.h && b.y + inset < a.y + a.h;
+}
+
+/**
+ * Whether a selected rectangle really covers part of a marked one. Edges that
+ * only touch (a letter right next to a highlight) do not count.
+ */
+function covers(mark: Rect, selected: Rect): boolean {
+  const overlap = Math.min(mark.x + mark.w, selected.x + selected.w) - Math.max(mark.x, selected.x);
+  return sameLine(mark, selected) && overlap > Math.max(0.001, Math.min(mark.w, selected.w) * 0.3);
+}
+
+/** The shown marks that cover part of the selected text. */
+function marksInSelection(selection = selectedRects()): Mark[] {
+  const found: Mark[] = [];
+
+  for (const [page, rects] of selection) {
     for (const mark of marks.forPage(page)) {
-      if (!mark.hidden && mark.rects.some((rect) => rects.some((selected) => overlaps(rect, selected)))) found.push(mark);
+      if (!mark.hidden && mark.rects.some((rect) => rects.some((selected) => covers(rect, selected)))) found.push(mark);
     }
   }
 
   return found;
 }
 
+/** Cuts the selected stretches out of one line rectangle; returns what is left. */
+function cut(rect: Rect, selected: Rect[]): Rect[] {
+  let pieces = [rect];
+
+  for (const hole of selected) {
+    if (!covers(rect, hole)) continue;
+    pieces = pieces.flatMap((piece) => {
+      const left = { ...piece, w: Math.max(0, hole.x - piece.x) };
+      const rightX = hole.x + hole.w;
+      const right = { ...piece, x: rightX, w: Math.max(0, piece.x + piece.w - rightX) };
+      return [left, right].filter((part) => part.w > 0.003);
+    });
+  }
+
+  return pieces;
+}
+
 function eraseMarks(): void {
-  const found = marksInSelection();
+  const selection = window.getSelection();
+  const chosen = selectedRects();
+  const found = marksInSelection(chosen);
   if (found.length === 0) return;
-  if (spotlight && found.some((mark) => mark.id === spotlight)) setSpotlight(null);
-  found.forEach((mark) => marks.remove(mark.id));
-  window.getSelection()?.removeAllRanges();
+
+  const erased = (selection?.toString() ?? '').replace(/\s+/g, ' ').trim();
+
+  for (const mark of found) {
+    const selected = chosen.get(mark.page) ?? [];
+    // Where the selection starts, in reading order: pieces before it and pieces after it become two marks.
+    const start = [...selected].sort((a, b) => a.y - b.y || a.x - b.x)[0];
+    const before: Rect[] = [];
+    const after: Rect[] = [];
+
+    for (const rect of mark.rects) {
+      for (const piece of cut(rect, selected)) {
+        const isBefore = sameLine(piece, start) ? piece.x < start.x : piece.y + piece.h / 2 < start.y + start.h / 2;
+        (isBefore ? before : after).push(piece);
+      }
+    }
+
+    // The mark's text, split where the erased words were (kept whole if they cannot be found).
+    const text = mark.text.replace(/\s+/g, ' ');
+    const at = erased ? text.indexOf(erased) : -1;
+    const textBefore = at >= 0 ? text.slice(0, at).trim() : mark.text;
+    const textAfter = at >= 0 ? text.slice(at + erased.length).trim() : mark.text;
+    const { page, color, style } = mark;
+
+    marks.replace(mark.id, [
+      ...(before.length ? [{ page, color, style, rects: before, text: textBefore || mark.text }] : []),
+      ...(after.length ? [{ page, color, style, rects: after, text: textAfter || mark.text }] : []),
+    ]);
+  }
+
+  if (spotlight && !marks.all().some((mark) => mark.id === spotlight)) setSpotlight(null);
+  selection?.removeAllRanges();
   renderAllMarks();
   toast(t('viewer.marks.erased'), 'eraser');
 }
