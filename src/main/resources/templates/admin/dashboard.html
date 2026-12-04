@@ -52,11 +52,16 @@
       </div>
       <div class="mt-6 flex h-44 items-end gap-1.5">
         <div th:each="day : ${dash.history()}" class="group relative flex h-full flex-1 flex-col justify-end">
-          <div class="w-full rounded-t-md bg-gradient-to-t from-brand-600 to-brand-400 transition group-hover:from-brand-500 group-hover:to-brand-300 dark:from-brand-500 dark:to-brand-300"
-               th:style="'height:' + ${day.count() == 0 ? 2 : (day.count() * 100 / dash.maxPerDay())} + '%'"
-               th:classappend="${day.count() == 0} ? 'opacity-25'"></div>
-          <div class="pointer-events-none absolute -top-8 left-1/2 z-10 hidden -translate-x-1/2 rounded-md bg-ink-900 px-2 py-1 text-[11px] whitespace-nowrap text-white group-hover:block dark:bg-white dark:text-ink-900"
-               th:text="${day.count()} + ' · ' + ${#temporals.format(day.day(), 'dd MMM')}">3</div>
+          <!-- The label rides on top of its own bar, so it shows where the cursor is. -->
+          <div class="relative w-full"
+               th:style="'height:' + ${day.count() == 0 ? 2 : (day.count() * 100 / dash.maxPerDay())} + '%'">
+            <div class="size-full rounded-t-md bg-gradient-to-t from-brand-600 to-brand-400 transition group-hover:from-brand-500 group-hover:to-brand-300 dark:from-brand-500 dark:to-brand-300"
+                 th:classappend="${day.count() == 0} ? 'opacity-25'"></div>
+            <div class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden -translate-x-1/2 rounded-lg border border-ink-800 bg-ink-900 px-2.5 py-1.5 text-xs whitespace-nowrap text-ink-100 shadow-xl group-hover:block dark:border-ink-700 dark:bg-ink-800">
+              <span class="font-semibold text-white tabular-nums" th:text="${day.count()}">3</span>
+              <span class="text-ink-400" th:text="' · ' + ${#temporals.format(day.day(), 'dd MMM')}">· 04 Dec</span>
+            </div>
+          </div>
         </div>
       </div>
       <div class="mt-2 flex justify-between text-[11px] text-ink-400">
@@ -129,7 +134,7 @@
       </div>
       <p th:if="${recent.isEmpty()}" class="px-5 py-10 text-center text-sm text-ink-400" th:text="#{admin.empty}">Nothing here yet.</p>
       <ul th:unless="${recent.isEmpty()}" class="mt-3 divide-y divide-ink-100 dark:divide-ink-800">
-        <li th:each="row : ${recent}">
+        <li th:each="row : ${recent}" th:with="bo=${blockedHashes.contains(row.sha256())}, bs=${row.sanitizedSha256() != null and blockedHashes.contains(row.sanitizedSha256())}, bkey=${bo and bs} ? 'admin.blocked.both' : (${bo} ? 'admin.blocked.original' : 'admin.blocked.sanitized')">
           <a th:href="@{/admin/documents/{id}(id=${row.id()})}" class="flex items-center gap-3 px-5 py-3 transition hover:bg-ink-50 dark:hover:bg-ink-800/50">
             <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-ink-100 text-ink-500 dark:bg-ink-800"><i data-lucide="file-text" class="size-4"></i></span>
             <span class="min-w-0 flex-1">
@@ -138,6 +143,7 @@
             </span>
             <span th:replace="~{admin/parts :: risk(${row.riskLevel()})}"></span>
             <span th:replace="~{admin/parts :: status(${row.status()})}"></span>
+            <span th:if="${bo or bs}" class="chip chip-dangerous shrink-0" th:attr="data-hint=#{${bkey}}"><i data-lucide="ban" class="size-3"></i><span th:text="#{admin.document.blocked}">Blocked</span></span>
           </a>
         </li>
       </ul>

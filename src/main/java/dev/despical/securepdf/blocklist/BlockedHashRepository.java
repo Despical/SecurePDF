@@ -21,6 +21,10 @@ package dev.despical.securepdf.blocklist;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+
+import java.util.Collection;
+import java.util.Set;
 
 /**
  * @author Despical
@@ -30,4 +34,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface BlockedHashRepository extends JpaRepository<BlockedHash, String> {
 
     Page<BlockedHash> findAllByOrderByCreatedAtDesc(Pageable pageable);
+
+    /**
+     * Which of the given fingerprints are on the blocklist, for flagging table rows in one query.
+     */
+    @Query("select b.sha256 from BlockedHash b where b.sha256 in :hashes")
+    Set<String> findBlocked(Collection<String> hashes);
 }

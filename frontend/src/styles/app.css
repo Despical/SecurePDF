@@ -196,6 +196,10 @@
       dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100 dark:placeholder:text-ink-500;
   }
 
+  .input-sm {
+    @apply rounded-lg px-3 py-1.5 text-sm;
+  }
+
   .label {
     @apply mb-1.5 block text-sm font-medium text-ink-700 dark:text-ink-300;
   }
@@ -279,39 +283,56 @@
     @apply grid size-7 shrink-0 place-items-center rounded-full bg-brand-600 text-xs font-bold text-white;
   }
 
-  /* Rings spreading out from the lock, like a vault door; one pulse every few seconds. */
+  /* The unlock page: a calm, still backdrop behind the password card. */
   .unlock-bg {
     @apply pointer-events-none absolute inset-0 overflow-hidden;
-    background:
-      radial-gradient(circle at 50% 50%, rgb(16 185 138 / 0.16), transparent 32%),
-      repeating-radial-gradient(circle at 50% 50%, rgb(102 113 140 / 0.13) 0 1px, transparent 1px 64px);
-    mask-image: radial-gradient(circle at 50% 50%, #000 15%, transparent 72%);
   }
 
+  /* A dot grid that fades out from the middle. */
+  .unlock-bg::before {
+    @apply absolute inset-0 content-[''];
+    background-image: radial-gradient(rgb(102 113 140 / 0.35) 1px, transparent 1.4px);
+    background-size: 22px 22px;
+    mask-image: radial-gradient(ellipse 55% 50% at 50% 50%, #000 20%, transparent 75%);
+  }
+
+  /* Two soft glows behind the card, brand green over a cooler teal. */
   .unlock-bg span {
-    @apply absolute top-1/2 left-1/2 size-[28rem] rounded-full border border-brand-500/40;
-    translate: -50% -50%;
-    animation: unlock-pulse 6s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+    @apply absolute rounded-full blur-3xl;
+  }
+
+  .unlock-bg span:nth-child(1) {
+    @apply top-[30%] left-[38%] size-[26rem] -translate-x-1/2 -translate-y-1/2 bg-brand-500/20 dark:bg-brand-500/15;
   }
 
   .unlock-bg span:nth-child(2) {
-    animation-delay: 2s;
+    @apply top-[64%] left-[62%] size-[22rem] -translate-x-1/2 -translate-y-1/2 bg-sky-500/15 dark:bg-sky-500/10;
   }
 
-  .unlock-bg span:nth-child(3) {
-    animation-delay: 4s;
+  /* Six digit slots drawn over one transparent input, each digit on its own underline. */
+  .otp {
+    @apply relative block cursor-text;
   }
 
-  @keyframes unlock-pulse {
-    from { scale: 0.6; opacity: 0.9; }
-    to { scale: 2.4; opacity: 0; }
+  .otp-input {
+    @apply absolute inset-0 size-full cursor-text opacity-0;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .unlock-bg span {
-      animation: none;
-      opacity: 0;
-    }
+  .otp-slots {
+    @apply grid grid-cols-6 gap-3 px-1;
+  }
+
+  .otp-slot {
+    @apply flex h-14 items-end justify-center border-b-2 border-ink-300 pb-1.5 font-mono text-3xl font-semibold
+      text-ink-900 transition-colors dark:border-ink-700 dark:text-white;
+  }
+
+  .otp-slot.is-filled {
+    @apply border-ink-500 dark:border-ink-400;
+  }
+
+  .otp-slot.is-active {
+    @apply border-brand-500;
   }
 
   .grid-bg {
@@ -1467,6 +1488,28 @@
 
   .row-flag {
     @apply inline-grid place-items-center rounded p-0.5 hover:bg-ink-100 hover:text-ink-700 dark:hover:bg-ink-800 dark:hover:text-ink-200;
+  }
+
+  /* Admin settings cards: what it is on the left, the fields on the right, the action in a footer. */
+  .settings-card {
+    @apply overflow-hidden;
+  }
+
+  .settings-body {
+    @apply grid gap-6 p-6 md:grid-cols-[15rem_1fr];
+  }
+
+  .settings-title {
+    @apply flex items-center gap-2 text-sm font-semibold [&_svg]:text-ink-400;
+  }
+
+  .settings-text {
+    @apply mt-1.5 text-[13px] leading-5 text-ink-500 dark:text-ink-400;
+  }
+
+  .settings-foot {
+    @apply flex items-center justify-end gap-2 border-t border-ink-100 bg-ink-50/60 px-6 py-3
+      dark:border-ink-800 dark:bg-ink-950/30;
   }
 
   .pager {

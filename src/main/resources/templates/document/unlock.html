@@ -4,7 +4,7 @@
 <body class="flex min-h-screen flex-col">
 <header th:replace="~{fragments/layout :: header}"></header>
 <main class="relative flex flex-1 items-center justify-center px-4 py-16">
-  <div class="unlock-bg" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="unlock-bg" aria-hidden="true"><span></span><span></span></div>
   <div class="card relative w-full max-w-md p-8 animate-pop-in">
     <span class="mx-auto grid size-14 place-items-center rounded-2xl bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"><i data-lucide="lock-keyhole" class="size-7"></i></span>
     <h1 class="mt-5 text-center text-xl font-semibold" th:text="#{unlock.title}">This PDF is protected</h1>

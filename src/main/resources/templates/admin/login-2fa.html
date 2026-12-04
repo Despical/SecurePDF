@@ -2,21 +2,26 @@
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${lang}" class="h-full">
 <head th:replace="~{fragments/layout :: head(#{admin.login.2fa.title}, 'SecurePDF admin', 'src/entries/admin.ts')}"></head>
 <body class="relative flex min-h-full items-center justify-center bg-ink-50 px-4 py-12 dark:bg-ink-950">
-<div class="grid-bg pointer-events-none absolute inset-0"></div>
+<div class="grid-bg pointer-events-none fixed inset-0 [mask-image:none]"></div>
 <main class="relative w-full max-w-sm animate-pop-in">
-  <div class="mb-8 flex flex-col items-center text-center">
-    <span class="grid size-14 place-items-center rounded-2xl bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"><i data-lucide="smartphone" class="size-7"></i></span>
-    <h1 class="mt-4 text-xl font-semibold" th:text="#{admin.login.2fa.title}">Two-factor authentication</h1>
+  <div class="mb-6 text-center">
+    <h1 class="text-xl font-semibold" th:text="#{admin.login.2fa.title}">Two-factor authentication</h1>
     <p class="mt-1 text-sm text-ink-500" th:text="#{admin.login.2fa.subtitle}">Enter the 6-digit code from your authenticator app.</p>
   </div>
   <div class="card p-6">
     <div th:if="${error != null}" class="alert alert-error mb-5">
       <i data-lucide="circle-alert" class="size-4 shrink-0"></i><span th:text="#{${error}}">Invalid code.</span>
     </div>
-    <form th:action="@{/admin/login/2fa}" method="post" class="space-y-4">
-      <input name="code" data-otp class="input py-3 text-center font-mono text-2xl tracking-[0.5em]" required autofocus
-             inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" aria-label="Code">
-      <button type="submit" class="btn btn-primary w-full" th:text="#{admin.login.2fa.submit}">Verify</button>
+    <form th:action="@{/admin/login/2fa}" method="post">
+      <!-- One real field for typing, pasting and autofill; the slots only draw what it holds. -->
+      <label class="otp">
+        <input name="code" data-otp class="otp-input" required autofocus
+               inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" aria-label="Code">
+        <span class="otp-slots" aria-hidden="true">
+          <span class="otp-slot"></span><span class="otp-slot"></span><span class="otp-slot"></span><span class="otp-slot"></span><span class="otp-slot"></span><span class="otp-slot"></span>
+        </span>
+      </label>
+      <button type="submit" class="btn btn-primary mt-6 w-full" th:text="#{admin.login.2fa.submit}">Verify</button>
     </form>
   </div>
   <p class="mt-6 text-center text-xs"><a href="/admin/login" class="text-ink-400 hover:text-ink-600 dark:hover:text-ink-200" th:text="#{admin.login.2fa.back}">Use a different account</a></p>

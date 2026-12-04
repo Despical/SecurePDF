@@ -39,14 +39,15 @@ export function initShareDialog(callbacks: ShareCallbacks = {}): (target: ShareT
   const burned = dialog.querySelector<HTMLElement>('[data-share-burned]')!;
   const retention = form.querySelector<HTMLSelectElement>('[name=retentionDays]')!;
   const password = form.querySelector<HTMLInputElement>('[name=password]')!;
-  const removeRow = form.querySelector<HTMLElement>('[data-remove-password]')!;
-  const removePassword = form.querySelector<HTMLInputElement>('[name=removePassword]')!;
   const oneTime = form.querySelector<HTMLInputElement>('[name=oneTime]')!;
   const nativeShare = dialog.querySelector<HTMLButtonElement>('[data-native-share]')!;
   const saveButton = footer.querySelector<HTMLButtonElement>('button[type=submit]')!;
   const deleteButton = footer.querySelector<HTMLButtonElement>('[data-share-delete]')!;
 
   let current: ShareTarget | null = null;
+  // Only a field the uploader touched is sent: emptying it removes the password, leaving it keeps it.
+  let passwordEdited = false;
+  password.addEventListener('input', () => { passwordEdited = true; });
 
   if (!navigator.share) nativeShare.hidden = true;
 
@@ -70,12 +71,7 @@ export function initShareDialog(callbacks: ShareCallbacks = {}): (target: ShareT
   eyeButton.addEventListener('click', () => setRevealed(password.type === 'password'));
   eyeButton.addEventListener('animationend', () => eyeButton.classList.remove('is-blinking'));
 
-  removePassword.addEventListener('change', () => {
-    password.disabled = removePassword.checked;
-    if (removePassword.checked) password.value = '';
-  });
-
-  function showState(state: ShareState, owner: boolean): void {
+  function showState(state: ShareState, owner: boolean, known?: string): void {
     burned.hidden = owner || !state.oneTime;
     status.hidden = owner;
     form.hidden = !owner;
@@ -91,12 +87,11 @@ export function initShareDialog(callbacks: ShareCallbacks = {}): (target: ShareT
       Math.abs(Number(option.value) - days) < Math.abs(Number(best.value) - days) ? option : best);
     retention.value = closest.value;
 
-    password.value = '';
+    // The password this browser set comes back filled in; one set elsewhere shows as a hint only.
+    password.value = state.passwordProtected ? known ?? '' : '';
+    passwordEdited = false;
     setRevealed(false, false);
-    password.disabled = false;
-    password.placeholder = (state.passwordProtected ? password.dataset.set : password.dataset.empty) ?? '';
-    removePassword.checked = false;
-    removeRow.hidden = !state.passwordProtected;
+    password.placeholder = (state.passwordProtected && !known ? password.dataset.set : password.dataset.empty) ?? '';
     oneTime.checked = state.oneTime;
   }
 
@@ -108,8 +103,7 @@ export function initShareDialog(callbacks: ShareCallbacks = {}): (target: ShareT
     if (!target || !upload) return;
 
     const body: Record<string, unknown> = { retentionDays: Number(retention.value), oneTime: oneTime.checked };
-    if (removePassword.checked) body.password = '';
-    else if (password.value) body.password = password.value;
+    if (passwordEdited) body.password = password.value;
 
     saveButton.disabled = true;
 
@@ -120,8 +114,9 @@ export function initShareDialog(callbacks: ShareCallbacks = {}): (target: ShareT
         body: JSON.stringify(body),
       });
       const state = await response.json() as ShareState;
-      rememberUpload({ ...upload, expiresAt: state.expiresAt, oneTime: state.oneTime });
-      showState(state, true);
+      const remembered = state.passwordProtected ? (passwordEdited ? password.value : upload.password) : undefined;
+      rememberUpload({ ...upload, expiresAt: state.expiresAt, oneTime: state.oneTime, password: remembered });
+      showState(state, true, remembered);
       callbacks.onChange?.(target.id, state);
       dialog.close();
       toast(t('share.saved'), 'check');
@@ -171,14 +166,14 @@ export function initShareDialog(callbacks: ShareCallbacks = {}): (target: ShareT
     // Show what is known locally right away, then the server's view.
     const local = findUpload(target.id);
     if (local) {
-      showState({ createdAt: local.createdAt, expiresAt: local.expiresAt, passwordProtected: false, oneTime: local.oneTime }, true);
+      showState({ createdAt: local.createdAt, expiresAt: local.expiresAt, passwordProtected: Boolean(local.password), oneTime: local.oneTime }, true, local.password);
     }
 
     dialog.showModal();
 
     try {
       const response = await request(`/api/v1/documents/${target.id}`);
-      if (current === target) showState(await response.json() as ShareState, owner);
+      if (current === target) showState(await response.json() as ShareState, owner, findUpload(target.id)?.password);
     } catch {
       // Keep the local view; saving reports any real problem.
     }

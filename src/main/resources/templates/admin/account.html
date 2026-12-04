@@ -1,76 +1,105 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: page(#{admin.nav.account}, ~{::main})}">
 <body>
-<main class="max-w-3xl">
-  <h1 class="text-2xl font-semibold tracking-tight" th:text="#{admin.nav.account}">Account</h1>
-  <p class="mt-1 text-sm text-ink-500"><span th:text="'@' + ${user.username}"></span> · <span th:text="#{'admin.role.' + ${@formats.lower(user.role.name())}}"></span></p>
-
-  <!-- Profile -->
-  <section class="card mt-6 p-6">
-    <h2 class="flex items-center gap-2 font-semibold"><i data-lucide="user-round" class="size-4 text-ink-400"></i><span th:text="#{admin.account.profile}">Profile</span></h2>
-    <form th:action="@{/admin/account/profile}" method="post" class="mt-5 flex flex-wrap items-end gap-3">
-      <div class="min-w-0 flex-1 basis-60">
-        <label for="displayName" class="label" th:text="#{admin.account.display-name}">Display name</label>
-        <input id="displayName" name="displayName" class="input" required maxlength="100" autocomplete="name" th:value="${user.displayName}">
-      </div>
-      <button type="submit" class="btn btn-secondary"><span th:text="#{admin.account.save-name}">Save</span></button>
-    </form>
-    <p class="mt-2 text-xs text-ink-500" th:text="#{admin.account.display-name-hint}">Shown to other admins.</p>
-  </section>
-
-  <!-- Password -->
-  <section class="card mt-6 p-6">
-    <h2 class="flex items-center gap-2 font-semibold"><i data-lucide="key-round" class="size-4 text-ink-400"></i><span th:text="#{admin.account.password}">Password</span></h2>
-    <p th:if="${user.mustChangePassword}" class="alert alert-warn mt-4"><i data-lucide="triangle-alert" class="size-4 shrink-0"></i><span th:text="#{admin.flash.must-change-password}">Choose a new password to continue.</span></p>
-    <form th:action="@{/admin/account/password}" method="post" class="mt-5 grid gap-4 sm:grid-cols-3">
-      <div>
-        <label for="current" class="label" th:text="#{admin.account.current}">Current</label>
-        <input id="current" name="current" type="password" class="input" required autocomplete="current-password">
-      </div>
-      <div>
-        <label for="next" class="label" th:text="#{admin.account.new}">New</label>
-        <input id="next" name="next" type="password" class="input" required th:minlength="${minPasswordLength}" autocomplete="new-password">
-      </div>
-      <div>
-        <label for="confirm" class="label" th:text="#{admin.account.confirm}">Confirm</label>
-        <input id="confirm" name="confirm" type="password" class="input" required th:minlength="${minPasswordLength}" autocomplete="new-password">
-      </div>
-      <p class="hint sm:col-span-2" th:text="#{admin.account.password-hint(${minPasswordLength})}">At least 12 characters. You will be signed out everywhere.</p>
-      <div class="sm:text-right"><button type="submit" class="btn btn-primary" th:text="#{admin.account.change}">Change password</button></div>
-    </form>
-  </section>
-
-  <!-- Two-factor -->
-  <section id="two-factor" class="card mt-4 scroll-mt-6 p-6">
-    <div class="flex items-start justify-between gap-4">
-      <div>
-        <h2 class="flex items-center gap-2 font-semibold"><i data-lucide="smartphone" class="size-4 text-ink-400"></i><span th:text="#{admin.account.2fa}">Two-factor authentication</span></h2>
-        <p class="mt-1 text-sm text-ink-500" th:text="#{admin.account.2fa.text}">Use an authenticator app such as Aegis, 2FAS or Google Authenticator.</p>
-      </div>
-      <span class="chip" th:classappend="${user.totpEnabled} ? 'chip-clean' : 'chip-suspicious'" th:text="${user.totpEnabled} ? #{common.on} : #{common.off}">Off</span>
+<main class="max-w-4xl">
+  <div class="flex items-center gap-4">
+    <span class="grid size-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-400 to-teal-600 text-sm font-bold text-white" th:text="${me.initials()}">BA</span>
+    <div class="min-w-0">
+      <h1 class="truncate text-2xl font-semibold tracking-tight" th:text="${user.displayName ?: user.username}">Account</h1>
+      <p class="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-ink-500">
+        <span class="font-mono text-[13px]" th:text="'@' + ${user.username}"></span>
+        <span class="chip chip-neutral" th:text="#{'admin.role.' + ${@formats.lower(user.role.name())}}">Owner</span>
+      </p>
     </div>
+  </div>
 
-    <form th:if="${!user.totpEnabled and totpSecret == null}" th:action="@{/admin/account/2fa/setup}" method="post" class="mt-5">
-      <button type="submit" class="btn btn-primary"><i data-lucide="qr-code" class="size-4"></i><span th:text="#{admin.account.2fa.setup}">Set up</span></button>
-    </form>
-
-    <div th:if="${totpSecret != null}" class="mt-5 grid gap-6 sm:grid-cols-[auto_1fr]">
-      <div class="size-44 rounded-xl bg-white p-2 ring-1 ring-ink-200 [&>svg]:size-full" th:utext="${totpQr}"></div>
-      <div>
-        <p class="text-sm text-ink-600 dark:text-ink-300" th:text="#{admin.account.2fa.scan}">Scan the code, or enter this key manually:</p>
-        <button type="button" class="mt-2 rounded-lg bg-ink-100 px-3 py-2 font-mono text-sm tracking-wider dark:bg-ink-800" th:attr="data-copy=${#strings.replace(totpSecret, ' ', '')}" th:text="${totpSecret}"></button>
-        <form th:action="@{/admin/account/2fa/enable}" method="post" class="mt-5 flex max-w-xs gap-2">
-          <input name="code" class="input text-center font-mono tracking-[0.3em]" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000" autofocus>
-          <button type="submit" class="btn btn-primary shrink-0" th:text="#{admin.account.2fa.enable}">Enable</button>
-        </form>
+  <div class="mt-8 space-y-4">
+    <!-- Profile -->
+    <form th:action="@{/admin/account/profile}" method="post" class="card settings-card">
+      <div class="settings-body">
+        <div>
+          <h2 class="settings-title"><i data-lucide="user-round" class="size-4"></i><span th:text="#{admin.account.profile}">Profile</span></h2>
+          <p class="settings-text" th:text="#{admin.account.display-name-hint}">Shown to other admins.</p>
+        </div>
+        <div class="max-w-sm">
+          <label for="displayName" class="label" th:text="#{admin.account.display-name}">Display name</label>
+          <input id="displayName" name="displayName" class="input" required maxlength="100" autocomplete="name" th:value="${user.displayName}">
+        </div>
       </div>
-    </div>
-
-    <form th:if="${user.totpEnabled}" th:action="@{/admin/account/2fa/disable}" method="post" class="mt-5 flex max-w-sm gap-2">
-      <input name="code" class="input text-center font-mono tracking-[0.3em]" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000" th:aria-label="#{admin.account.2fa.code}">
-      <button type="submit" class="btn btn-danger shrink-0" th:text="#{admin.account.2fa.disable}">Disable</button>
+      <div class="settings-foot">
+        <button type="submit" class="btn btn-primary btn-sm" th:text="#{admin.account.save-name}">Save</button>
+      </div>
     </form>
-  </section>
+
+    <!-- Password -->
+    <form th:action="@{/admin/account/password}" method="post" class="card settings-card">
+      <div class="settings-body">
+        <div>
+          <h2 class="settings-title"><i data-lucide="key-round" class="size-4"></i><span th:text="#{admin.account.password}">Password</span></h2>
+          <p class="settings-text" th:text="#{admin.account.password-hint(${minPasswordLength})}">At least 12 characters. You will be signed out everywhere.</p>
+        </div>
+        <div class="max-w-sm space-y-4">
+          <p th:if="${user.mustChangePassword}" class="alert alert-warn"><i data-lucide="triangle-alert" class="size-4 shrink-0"></i><span th:text="#{admin.flash.must-change-password}">Choose a new password to continue.</span></p>
+          <div>
+            <label for="current" class="label" th:text="#{admin.account.current}">Current</label>
+            <input id="current" name="current" type="password" class="input" required autocomplete="current-password">
+          </div>
+          <div>
+            <label for="next" class="label" th:text="#{admin.account.new}">New</label>
+            <input id="next" name="next" type="password" class="input" required th:minlength="${minPasswordLength}" autocomplete="new-password">
+          </div>
+          <div>
+            <label for="confirm" class="label" th:text="#{admin.account.confirm}">Confirm</label>
+            <input id="confirm" name="confirm" type="password" class="input" required th:minlength="${minPasswordLength}" autocomplete="new-password">
+          </div>
+        </div>
+      </div>
+      <div class="settings-foot">
+        <button type="submit" class="btn btn-primary btn-sm" th:text="#{admin.account.change}">Change password</button>
+      </div>
+    </form>
+
+    <!-- Two-factor -->
+    <section id="two-factor" class="card settings-card scroll-mt-6">
+      <div class="settings-body">
+        <div>
+          <h2 class="settings-title">
+            <i data-lucide="smartphone" class="size-4"></i><span th:text="#{admin.account.2fa}">Two-factor authentication</span>
+          </h2>
+          <p class="settings-text" th:text="#{admin.account.2fa.text}">Use an authenticator app such as Aegis, 2FAS or Google Authenticator.</p>
+        </div>
+        <div>
+          <p class="flex items-center gap-2 text-sm">
+            <span class="chip" th:classappend="${user.totpEnabled} ? 'chip-clean' : 'chip-suspicious'">
+              <i th:attr="data-lucide=${user.totpEnabled} ? 'shield-check' : 'shield-alert'" class="size-3"></i>
+              <span th:text="${user.totpEnabled} ? #{common.on} : #{common.off}">Off</span>
+            </span>
+            <span class="text-ink-500" th:text="${user.totpEnabled} ? #{admin.account.2fa-on.hint} : #{admin.account.2fa.off-text}"></span>
+          </p>
+
+          <div th:if="${totpSecret != null}" class="mt-5 flex flex-wrap items-start gap-5">
+            <div class="size-40 shrink-0 rounded-xl bg-white p-2 ring-1 ring-ink-200 dark:ring-ink-700 [&>svg]:size-full" th:utext="${totpQr}"></div>
+            <div class="min-w-0 flex-1 basis-56">
+              <p class="text-sm text-ink-600 dark:text-ink-300" th:text="#{admin.account.2fa.scan}">Scan the code, or enter this key manually:</p>
+              <button type="button" class="mt-2 max-w-full rounded-lg bg-ink-100 px-3 py-2 text-left font-mono text-sm tracking-wider break-all transition hover:bg-ink-200 dark:bg-ink-800 dark:hover:bg-ink-700" th:attr="data-copy=${#strings.replace(totpSecret, ' ', '')}" th:title="#{common.copy}" th:text="${totpSecret}"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <form th:if="${!user.totpEnabled and totpSecret == null}" th:action="@{/admin/account/2fa/setup}" method="post" class="settings-foot">
+        <button type="submit" class="btn btn-primary btn-sm"><i data-lucide="qr-code" class="size-3.5"></i><span th:text="#{admin.account.2fa.setup}">Set up</span></button>
+      </form>
+      <form th:if="${totpSecret != null}" th:action="@{/admin/account/2fa/enable}" method="post" class="settings-foot">
+        <input name="code" class="input input-sm w-36 text-center font-mono tracking-[0.3em]" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000" autofocus th:aria-label="#{admin.account.2fa.code}">
+        <button type="submit" class="btn btn-primary btn-sm" th:text="#{admin.account.2fa.enable}">Enable</button>
+      </form>
+      <form th:if="${user.totpEnabled}" th:action="@{/admin/account/2fa/disable}" method="post" class="settings-foot">
+        <input name="code" class="input input-sm w-36 text-center font-mono tracking-[0.3em]" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000" th:aria-label="#{admin.account.2fa.code}">
+        <button type="submit" class="btn btn-danger-soft btn-sm" th:text="#{admin.account.2fa.disable}">Disable</button>
+      </form>
+    </section>
+  </div>
 </main>
 </body>
 </html>

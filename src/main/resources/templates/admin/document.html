@@ -12,7 +12,9 @@
         <div class="mt-1.5 flex flex-wrap items-center gap-2">
           <span th:replace="~{admin/parts :: risk(${row.riskLevel()})}"></span>
           <span th:replace="~{admin/parts :: status(${row.status()})}"></span>
-          <span th:if="${blocked}" class="chip chip-dangerous"><i data-lucide="ban" class="size-3"></i><span th:text="#{admin.document.blocked}">Blocked hash</span></span>
+          <th:block th:with="bo=${blockedHashes.contains(row.sha256())}, bs=${row.sanitizedSha256() != null and blockedHashes.contains(row.sanitizedSha256())}, bkey=${bo and bs} ? 'admin.blocked.both' : (${bo} ? 'admin.blocked.original' : 'admin.blocked.sanitized')">
+            <span th:if="${bo or bs}" class="chip chip-dangerous cursor-default" tabindex="0" th:attr="data-hint=#{${bkey}}"><i data-lucide="ban" class="size-3"></i><span th:text="#{admin.document.blocked}">Blocked hash</span></span>
+          </th:block>
           <button type="button" class="rounded px-1 font-mono text-xs text-ink-400 transition hover:bg-ink-100 hover:text-ink-700 dark:hover:bg-ink-800 dark:hover:text-ink-200" th:attr="data-copy=${row.id()}" th:title="#{common.copy}" th:text="${row.id()}"></button>
         </div>
       </div>
@@ -146,9 +148,9 @@
       </section>
     </div>
 
-    <aside class="space-y-4">
+    <aside class="card space-y-6 p-5">
       <!-- Sharing -->
-      <section class="card p-5">
+      <section>
         <h2 class="panel-heading" th:text="#{admin.document.sharing}">Sharing</h2>
         <dl class="info-list">
           <div><dt th:text="#{admin.col.created}">Created</dt><dd><time data-local th:datetime="${row.createdAt()}"></time></dd></div>
@@ -161,7 +163,7 @@
       </section>
 
       <!-- File -->
-      <section class="card p-5">
+      <section>
         <h2 class="panel-heading" th:text="#{viewer.file}">File</h2>
         <dl class="info-list">
           <div><dt th:text="#{info.original-size}">Original size</dt><dd class="tabular-nums" th:text="${@formats.bytes(blob.originalSize)}"></dd></div>
@@ -173,7 +175,7 @@
       </section>
 
       <!-- Fingerprints -->
-      <section class="card p-5">
+      <section>
         <h2 class="panel-heading" th:text="#{viewer.hashes}">Fingerprints (SHA-256)</h2>
         <div class="space-y-2">
           <button type="button" class="hash-row" th:attr="data-copy=${blob.originalSha256}" th:title="#{common.copy}">

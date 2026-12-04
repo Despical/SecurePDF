@@ -181,6 +181,8 @@ function upload(): void {
 
   xhr.addEventListener('load', () => {
     busy = false;
+    // Finished: clearFile() below must not abort it, which would wipe the response and its message.
+    pending = null;
 
     if (xhr.status === 201 || xhr.status === 200) {
       const body = xhr.response as UploadResponse;
@@ -201,9 +203,9 @@ function upload(): void {
       return;
     }
 
+    const problem = xhr.response as { detail?: string; code?: string } | null;
     setStage('idle');
     clearFile();
-    const problem = xhr.response as { detail?: string; code?: string } | null;
 
     // A different key next time: the server did not store failed attempts, but a
     // rejected file (e.g. not a PDF) should not be retried with the same key anyway.

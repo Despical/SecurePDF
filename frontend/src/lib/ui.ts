@@ -478,6 +478,23 @@ function initToc(): void {
 /* ------------------------------------------------------------------ */
 
 /** Elements with data-hint show their text in a small box on hover and focus. */
+/**
+ * Shrinks a wrapped box to its longest line. A box that wraps keeps its full max width, so short
+ * lines left an empty strip on the right.
+ */
+function fitToText(box: HTMLElement): void {
+  const text = box.firstChild;
+  if (!text) return;
+  const range = document.createRange();
+  range.selectNodeContents(text);
+  const lines = [...range.getClientRects()];
+  if (lines.length < 2) return;
+  const widest = Math.max(...lines.map((line) => line.width));
+  const style = getComputedStyle(box);
+  const chrome = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
+  box.style.width = `${Math.ceil(widest + chrome)}px`;
+}
+
 function initHints(): void {
   let pop: HTMLElement | null = null;
 
@@ -493,6 +510,7 @@ function initHints(): void {
     pop.setAttribute('role', 'tooltip');
     pop.textContent = target.dataset.hint ?? '';
     document.body.append(pop);
+    fitToText(pop);
 
     const box = target.getBoundingClientRect();
     const margin = 8;

@@ -35,7 +35,7 @@
         </thead>
         <tbody>
           <tr th:if="${rows.isEmpty()}"><td colspan="7" class="py-12 text-center text-ink-400" th:text="#{admin.empty}">Nothing here yet.</td></tr>
-          <tr th:each="row : ${rows}" class="cursor-pointer">
+          <tr th:each="row : ${rows}" class="cursor-pointer" th:with="bo=${blockedHashes.contains(row.sha256())}, bs=${row.sanitizedSha256() != null and blockedHashes.contains(row.sanitizedSha256())}, bkey=${bo and bs} ? 'admin.blocked.both' : (${bo} ? 'admin.blocked.original' : 'admin.blocked.sanitized')">
             <td>
               <a th:href="@{/admin/documents/{id}(id=${row.id()})}" class="flex items-center gap-3">
                 <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-ink-100 text-ink-500 dark:bg-ink-800"><i data-lucide="file-text" class="size-4"></i></span>
@@ -45,6 +45,7 @@
                     <span th:attr="data-hint=#{admin.documents.flag.id}" th:text="${#strings.substring(row.id().toString(), 0, 8)}">0000</span>
                     <span th:if="${row.passwordProtected()}" class="row-flag" role="img" th:aria-label="#{admin.documents.flag.password}" th:attr="data-hint=#{admin.documents.flag.password}"><i data-lucide="lock" class="size-3.5"></i></span>
                     <span th:if="${row.oneTime()}" class="row-flag" role="img" th:aria-label="#{admin.documents.flag.one-time}" th:attr="data-hint=#{admin.documents.flag.one-time}"><i data-lucide="flame" class="size-3.5"></i></span>
+                    <span th:if="${bo or bs}" class="row-flag text-rose-500" role="img" th:aria-label="#{${bkey}}" th:attr="data-hint=#{${bkey}}"><i data-lucide="ban" class="size-3.5"></i></span>
                     <span th:unless="${row.filePresent()}" class="row-flag text-rose-400" role="img" th:aria-label="#{admin.documents.flag.no-file}" th:attr="data-hint=#{admin.documents.flag.no-file}"><i data-lucide="hard-drive" class="size-3.5"></i></span>
                   </span>
                 </span>

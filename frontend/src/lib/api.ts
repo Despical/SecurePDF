@@ -71,6 +71,8 @@ export interface RecentUpload {
   oneTime: boolean;
   /** SHA-256 of the original file, to spot the same file being picked again. */
   sha256?: string;
+  /** The share password this browser set, so the Share dialog can show it again; the server only has a hash. */
+  password?: string;
 }
 
 const RECENT_KEY = 'spdf:recent';

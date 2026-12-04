@@ -42,13 +42,13 @@
           </form>
           <form th:action="@{/admin/reports/{id}/resolve(id=${r.id()})}" method="post" th:attr="data-confirm=#{admin.reports.remove.confirm}" data-confirm-danger="true">
             <input type="hidden" name="remove" value="true">
-            <button type="submit" class="btn btn-danger btn-sm"><i data-lucide="trash-2" class="size-3.5"></i><span th:text="#{admin.reports.remove}">Remove document</span></button>
+            <button type="submit" class="btn btn-danger-soft btn-sm"><i data-lucide="trash-2" class="size-3.5"></i><span th:text="#{admin.reports.remove}">Remove document</span></button>
           </form>
         </div>
       </div>
     </li>
   </ul>
-  <div class="card mt-4" th:if="${rows.totalPages > 1}">
+  <div class="card mt-4 overflow-hidden" th:unless="${rows.isEmpty()}">
     <nav th:replace="~{admin/parts :: pager(${rows}, ${'&status=' + status})}"></nav>
   </div>
 </main>
