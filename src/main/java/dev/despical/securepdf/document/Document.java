@@ -78,16 +78,24 @@ public class Document {
 
     private boolean oneTime;
 
-    /** Whether visitors may change the pages for everyone; otherwise a change makes them a copy. */
+    /**
+     * Whether visitors may change the pages for everyone; otherwise a change makes them a copy.
+     */
     private boolean editable;
 
-    /** The link this one was copied from, when a visitor changed a view only link. */
+    /**
+     * The link this one was copied from, when a visitor changed a view only link.
+     */
     private UUID forkedFrom;
 
-    /** The pages of the blob a copy started with, comma separated; null for links that are not copies. */
+    /**
+     * The pages of the blob a copy started with, comma separated; null for links that are not copies.
+     */
     private String basePages;
 
-    /** A copy's marks as JSON, shown to everyone who opens it; null for links that are not copies. */
+    /**
+     * A copy's marks as JSON, shown to everyone who opens it; null for links that are not copies.
+     */
     private String marks;
 
     @Column(nullable = false, length = 64)
@@ -110,10 +118,14 @@ public class Document {
 
     private Instant closedAt;
 
-    /** The blob's pages in the order the uploader chose (1-based, comma separated); null when unchanged. */
+    /**
+     * The blob's pages in the order the uploader chose (1-based, comma separated); null when unchanged.
+     */
     private String pageOrder;
 
-    /** SHA-256 of the file with the uploader's page order, when there is one. */
+    /**
+     * SHA-256 of the file with the uploader's page order, when there is one.
+     */
     @Column(name = "page_file_sha256", length = 64)
     private String pageFileSha256;
 
@@ -135,19 +147,25 @@ public class Document {
             : Arrays.stream(pageOrder.split(",")).map(Integer::valueOf).toList();
     }
 
-    /** Pages of the blob this link may show: all of them, or for a copy the ones it started with. */
+    /**
+     * Pages of the blob this link may show: all of them, or for a copy the ones it started with.
+     */
     public List<Integer> allowedPages() {
         return basePages == null || basePages.isBlank()
             ? java.util.stream.IntStream.rangeClosed(1, blob.getPageCount()).boxed().toList()
             : Arrays.stream(basePages.split(",")).map(Integer::valueOf).toList();
     }
 
-    /** Pages of the blob shown now, in order. */
+    /**
+     * Pages of the blob shown now, in order.
+     */
     public List<Integer> shownPages() {
         return hasPageEdits() ? pageOrderList() : allowedPages();
     }
 
-    /** Storage key of the edited file, null without page edits. */
+    /**
+     * Storage key of the edited file, null without page edits.
+     */
     public String pageFileKey() {
         return hasPageEdits() ? pageFileKey(id, pageFileSha256) : null;
     }
@@ -156,18 +174,24 @@ public class Document {
         return "pages/" + id + "-" + sha256 + ".pdf";
     }
 
-    /** Changes with the file, so cached copies of an older page order are not reused. */
+    /**
+     * Changes with the file, so cached copies of an older page order are not reused.
+     */
     public String fileVersion() {
         return hasPageEdits() ? pageFileSha256.substring(0, 12) : null;
     }
 
-    /** Address of the PDF for the viewer, with a file token. */
+    /**
+     * Address of the PDF for the viewer, with a file token.
+     */
     public String fileUrl(String token) {
         String version = fileVersion();
         return "/files/" + id + "?t=" + token + (version == null ? "" : "&v=" + version);
     }
 
-    /** Pages everyone sees: the uploader's selection, or every page of the blob. */
+    /**
+     * Pages everyone sees: the uploader's selection, or every page of the blob.
+     */
     public int pageCount() {
         return hasPageEdits() ? pageOrderList().size() : blob.getPageCount();
     }

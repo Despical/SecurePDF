@@ -30,7 +30,13 @@ import java.util.UUID;
  * <p>
  * Created at 02.12.2026
  */
-public record DocumentStatusResponse(UUID id, DocumentStatus status, Instant createdAt, Instant expiresAt,
-                                     boolean passwordProtected, boolean oneTime,
-                                     boolean editable) {
+public record DocumentStatusResponse(
+    UUID id,
+    DocumentStatus status,
+    Instant createdAt,
+    Instant expiresAt,
+    boolean passwordProtected,
+    boolean oneTime,
+    boolean editable
+) {
 }

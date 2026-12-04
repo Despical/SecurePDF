@@ -74,8 +74,12 @@ public class AdminSettingsController {
     }
 
     @PostMapping("/admin/settings")
-    public String save(@Valid @ModelAttribute("form") RuntimeSettings form, BindingResult binding,
-                       @AuthenticationPrincipal AdminPrincipal me, Model model) {
+    public String save(
+        @Valid @ModelAttribute("form") RuntimeSettings form,
+        BindingResult binding,
+        @AuthenticationPrincipal AdminPrincipal me,
+        Model model
+    ) {
         if (binding.hasErrors()) {
             model.addAttribute("error", "admin.error.settings-invalid");
             model.addAttribute("hardMaxMb", properties.upload().hardMaxSize().toMegabytes());
@@ -101,12 +105,15 @@ public class AdminSettingsController {
     }
 
     @GetMapping("/admin/audit")
-    public String audit(@RequestParam(required = false) String actor,
-                        @RequestParam(required = false) AuditAction action,
-                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-                        @RequestParam(required = false) String tz,
-                        @RequestParam(defaultValue = "0") int page, Model model) {
+    public String audit(
+        @RequestParam(required = false) String actor,
+        @RequestParam(required = false) AuditAction action,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+        @RequestParam(required = false) String tz,
+        @RequestParam(defaultValue = "0") int page,
+        Model model
+    ) {
         String who = actor == null || actor.isBlank() ? null : actor.strip();
         ZoneId zone = zoneOf(tz);
         Instant start = from == null ? null : from.atStartOfDay(zone).toInstant();
@@ -124,7 +131,9 @@ public class AdminSettingsController {
         return "admin/audit";
     }
 
-    /** The admin's own time zone, sent by the browser, so a day means their day. */
+    /**
+     * The admin's own time zone, sent by the browser, so a day means their day.
+     */
     private static ZoneId zoneOf(String tz) {
         try {
             return tz == null || tz.isBlank() ? ZoneOffset.UTC : ZoneId.of(tz);

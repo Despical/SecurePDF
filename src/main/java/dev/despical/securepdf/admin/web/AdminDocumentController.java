@@ -62,9 +62,12 @@ public class AdminDocumentController {
     private final AdminMapper mapper;
 
     @GetMapping("/admin/documents")
-    public String list(@RequestParam(required = false) String q,
-                       @RequestParam(required = false) DocumentStatus status,
-                       @RequestParam(defaultValue = "0") int page, Model model) {
+    public String list(
+        @RequestParam(required = false) String q,
+        @RequestParam(required = false) DocumentStatus status,
+        @RequestParam(defaultValue = "0") int page,
+        Model model
+    ) {
         String query = q == null || q.isBlank() ? null : q.strip();
         Page<Document> result = documents.search(status, query,
             PageRequest.of(Math.max(page, 0), PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt")));
@@ -94,18 +97,23 @@ public class AdminDocumentController {
     }
 
     @PostMapping("/admin/documents/{id}/remove")
-    public String remove(@PathVariable UUID id, @RequestParam(defaultValue = "false") boolean block,
-                         @RequestParam(defaultValue = "") String reason,
-                         @AuthenticationPrincipal AdminPrincipal me) {
+    public String remove(
+        @PathVariable UUID id,
+        @RequestParam(defaultValue = "false") boolean block,
+        @RequestParam(defaultValue = "") String reason,
+        @AuthenticationPrincipal AdminPrincipal me
+    ) {
         moderation.removeDocument(id, block, reason, me);
         return "redirect:/admin/documents/" + id + "?flash=admin.flash.document-removed";
     }
 
     @PostMapping("/admin/documents/bulk-remove")
-    public String bulkRemove(@RequestParam(name = "ids", required = false) List<UUID> ids,
-                             @RequestParam(defaultValue = "false") boolean block,
-                             @RequestParam(defaultValue = "") String reason,
-                             @AuthenticationPrincipal AdminPrincipal me) {
+    public String bulkRemove(
+        @RequestParam(name = "ids", required = false) List<UUID> ids,
+        @RequestParam(defaultValue = "false") boolean block,
+        @RequestParam(defaultValue = "") String reason,
+        @AuthenticationPrincipal AdminPrincipal me
+    ) {
         List<UUID> selected = ids == null ? List.of() : ids.stream().distinct().limit(BULK_LIMIT).toList();
 
         for (UUID id : selected) {

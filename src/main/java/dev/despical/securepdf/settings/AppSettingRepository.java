@@ -21,6 +21,12 @@ package dev.despical.securepdf.settings;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 /**
+ * Stores the settings an admin can change while the site runs, such as the default retention or whether uploads are
+ * open.
+ *
+ * Each setting is one row: its key, its value as text, and who changed it last and when. Settings that were never
+ * changed have no row and use the defaults from the application's configuration.
+ *
  * @author Despical
  * <p>
  * Created at 02.12.2026

@@ -16,3 +16,12 @@ Feature: Admin sign-in
     And adds the admin "helper" through the admins page
     Then the response status is 200
     And "helper" is an admin
+
+  Scenario: An admin removes several documents at once
+    Given an owner "moderator" with the password "a-long-enough-password"
+    When I upload a PDF with 2 pages
+    And I upload a PDF with 3 pages
+    And "moderator" signs in through the sign-in form with "a-long-enough-password"
+    And removes the uploaded documents together from the documents page
+    Then the documents page says "2 documents removed."
+    And the uploaded documents are removed

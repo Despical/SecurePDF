@@ -149,7 +149,9 @@ public class AdminUserService {
         audit.record(actor.username(), AuditAction.TOTP_RESET, user.getUsername(), null);
     }
 
-    /** The name other admins see in the sidebar, the admins list and the audit log. */
+    /**
+     * The name other admins see in the sidebar, the admins list and the audit log.
+     */
     @Transactional
     public void changeDisplayName(AdminPrincipal actor, String displayName) {
         String name = displayName == null ? "" : displayName.strip();

@@ -43,11 +43,15 @@ public class AuthCookies {
     public static final String ACCESS = "spdf_at";
     public static final String REFRESH = "spdf_rt";
     public static final String PENDING_2FA = "spdf_2fa";
-    /** Carries the "remember this device" choice across the 2FA step. */
+    /**
+     * Carries the "remember this device" choice across the 2FA step.
+     */
     public static final String PENDING_REMEMBER = "spdf_2fa_rm";
     public static final String CSRF = "spdf_csrf";
 
-    /** A negative max age leaves Max-Age out, so the cookie lasts until the browser closes. */
+    /**
+     * A negative max age leaves Max-Age out, so the cookie lasts until the browser closes.
+     */
     private static final Duration SESSION = Duration.ofSeconds(-1);
 
     private final AppProperties properties;
@@ -61,7 +65,9 @@ public class AuthCookies {
         add(response, REFRESH, refreshToken, "/admin", remember ? properties.security().refreshTokenTtl() : SESSION);
     }
 
-    /** Drops the CSRF token so the first page after signing in gets a fresh one. */
+    /**
+     * Drops the CSRF token so the first page after signing in gets a fresh one.
+     */
     public void clearCsrf(HttpServletResponse response) {
         add(response, CSRF, "", "/", Duration.ZERO);
     }

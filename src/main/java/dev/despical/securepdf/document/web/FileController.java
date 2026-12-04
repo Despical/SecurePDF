@@ -55,9 +55,12 @@ public class FileController {
     private final AppProperties properties;
 
     @GetMapping("/files/{id}")
-    public ResponseEntity<Resource> file(@PathVariable UUID id, @RequestParam("t") String token,
-                                         @RequestParam(defaultValue = "false") boolean download,
-                                         @RequestHeader(value = "X-Delete-Token", required = false) String deleteToken) {
+    public ResponseEntity<Resource> file(
+        @PathVariable UUID id,
+        @RequestParam("t") String token,
+        @RequestParam(defaultValue = "false") boolean download,
+        @RequestHeader(value = "X-Delete-Token", required = false) String deleteToken
+    ) {
         // Only the uploader, sending the delete token, gets the file with every page.
         DocumentService.StoredFile file = documentService.resolveFile(id, token, deleteToken);
 

@@ -32,8 +32,14 @@ import java.util.UUID;
  * <p>
  * Created at 02.12.2026
  */
-public record AdminPrincipal(UUID id, String username, String displayName, AdminRole role, boolean totpEnabled,
-                             boolean mustChangePassword) {
+public record AdminPrincipal(
+    UUID id,
+    String username,
+    String displayName,
+    AdminRole role,
+    boolean totpEnabled,
+    boolean mustChangePassword
+) {
 
     public static AdminPrincipal of(AdminUser user) {
         return new AdminPrincipal(user.getId(), user.getUsername(), user.getDisplayName(), user.getRole(),

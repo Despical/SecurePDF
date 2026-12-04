@@ -63,9 +63,14 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, JWTService jwtService,
-                                            RefreshTokenService refreshTokens, AdminUserRepository admins,
-                                            AuthCookies cookies, AppProperties properties) throws Exception {
+    SecurityFilterChain securityFilterChain(
+        HttpSecurity http,
+        JWTService jwtService,
+        RefreshTokenService refreshTokens,
+        AdminUserRepository admins,
+        AuthCookies cookies,
+        AppProperties properties
+    ) throws Exception {
         CookieCsrfTokenRepository csrfRepository = new CookieCsrfTokenRepository();
         csrfRepository.setCookieName(AuthCookies.CSRF);
         csrfRepository.setCookieCustomizer(cookie -> cookie

@@ -67,7 +67,9 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class DocumentService {
 
-    /** The resolution a report gets when the moderators took the document down over it. */
+    /**
+     * The resolution a report gets when the moderators took the document down over it.
+     */
     private static final String REPORT_REMOVED = "REMOVED";
 
     private static final int FILENAME_LIMIT = 200;
@@ -152,8 +154,14 @@ public class DocumentService {
         }
     }
 
-    private Document createDocument(PDFBlob blob, String filename, UploadOptions options, int retentionDays,
-                                      String deleteToken, HttpServletRequest request) {
+    private Document createDocument(
+        PDFBlob blob,
+        String filename,
+        UploadOptions options,
+        int retentionDays,
+        String deleteToken,
+        HttpServletRequest request
+    ) {
         Instant now = Instant.now();
         Document document = new Document();
         document.setBlobSha256(blob.getOriginalSha256());
@@ -302,7 +310,9 @@ public class DocumentService {
             viewLog.devices(id));
     }
 
-    /** Counts a download of the file, plain or edited. */
+    /**
+     * Counts a download of the file, plain or edited.
+     */
     @Transactional
     public void registerDownload(UUID id) {
         documents.incrementDownloads(id);

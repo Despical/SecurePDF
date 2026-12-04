@@ -101,8 +101,13 @@ public class PageLayoutService {
      * @param marksJson the copy's marks, already checked
      */
     @Transactional
-    public VisitorEdit fork(UUID id, String accessToken, List<Integer> pages, String marksJson,
-                            HttpServletRequest request) {
+    public VisitorEdit fork(
+        UUID id,
+        String accessToken,
+        List<Integer> pages,
+        String marksJson,
+        HttpServletRequest request
+    ) {
         Document document = documentService.requireVisitor(id, accessToken);
         List<Integer> keep = pages == null ? document.shownPages() : pages;
 
@@ -170,13 +175,17 @@ public class PageLayoutService {
         }
     }
 
-    /** Brings every page back, in the uploaded order. */
+    /**
+     * Brings every page back, in the uploaded order.
+     */
     @Transactional
     public Layout reset(UUID id, String deleteToken) {
         return reset(documentService.requireUploader(id, deleteToken));
     }
 
-    /** Removes the edited file of a link that was deleted or expired. */
+    /**
+     * Removes the edited file of a link that was deleted or expired.
+     */
     @Transactional
     public void discard(Document document) {
         String key = document.pageFileKey();

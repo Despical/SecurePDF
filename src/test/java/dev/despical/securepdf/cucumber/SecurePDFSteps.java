@@ -269,7 +269,9 @@ public class SecurePDFSteps {
             .isEqualTo(403);
     }
 
-    /** The layout the uploader's page change returned, with the link's access token. */
+    /**
+     * The layout the uploader's page change returned, with the link's access token.
+     */
     private JsonNode uploaderLayout;
 
     @And("a visitor keeps pages {string}")
@@ -329,7 +331,9 @@ public class SecurePDFSteps {
     private static final String MARK = "{\"id\":\"mark-one\",\"page\":%d,\"style\":\"highlight\",\"color\":\"#facc15\","
         + "\"rects\":[{\"x\":0.1,\"y\":0.1,\"w\":0.3,\"h\":0.02}],\"text\":\"Hello\",\"createdAt\":1}";
 
-    /** The copy a visitor's mark made, kept for the steps after it. */
+    /**
+     * The copy a visitor's mark made, kept for the steps after it.
+     */
     private JsonNode copy;
 
     @And("a visitor marks page {int} of the link")
@@ -543,6 +547,44 @@ public class SecurePDFSteps {
             assertThat(user.getUsername()).isEqualTo(username);
             assertThat(user.getRole()).isEqualTo(AdminRole.ADMIN);
         });
+    }
+
+    private List<UUID> uploadedIds() throws Exception {
+        List<UUID> ids = new ArrayList<>();
+
+        for (MockHttpServletResponse response : responses) {
+            if (response.getStatus() == 201 && response.getContentAsString().contains("deleteToken")) {
+                ids.add(UUID.fromString(json(response).get("id").asString()));
+            }
+        }
+
+        return ids;
+    }
+
+    @And("removes the uploaded documents together from the documents page")
+    public void bulkRemove() throws Exception {
+        String token = formToken("/admin/documents");
+        MockHttpServletRequestBuilder request = post("/admin/documents/bulk-remove").param("_csrf", token);
+
+        for (UUID id : uploadedIds()) {
+            request.param("ids", id.toString());
+        }
+
+        MockHttpServletResponse removed = browse(request);
+        assertThat(removed.getStatus()).isEqualTo(302);
+        responses.add(browse(get(removed.getRedirectedUrl())));
+    }
+
+    @Then("the documents page says {string}")
+    public void documentsPageSays(String text) throws Exception {
+        assertThat(last().getStatus()).isEqualTo(200);
+        assertThat(last().getContentAsString(StandardCharsets.UTF_8)).contains(text).contains("</html>");
+    }
+
+    @And("the uploaded documents are removed")
+    public void uploadedRemoved() throws Exception {
+        assertThat(uploadedIds()).hasSize(2).allSatisfy(id ->
+            assertThat(documents.findById(id).orElseThrow().getStatus()).isEqualTo(DocumentStatus.REMOVED));
     }
 
     @When("I open {string} without signing in")

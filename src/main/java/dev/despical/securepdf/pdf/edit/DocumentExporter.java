@@ -48,8 +48,14 @@ public class DocumentExporter {
      * @param metadata      new metadata, or {@code null} to keep the file's own
      * @param stripMetadata remove all metadata instead
      */
-    public void write(Path source, List<MarkPainter.Mark> marks, List<Integer> pages,
-                      MetadataEditor.MetadataChanges metadata, boolean stripMetadata, OutputStream output) {
+    public void write(
+        Path source,
+        List<MarkPainter.Mark> marks,
+        List<Integer> pages,
+        MetadataEditor.MetadataChanges metadata,
+        boolean stripMetadata,
+        OutputStream output
+    ) {
         try (PDDocument document = PDFSanitizer.load(source)) {
             if (!marks.isEmpty()) {
                 MarkPainter.paint(document, marks);

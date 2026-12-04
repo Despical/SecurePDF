@@ -63,10 +63,14 @@ public class AdminAuthController {
     }
 
     @PostMapping("/admin/login")
-    public String login(@RequestParam(defaultValue = "") String username,
-                        @RequestParam(defaultValue = "") String password,
-                        @RequestParam(defaultValue = "false") boolean remember,
-                        HttpServletRequest request, HttpServletResponse response, Model model) {
+    public String login(
+        @RequestParam(defaultValue = "") String username,
+        @RequestParam(defaultValue = "") String password,
+        @RequestParam(defaultValue = "false") boolean remember,
+        HttpServletRequest request,
+        HttpServletResponse response,
+        Model model
+    ) {
         if (!allowAttempt(request, response, model)) {
             return "admin/login";
         }
@@ -97,10 +101,14 @@ public class AdminAuthController {
     }
 
     @PostMapping("/admin/login/2fa")
-    public String secondFactor(@CookieValue(name = AuthCookies.PENDING_2FA, required = false) String pending,
-                               @CookieValue(name = AuthCookies.PENDING_REMEMBER, required = false) String remember,
-                               @RequestParam(defaultValue = "") String code,
-                               HttpServletRequest request, HttpServletResponse response, Model model) {
+    public String secondFactor(
+        @CookieValue(name = AuthCookies.PENDING_2FA, required = false) String pending,
+        @CookieValue(name = AuthCookies.PENDING_REMEMBER, required = false) String remember,
+        @RequestParam(defaultValue = "") String code,
+        HttpServletRequest request,
+        HttpServletResponse response,
+        Model model
+    ) {
         if (!allowAttempt(request, response, model)) {
             return "admin/login-2fa";
         }
@@ -130,9 +138,11 @@ public class AdminAuthController {
     }
 
     @PostMapping("/admin/logout")
-    public String logout(@AuthenticationPrincipal AdminPrincipal principal,
-                         @CookieValue(name = AuthCookies.REFRESH, required = false) String refreshToken,
-                         HttpServletResponse response) {
+    public String logout(
+        @AuthenticationPrincipal AdminPrincipal principal,
+        @CookieValue(name = AuthCookies.REFRESH, required = false) String refreshToken,
+        HttpServletResponse response
+    ) {
         refreshTokens.revoke(refreshToken);
         cookies.clearSession(response);
 

@@ -74,7 +74,9 @@ public class PwnedPDF {
     private final AppProperties properties;
     private final Map<String, byte[]> cache = new ConcurrentHashMap<>();
 
-    /** The PDF in {@code locale}'s language (English or Turkish). */
+    /**
+     * The PDF in {@code locale}'s language (English or Turkish).
+     */
     public byte[] bytes(Locale locale) {
         Locale language = "tr".equals(locale.getLanguage()) ? Locale.forLanguageTag("tr") : Locale.ENGLISH;
         return cache.computeIfAbsent(language.getLanguage(), _ -> build(language)).clone();
@@ -189,7 +191,15 @@ public class PwnedPDF {
         return messages.getMessage(key, null, locale);
     }
 
-    private static void write(PDPageContentStream content, PDFont font, float size, Color color, float x, float y, String value)
+    private static void write(
+        PDPageContentStream content,
+        PDFont font,
+        float size,
+        Color color,
+        float x,
+        float y,
+        String value
+    )
         throws IOException {
         content.beginText();
         content.setFont(font, size);
@@ -199,8 +209,16 @@ public class PwnedPDF {
         content.endText();
     }
 
-    private static void centered(PDPageContentStream content, PDFont font, float size, Color color, float pageWidth, float y,
-                                 String value, float shift) throws IOException {
+    private static void centered(
+        PDPageContentStream content,
+        PDFont font,
+        float size,
+        Color color,
+        float pageWidth,
+        float y,
+        String value,
+        float shift
+    ) throws IOException {
         float textWidth = font.getStringWidth(value) / 1000 * size;
         write(content, font, size, color, (pageWidth - textWidth) / 2 + shift, y, value);
     }

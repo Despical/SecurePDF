@@ -101,8 +101,13 @@ public class GlobalExceptionHandler {
         return respond(request, response, HttpStatus.INTERNAL_SERVER_ERROR, ErrorCode.INTERNAL);
     }
 
-    private Object respond(HttpServletRequest request, HttpServletResponse response, HttpStatus status,
-                           ErrorCode code, Object... arguments) {
+    private Object respond(
+        HttpServletRequest request,
+        HttpServletResponse response,
+        HttpStatus status,
+        ErrorCode code,
+        Object... arguments
+    ) {
         String message = messageSource.getMessage(code.key(), arguments, code.key(), LocaleContextHolder.getLocale());
 
         if (request.getRequestURI().startsWith("/api/")) {

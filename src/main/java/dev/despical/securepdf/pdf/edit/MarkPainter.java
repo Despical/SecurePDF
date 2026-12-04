@@ -147,7 +147,9 @@ public final class MarkPainter {
         return new PDRectangle(x, y, (float) ((right - left) * crop.getWidth()), (float) ((bottom - top) * crop.getHeight()));
     }
 
-    /** A point on the shown page, as a point on the page before its {@code /Rotate} (top left origin). */
+    /**
+     * A point on the shown page, as a point on the page before its {@code /Rotate} (top left origin).
+     */
     private static double[] unrotate(double u, double v, int rotation) {
         return switch (rotation) {
             case 90 -> new double[] {v, 1 - u};
