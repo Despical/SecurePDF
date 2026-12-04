@@ -56,6 +56,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import tools.jackson.databind.json.JsonMapper;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
@@ -94,6 +95,7 @@ public class DocumentApiController {
     private final AbuseReportService reports;
     private final StatsService stats;
     private final AppProperties properties;
+    private final JsonMapper jsonMapper;
 
     @Operation(summary = "Upload a PDF", description = """
         Scans, sanitizes and stores the file. Send an Idempotency-Key header to make retries safe: \
@@ -175,13 +177,47 @@ public class DocumentApiController {
         }
 
         PageLayoutService.VisitorEdit edit = pageLayouts.saveAsVisitor(id, accessToken, request.pages(), servletRequest);
-        DocumentService.Fork fork = edit.fork();
-        return toLayout(edit.layout(), fork == null ? null : new PageLayoutResponse.Fork(
+        return toLayout(edit.layout(), forkOf(edit.fork()));
+    }
+
+    @Operation(summary = "Make a copy of a link", description = """
+        A visitor sends the access token of the viewer page and gets a new link of their own, with its         delete token: the same file, the given marks and, optionally, only the given pages of the uploaded         file. The viewer does this when someone marks or changes a view only link.""")
+    @PostMapping("/documents/{id}/fork")
+    public PageLayoutResponse fork(@PathVariable UUID id,
+                                   @RequestHeader(ACCESS_TOKEN_HEADER) String accessToken,
+                                   @Valid @RequestBody ForkRequest request,
+                                   HttpServletRequest servletRequest) {
+        if (request.pages() != null && request.pages().stream().anyMatch(page -> page == null || page < 1)) {
+            throw ApiException.badRequest(ErrorCode.VALIDATION);
+        }
+
+        PageLayoutService.VisitorEdit edit = pageLayouts.fork(id, accessToken, request.pages(),
+            marksJson(request.marks()), servletRequest);
+        return toLayout(edit.layout(), forkOf(edit.fork()));
+    }
+
+    @Operation(summary = "Replace the marks of a copy", description = """
+        Owner of a copy only: send its delete token. Everyone who opens the copy sees these marks.""")
+    @PutMapping("/documents/{id}/marks")
+    public ResponseEntity<Void> updateMarks(@PathVariable UUID id,
+                                            @RequestHeader(DELETE_TOKEN_HEADER) String deleteToken,
+                                            @Valid @RequestBody MarksRequest request) {
+        documentService.updateMarks(id, deleteToken, marksJson(request.marks()));
+        return ResponseEntity.noContent().build();
+    }
+
+    /** The checked marks as stored; null when there are none. */
+    private String marksJson(List<SharedMark> marks) {
+        return marks == null || marks.isEmpty() ? null : jsonMapper.writeValueAsString(marks);
+    }
+
+    private PageLayoutResponse.Fork forkOf(DocumentService.Fork fork) {
+        return fork == null ? null : new PageLayoutResponse.Fork(
             fork.document().getId(),
             properties.baseUrlNoSlash() + "/d/" + ShortId.encode(fork.document().getId()),
             fork.deleteToken(),
             fork.document().getExpiresAt(),
-            fork.document().getCreatedAt()));
+            fork.document().getCreatedAt());
     }
 
     @Operation(summary = "Bring every page back for everyone", description = "Uploader only: send the delete token.")

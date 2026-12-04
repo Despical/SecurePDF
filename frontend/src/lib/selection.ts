@@ -24,6 +24,8 @@ export interface Mark {
 }
 
 export class MarkStore {
+  /** Told about every change, e.g. to keep a copy's marks on the server. */
+  static onSave: ((store: MarkStore) => void) | null = null;
   private readonly key: string;
   private marks: Mark[];
 
@@ -102,6 +104,7 @@ export class MarkStore {
     } catch {
       /* storage disabled */
     }
+    MarkStore.onSave?.(this);
   }
 }
 

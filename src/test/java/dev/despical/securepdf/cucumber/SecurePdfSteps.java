@@ -326,6 +326,56 @@ public class SecurePdfSteps {
             .content("{\"pages\":[" + pages + "]}")).andReturn().getResponse());
     }
 
+    private static final String MARK = "{\"id\":\"mark-one\",\"page\":%d,\"style\":\"highlight\",\"color\":\"#facc15\","
+        + "\"rects\":[{\"x\":0.1,\"y\":0.1,\"w\":0.3,\"h\":0.02}],\"text\":\"Hello\",\"createdAt\":1}";
+
+    /** The copy a visitor's mark made, kept for the steps after it. */
+    private JsonNode copy;
+
+    @And("a visitor marks page {int} of the link")
+    public void visitorMarks(int page) throws Exception {
+        uploaderLayout = json(last());
+        responses.add(mvc.perform(post("/api/v1/documents/" + json(responses.getFirst()).get("id").asString() + "/fork")
+            .header("X-Access-Token", uploaderLayout.get("accessToken").asString())
+            .contentType("application/json")
+            .content("{\"marks\":[" + MARK.formatted(page) + "]}")).andReturn().getResponse());
+        copy = json(last()).get("fork");
+    }
+
+    @And("the copy's page carries the mark")
+    public void copyCarriesMark() throws Exception {
+        assertThat(copyPage()).contains("data-marks=").contains("mark-one");
+    }
+
+    @And("the copy's page carries no marks")
+    public void copyCarriesNoMarks() throws Exception {
+        assertThat(copyPage()).doesNotContain("mark-one").doesNotContain("data-marks=");
+    }
+
+    private String copyPage() throws Exception {
+        String path = java.net.URI.create(copy.get("url").asString()).getPath();
+        MockHttpServletResponse page = mvc.perform(get(path)).andReturn().getResponse();
+        assertThat(page.getStatus()).isEqualTo(200);
+        return page.getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    @When("the copy's owner removes every mark")
+    public void copyOwnerRemovesMarks() throws Exception {
+        responses.add(mvc.perform(put("/api/v1/documents/" + copy.get("id").asString() + "/marks")
+            .header("X-Delete-Token", copy.get("deleteToken").asString())
+            .contentType("application/json")
+            .content("{\"marks\":[]}")).andReturn().getResponse());
+    }
+
+    @When("the uploader tries to keep marks on the original")
+    public void uploaderKeepsMarks() throws Exception {
+        JsonNode uploaded = json(responses.getFirst());
+        responses.add(mvc.perform(put("/api/v1/documents/" + uploaded.get("id").asString() + "/marks")
+            .header("X-Delete-Token", uploaded.get("deleteToken").asString())
+            .contentType("application/json")
+            .content("{\"marks\":[" + MARK.formatted(1) + "]}")).andReturn().getResponse());
+    }
+
     private void changePages(String deleteToken, String pages) throws Exception {
         responses.add(mvc.perform(put("/api/v1/documents/" + json(responses.getFirst()).get("id").asString() + "/page-order")
             .header("X-Delete-Token", deleteToken)

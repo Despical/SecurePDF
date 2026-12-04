@@ -47,6 +47,7 @@ public record DocumentView(
     boolean passwordProtected,
     boolean editable,
     String forkedFrom,
+    String marks,
     long viewCount,
     long downloadCount,
     long originalSize,

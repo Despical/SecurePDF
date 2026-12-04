@@ -441,6 +441,21 @@ public class DocumentService {
     }
 
     /**
+     * Replaces the marks of a copy. Only copies keep marks on the server; other links keep them in each
+     * visitor's browser.
+     */
+    @Transactional
+    public void updateMarks(UUID id, String deleteToken, String marksJson) {
+        Document document = requireUploader(id, deleteToken);
+
+        if (document.getBasePages() == null) {
+            throw ApiException.forbidden();
+        }
+
+        document.setMarks(marksJson);
+    }
+
+    /**
      * Checks the access token a viewer page hands out, so only someone who opened the link (and its
      * password, if any) can change it or copy it.
      */

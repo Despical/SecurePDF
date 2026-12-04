@@ -93,6 +93,29 @@ public class PageLayoutService {
         return new VisitorEdit(save(fork.document(), pages), fork);
     }
 
+    /**
+     * A copy a visitor asked for: their marks, and optionally the pages they kept, on a new link of their
+     * own. It works on any link the visitor could open, editable or not.
+     *
+     * @param pages     pages of the uploaded file to keep, or null for the pages the link shows
+     * @param marksJson the copy's marks, already checked
+     */
+    @Transactional
+    public VisitorEdit fork(UUID id, String accessToken, List<Integer> pages, String marksJson,
+                            HttpServletRequest request) {
+        Document document = documentService.requireVisitor(id, accessToken);
+        List<Integer> keep = pages == null ? document.shownPages() : pages;
+
+        if (keep.isEmpty() || keep.stream().distinct().count() != keep.size()
+            || !document.shownPages().containsAll(keep)) {
+            throw ApiException.badRequest(ErrorCode.VALIDATION);
+        }
+
+        DocumentService.Fork fork = documentService.fork(document, request);
+        fork.document().setMarks(marksJson);
+        return new VisitorEdit(save(fork.document(), keep), fork);
+    }
+
     private Layout save(Document document, List<Integer> pages) {
         UUID id = document.getId();
         PdfBlob blob = document.getBlob();

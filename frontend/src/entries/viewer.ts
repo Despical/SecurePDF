@@ -731,42 +731,56 @@ async function saveVisitorPages(next: number[], message: string): Promise<void> 
     return;
   }
 
-  const call = request(`/api/v1/documents/${doc.id}/page-order`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', 'X-Access-Token': doc.token },
-    body: JSON.stringify({ pages: next }),
-  });
-
   if (linkEditable) {
-    await applyLayout(call, message);
+    await applyLayout(request(`/api/v1/documents/${doc.id}/page-order`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-Access-Token': doc.token },
+      body: JSON.stringify({ pages: next }),
+    }), message);
     return;
   }
+
+  // The marks go along to where their pages are in the copy; marks on a dropped page stay behind.
+  const shown = shownOrder();
+  const carried = marks.all()
+    .map((mark) => ({ ...mark, page: next.indexOf(shown[mark.page - 1]) + 1 }))
+    .filter((mark) => mark.page > 0);
 
   savingPages = true;
   thumbList.classList.add('is-saving');
 
   try {
-    const { fork } = await (await call).json() as ForkedLayout;
-    if (!fork) throw new Error('no copy');
-    rememberUpload({
-      id: fork.id,
-      name: doc.name,
-      url: fork.url,
-      deleteToken: fork.deleteToken,
-      expiresAt: fork.expiresAt,
-      riskLevel: app.dataset.risk ?? 'CLEAN',
-      removedCount: Number(app.dataset.removed) || 0,
-      createdAt: fork.createdAt,
-      oneTime: false,
-    });
-    sessionStorage.setItem('spdf:forked', fork.id);
-    window.location.href = viewerPath(fork.id);
+    await openFork({ pages: next, marks: carried });
   } catch (error) {
     toast(error instanceof ApiError ? error.message : t('error.generic'), 'circle-x', 'error');
     resetVisitorRail();
     savingPages = false;
     thumbList.classList.remove('is-saving');
   }
+}
+
+/** Copies a view only link with the given pages and marks, and moves the visitor to the copy. */
+async function openFork(body: { pages?: number[]; marks: Mark[] }): Promise<void> {
+  const response = await request(`/api/v1/documents/${doc.id}/fork`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Access-Token': doc.token },
+    body: JSON.stringify(body),
+  });
+  const { fork } = await response.json() as ForkedLayout;
+  if (!fork) throw new Error('no copy');
+  rememberUpload({
+    id: fork.id,
+    name: doc.name,
+    url: fork.url,
+    deleteToken: fork.deleteToken,
+    expiresAt: fork.expiresAt,
+    riskLevel: app.dataset.risk ?? 'CLEAN',
+    removedCount: Number(app.dataset.removed) || 0,
+    createdAt: fork.createdAt,
+    oneTime: false,
+  });
+  sessionStorage.setItem('spdf:forked', fork.id);
+  window.location.href = viewerPath(fork.id);
 }
 
 async function applyLayout(call: Promise<Response>, message: string): Promise<void> {
@@ -1111,8 +1125,52 @@ function markKey(): string {
   return version ? `${doc.id}@${version}` : doc.id;
 }
 
+/** A copy keeps its marks on the server, so whoever opens it sees them. */
+const isCopy = app.dataset.fork === 'true';
+if (isCopy) {
+  try {
+    const stored = app.dataset.marks;
+    if (stored) localStorage.setItem(`spdf:marks:${markKey()}`, stored);
+    else localStorage.removeItem(`spdf:marks:${markKey()}`);
+  } catch {
+    /* storage disabled */
+  }
+}
+
+/**
+ * On a view only link, a visitor's first mark makes a copy of their own, like changing the pages does.
+ * Marks on an editable link, and the uploader's own, stay on this device.
+ */
+const markForks = !uploader && !linkEditable && app.dataset.oneTime !== 'true';
+
 let marksKey = markKey();
 let marks = new MarkStore(marksKey);
+
+if (isCopy && uploader) {
+  let pending: Mark[] | null = null;
+  let timer = 0;
+  const flush = (keepalive = false) => {
+    window.clearTimeout(timer);
+    if (!pending) return;
+    const body = JSON.stringify({ marks: pending });
+    pending = null;
+    request(`/api/v1/documents/${doc.id}/marks`, {
+      method: 'PUT',
+      keepalive,
+      headers: { 'Content-Type': 'application/json', 'X-Delete-Token': uploader.deleteToken },
+      body,
+    }).catch((error) => {
+      if (!keepalive) toast(error instanceof ApiError ? error.message : t('error.generic'), 'circle-x', 'error');
+    });
+  };
+  MarkStore.onSave = (store) => {
+    if (store !== marks) return;
+    pending = store.all();
+    window.clearTimeout(timer);
+    timer = window.setTimeout(flush, 600);
+  };
+  window.addEventListener('pagehide', () => flush(true));
+}
 
 /** Carries the marks over to the new page numbers; a page that is gone takes its marks with it. */
 function moveMarks(pageFor: (page: number) => number): void {
@@ -1474,6 +1532,14 @@ function addMark(style: Mark['style'], color: string): void {
 
   const text = selection.toString().trim();
 
+  if (markForks) {
+    const added: Mark[] = [...selectedRects()].map(([page, rects]) => ({
+      page, rects, color, style, text: text.slice(0, 280), id: crypto.randomUUID(), createdAt: Date.now(),
+    }));
+    if (added.length) void forkWithMarks([...marks.all(), ...added]);
+    return;
+  }
+
   for (const [page, rects] of selectedRects()) {
     marks.add({ page, rects, color, style, text: text.slice(0, 280) });
   }
@@ -1481,6 +1547,22 @@ function addMark(style: Mark['style'], color: string): void {
   selection.removeAllRanges();
   renderAllMarks();
   toast(t(`viewer.marks.added.${style}`), markIcon[style]);
+}
+
+let forking = false;
+
+/** A visitor's mark on a view only link goes into a copy of their own; the link itself stays as it is. */
+async function forkWithMarks(list: Mark[]): Promise<void> {
+  if (forking || !(await confirmDialog(t('viewer.fork.confirm-marks'), false, viewerElement))) return;
+  forking = true;
+  window.getSelection()?.removeAllRanges();
+
+  try {
+    await openFork({ marks: list });
+  } catch (error) {
+    toast(error instanceof ApiError ? error.message : t('error.generic'), 'circle-x', 'error');
+    forking = false;
+  }
 }
 
 /* Erasing: the selected part comes off a mark, and what is left on either side stays. */

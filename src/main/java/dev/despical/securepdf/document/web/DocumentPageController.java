@@ -172,6 +172,7 @@ public class DocumentPageController {
             document.isPasswordProtected(),
             document.isEditable(),
             document.getForkedFrom() == null ? null : ShortId.encode(document.getForkedFrom()),
+            document.getMarks(),
             document.getViewCount() + 1,
             document.getDownloadCount(),
             blob.getOriginalSize(),

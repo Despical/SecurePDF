@@ -87,6 +87,9 @@ public class Document {
     /** The pages of the blob a copy started with, comma separated; null for links that are not copies. */
     private String basePages;
 
+    /** A copy's marks as JSON, shown to everyone who opens it; null for links that are not copies. */
+    private String marks;
+
     @Column(nullable = false, length = 64)
     private String deleteTokenHash;
 
