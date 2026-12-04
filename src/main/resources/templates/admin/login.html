@@ -20,6 +20,10 @@
         <label for="password" class="label" th:text="#{admin.login.password}">Password</label>
         <input id="password" name="password" type="password" class="input" required autocomplete="current-password" th:autofocus="${username != null}">
       </div>
+      <label class="flex cursor-pointer items-center gap-2.5 text-sm text-ink-600 select-none dark:text-ink-300">
+        <input type="checkbox" name="remember" value="true" class="size-4 cursor-pointer rounded accent-brand-600">
+        <span th:text="#{admin.login.remember}">Remember this device for 30 days</span>
+      </label>
       <button type="submit" class="btn btn-primary w-full"><i data-lucide="log-in" class="size-4"></i><span th:text="#{admin.login.submit}">Sign in</span></button>
     </form>
   </div>

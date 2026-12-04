@@ -52,6 +52,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -66,7 +67,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class DocumentService {
 
-    private static final int VIEW_HISTORY_SIZE = 30;
     /** The resolution a report gets when the moderators took the document down over it. */
     private static final String REPORT_REMOVED = "REMOVED";
 
@@ -268,8 +268,9 @@ public class DocumentService {
             throw ApiException.forbidden();
         }
 
-        if (originalFor != null) {
-            requireUploader(id, originalFor);
+        if (originalFor != null && requireUploader(id, originalFor).getBasePages() != null) {
+            // A copy never hands out the pages its original had removed.
+            throw ApiException.forbidden();
         }
 
         Document document = documents.findWithBlobById(id).orElseThrow(ApiException::notFound);
@@ -295,12 +296,19 @@ public class DocumentService {
      * The link's latest views, for its uploader only.
      */
     @Transactional(readOnly = true)
-    public ViewHistory viewHistory(UUID id, String deleteToken) {
+    public Stats stats(UUID id, String deleteToken) {
         Document document = requireUploader(id, deleteToken);
-        return new ViewHistory(document.getViewCount(), viewLog.recent(id, VIEW_HISTORY_SIZE));
+        return new Stats(document.getViewCount(), document.getDownloadCount(), document.getLastViewedAt(),
+            viewLog.devices(id));
     }
 
-    public record ViewHistory(long total, List<ViewLog.View> views) {
+    /** Counts a download of the file, plain or edited. */
+    @Transactional
+    public void registerDownload(UUID id) {
+        documents.incrementDownloads(id);
+    }
+
+    public record Stats(long views, long downloads, Instant lastViewedAt, Map<ViewLog.Device, Long> devices) {
     }
 
     @Transactional
@@ -332,6 +340,10 @@ public class DocumentService {
 
         if (options.oneTime() != null) {
             document.setOneTime(options.oneTime());
+        }
+
+        if (options.editable() != null) {
+            document.setEditable(options.editable());
         }
 
         return document;
@@ -406,12 +418,54 @@ public class DocumentService {
     public record UploadOptions(Integer retentionDays, String password, boolean oneTime) {
     }
 
-    public record SharingOptions(Integer retentionDays, String password, Boolean oneTime) {
+    public record SharingOptions(Integer retentionDays, String password, Boolean oneTime, Boolean editable) {
     }
 
     /**
      * @param deleteToken plain delete token, returned exactly once
      */
+    /**
+     * A visitor's own copy of a view only link: the same file, a new link and delete token, no password,
+     * kept for the default retention. The pages are set by the caller.
+     */
+    @Transactional
+    public Fork fork(Document original, HttpServletRequest request) {
+        String deleteToken = Hashing.randomToken(24);
+        Document copy = createDocument(original.getBlob(), original.getOriginalFilename(),
+            new UploadOptions(null, null, false), settings.current().defaultRetentionDays(), deleteToken, request);
+        copy.setForkedFrom(original.getId());
+        copy.setBlob(original.getBlob());
+        copy.setBasePages(original.shownPages().stream().map(String::valueOf)
+            .collect(java.util.stream.Collectors.joining(",")));
+        return new Fork(copy, deleteToken);
+    }
+
+    /**
+     * Checks the access token a viewer page hands out, so only someone who opened the link (and its
+     * password, if any) can change it or copy it.
+     */
+    @Transactional(readOnly = true)
+    public Document requireVisitor(UUID id, String accessToken) {
+        if (!tokens.verify(AccessTokenService.Purpose.FILE, id, accessToken)) {
+            throw ApiException.forbidden();
+        }
+
+        Document document = requireLive(id);
+
+        // A one-time link is burnt by its first visit; copying it would keep it alive.
+        if (document.isOneTime()) {
+            throw ApiException.forbidden();
+        }
+
+        return document;
+    }
+
+    /**
+     * @param deleteToken plain delete token of the copy, returned exactly once
+     */
+    public record Fork(Document document, String deleteToken) {
+    }
+
     public record UploadResult(Document document, PdfBlob blob, String deleteToken, boolean deduplicated) {
     }
 

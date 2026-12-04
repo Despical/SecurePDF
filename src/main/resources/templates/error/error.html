@@ -8,10 +8,6 @@
   <div class="error-bg" aria-hidden="true"></div>
   <div class="relative max-w-lg text-center animate-fade-in">
     <div class="pointer-events-none select-none" aria-hidden="true">
-      <span th:if="${kind == 'blocked' or kind == 'violation'}" class="error-badge"
-            th:classappend="${kind == 'violation'} ? 'is-violation' : ''">
-        <i th:attr="data-lucide=${kind == 'blocked'} ? 'shield-ban' : 'flag'" class="size-7"></i>
-      </span>
       <p class="error-num" th:text="${status}">404</p>
       <p class="error-code" th:text="${code}">NOT_FOUND</p>
     </div>

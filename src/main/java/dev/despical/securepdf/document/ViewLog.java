@@ -24,8 +24,10 @@ import org.springframework.stereotype.Component;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -54,6 +56,18 @@ public class ViewLog {
         return jdbc.query("select viewed_at, device from document_view where document_id = ? order by viewed_at desc limit ?",
             (row, index) -> new View(row.getTimestamp(1).toInstant(), Device.valueOf(row.getString(2))),
             documentId, limit);
+    }
+
+    /**
+     * How many opens came from each kind of device.
+     */
+    public Map<Device, Long> devices(UUID documentId) {
+        Map<Device, Long> counts = new EnumMap<>(Device.class);
+        jdbc.query("select device, count(*) from document_view where document_id = ? group by device",
+            row -> {
+                counts.put(Device.valueOf(row.getString(1)), row.getLong(2));
+            }, documentId);
+        return counts;
     }
 
     public record View(Instant at, Device device) {

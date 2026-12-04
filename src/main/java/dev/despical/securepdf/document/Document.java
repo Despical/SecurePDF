@@ -78,6 +78,15 @@ public class Document {
 
     private boolean oneTime;
 
+    /** Whether visitors may change the pages for everyone; otherwise a change makes them a copy. */
+    private boolean editable;
+
+    /** The link this one was copied from, when a visitor changed a view only link. */
+    private UUID forkedFrom;
+
+    /** The pages of the blob a copy started with, comma separated; null for links that are not copies. */
+    private String basePages;
+
     @Column(nullable = false, length = 64)
     private String deleteTokenHash;
 
@@ -85,6 +94,8 @@ public class Document {
     private String uploaderHash;
 
     private long viewCount;
+
+    private long downloadCount;
 
     @Column(nullable = false)
     private Instant createdAt;
@@ -119,6 +130,18 @@ public class Document {
     public List<Integer> pageOrderList() {
         return pageOrder == null || pageOrder.isBlank() ? List.of()
             : Arrays.stream(pageOrder.split(",")).map(Integer::valueOf).toList();
+    }
+
+    /** Pages of the blob this link may show: all of them, or for a copy the ones it started with. */
+    public List<Integer> allowedPages() {
+        return basePages == null || basePages.isBlank()
+            ? java.util.stream.IntStream.rangeClosed(1, blob.getPageCount()).boxed().toList()
+            : Arrays.stream(basePages.split(",")).map(Integer::valueOf).toList();
+    }
+
+    /** Pages of the blob shown now, in order. */
+    public List<Integer> shownPages() {
+        return hasPageEdits() ? pageOrderList() : allowedPages();
     }
 
     /** Storage key of the edited file, null without page edits. */

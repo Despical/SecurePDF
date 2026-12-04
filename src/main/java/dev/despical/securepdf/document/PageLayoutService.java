@@ -21,8 +21,10 @@ package dev.despical.securepdf.document;
 import dev.despical.securepdf.blob.PdfBlob;
 import dev.despical.securepdf.common.Hashing;
 import dev.despical.securepdf.common.error.ApiException;
+import dev.despical.securepdf.common.error.ErrorCode;
 import dev.despical.securepdf.pdf.PageEditor;
 import dev.despical.securepdf.storage.StorageService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -67,8 +69,37 @@ public class PageLayoutService {
      */
     @Transactional
     public Layout save(UUID id, String deleteToken, List<Integer> pages) {
-        Document document = documentService.requireUploader(id, deleteToken);
+        return save(documentService.requireUploader(id, deleteToken), pages);
+    }
+
+    /**
+     * A visitor's change: on an editable link it applies for everyone; on a view only link it goes into a
+     * copy of their own, and the original stays as it is. Visitors only see the pages the link shows, so
+     * they can drop and move those but not bring removed ones back.
+     */
+    @Transactional
+    public VisitorEdit saveAsVisitor(UUID id, String accessToken, List<Integer> pages, HttpServletRequest request) {
+        Document document = documentService.requireVisitor(id, accessToken);
+
+        if (pages.isEmpty() || !document.shownPages().containsAll(pages)) {
+            throw ApiException.badRequest(ErrorCode.VALIDATION);
+        }
+
+        if (document.isEditable()) {
+            return new VisitorEdit(save(document, pages), null);
+        }
+
+        DocumentService.Fork fork = documentService.fork(document, request);
+        return new VisitorEdit(save(fork.document(), pages), fork);
+    }
+
+    private Layout save(Document document, List<Integer> pages) {
+        UUID id = document.getId();
         PdfBlob blob = document.getBlob();
+
+        if (pages.isEmpty() || !document.allowedPages().containsAll(pages)) {
+            throw ApiException.badRequest(ErrorCode.VALIDATION);
+        }
 
         if (!blob.isFilePresent()) {
             throw ApiException.gone();
@@ -134,8 +165,17 @@ public class PageLayoutService {
     }
 
     private Layout reset(Document document) {
+        // A copy goes back to the pages it started with, not to the whole file.
+        if (document.getBasePages() != null && !document.allowedPages().equals(fullRange(document))) {
+            return save(document, document.allowedPages());
+        }
+
         discard(document);
         return Layout.of(document);
+    }
+
+    private static List<Integer> fullRange(Document document) {
+        return IntStream.rangeClosed(1, document.getBlob().getPageCount()).boxed().toList();
     }
 
     private static void clear(Document document) {
@@ -173,6 +213,12 @@ public class PageLayoutService {
      * @param sha256    SHA-256 of the file now shared
      * @param size      its size in bytes
      */
+    /**
+     * @param fork the visitor's new copy, or null when the change applied to the link itself
+     */
+    public record VisitorEdit(Layout layout, DocumentService.Fork fork) {
+    }
+
     public record Layout(Document document, List<Integer> pages, int pageCount, String sha256, long size) {
 
         static Layout of(Document document) {

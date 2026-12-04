@@ -49,6 +49,25 @@ Feature: Uploading PDFs
     Then the response status is 200
     And the shared file has 3 pages
 
+  Scenario: A visitor who changes a view only link gets a copy of their own
+    When I upload a PDF with 3 pages
+    And I keep pages "3,1" for everyone
+    And a visitor keeps pages "1"
+    Then the response status is 200
+    And the visitor got a copy with 1 pages
+    And the original link still has 2 pages
+    When the copy's owner keeps pages "2,1"
+    Then the response status is 400
+
+  Scenario: A visitor changes an editable link for everyone
+    When I upload a PDF with 3 pages
+    And I keep pages "3,1" for everyone
+    And I let visitors edit the pages
+    And a visitor keeps pages "1"
+    Then the response status is 200
+    And no copy was made
+    And the shared file has 1 pages
+
   Scenario: SecurePDF takes the open action out of the fake virus
     When I download the fake virus in "tr"
     Then it is a 1 page PDF

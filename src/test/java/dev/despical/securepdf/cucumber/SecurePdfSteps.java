@@ -269,6 +269,63 @@ public class SecurePdfSteps {
             .isEqualTo(403);
     }
 
+    /** The layout the uploader's page change returned, with the link's access token. */
+    private JsonNode uploaderLayout;
+
+    @And("a visitor keeps pages {string}")
+    public void visitorKeepsPages(String pages) throws Exception {
+        if (uploaderLayout == null) {
+            uploaderLayout = json(responses.get(1));
+        }
+
+        responses.add(mvc.perform(put("/api/v1/documents/" + json(responses.getFirst()).get("id").asString() + "/page-order")
+            .header("X-Access-Token", uploaderLayout.get("accessToken").asString())
+            .contentType("application/json")
+            .content("{\"pages\":[" + pages + "]}")).andReturn().getResponse());
+    }
+
+    @And("I let visitors edit the pages")
+    public void letVisitorsEdit() throws Exception {
+        uploaderLayout = json(last());
+        JsonNode uploaded = json(responses.getFirst());
+        changeSharing(uploaded.get("id").asString(), uploaded.get("deleteToken").asString(), "{\"editable\":true}");
+        assertThat(json(last()).get("editable").asBoolean()).isTrue();
+    }
+
+    @And("the visitor got a copy with {int} pages")
+    public void visitorGotCopy(int count) throws Exception {
+        JsonNode layout = json(last());
+        JsonNode fork = layout.get("fork");
+        assertThat(fork.isNull()).isFalse();
+        assertThat(fork.get("id").asString()).isNotEqualTo(json(responses.getFirst()).get("id").asString());
+        assertThat(fork.get("deleteToken").asString()).isNotBlank();
+        sharedFilePages(count);
+    }
+
+    @And("no copy was made")
+    public void noCopy() throws Exception {
+        assertThat(json(last()).get("fork").isNull()).isTrue();
+    }
+
+    @And("the original link still has {int} pages")
+    public void originalStillHas(int count) throws Exception {
+        MockHttpServletResponse file = mvc.perform(get(uploaderLayout.get("fileUrl").asString())).andReturn().getResponse();
+        assertThat(file.getStatus()).isEqualTo(200);
+
+        try (PDDocument document = Loader.loadPDF(file.getContentAsByteArray())) {
+            assertThat(document.getNumberOfPages()).isEqualTo(count);
+        }
+    }
+
+    @When("the copy's owner keeps pages {string}")
+    public void copyOwnerKeepsPages(String pages) throws Exception {
+        JsonNode fork = json(last()).get("fork");
+        responses.add(mvc.perform(put("/api/v1/documents/" + fork.get("id").asString() + "/page-order")
+            .header("X-Delete-Token", fork.get("deleteToken").asString())
+            .contentType("application/json")
+            .content("{\"pages\":[" + pages + "]}")).andReturn().getResponse());
+    }
+
     private void changePages(String deleteToken, String pages) throws Exception {
         responses.add(mvc.perform(put("/api/v1/documents/" + json(responses.getFirst()).get("id").asString() + "/page-order")
             .header("X-Delete-Token", deleteToken)

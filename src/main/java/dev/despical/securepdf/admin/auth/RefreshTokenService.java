@@ -21,18 +21,24 @@ package dev.despical.securepdf.admin.auth;
 import dev.despical.securepdf.common.Hashing;
 import dev.despical.securepdf.config.AppProperties;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Timestamp;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 /**
- * Opaque, rotating refresh tokens kept in Redis. Only a hash of each token is
- * stored. Every use returns a fresh token and invalidates the old one, so a
- * stolen token is useless once the real owner refreshes.
+ * Opaque, rotating refresh tokens kept in the database, so admins stay signed in across restarts. Only a
+ * hash of each token is stored. Every use returns a fresh token and invalidates the old one, so a stolen
+ * token is useless once the real owner refreshes.
+ * <p>
+ * A remembered device keeps its token for the configured lifetime (30 days by default); otherwise the token
+ * lasts {@link #SESSION_TTL} and its cookie ends with the browser session.
  *
  * @author Despical
  * <p>
@@ -42,21 +48,24 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class RefreshTokenService {
 
-    private static final String TOKEN_PREFIX = "rt:";
-    private static final String USER_PREFIX = "rt:user:";
+    /** How long a token from a device that was not remembered stays valid. */
+    public static final Duration SESSION_TTL = Duration.ofHours(12);
     private static final Duration ROTATION_GRACE = Duration.ofSeconds(20);
 
-    private final StringRedisTemplate redis;
+    private final JdbcTemplate jdbc;
     private final AppProperties properties;
 
-    public String issue(UUID adminId) {
+    @Transactional
+    public String issue(UUID adminId, boolean remember) {
         String token = Hashing.randomToken(32);
-        String hash = Hashing.sha256Hex(token);
-        Duration ttl = properties.security().refreshTokenTtl();
+        Instant now = Instant.now();
+        Duration ttl = remember ? properties.security().refreshTokenTtl() : SESSION_TTL;
 
-        redis.opsForValue().set(TOKEN_PREFIX + hash, adminId.toString(), ttl);
-        redis.opsForSet().add(USER_PREFIX + adminId, hash);
-        redis.expire(USER_PREFIX + adminId, ttl);
+        jdbc.update("DELETE FROM admin_refresh_token WHERE expires_at < ?", Timestamp.from(now));
+        jdbc.update("""
+            INSERT INTO admin_refresh_token (token_hash, admin_id, remember, expires_at, created_at)
+            VALUES (?, ?, ?, ?, ?)""",
+            Hashing.sha256Hex(token), adminId, remember, Timestamp.from(now.plus(ttl)), Timestamp.from(now));
         return token;
     }
 
@@ -64,23 +73,29 @@ public class RefreshTokenService {
      * Consumes {@code token} and, if it was valid, returns its owner together
      * with a replacement token.
      */
+    @Transactional
     public Optional<Rotation> rotate(String token) {
         if (token == null || token.isBlank() || token.length() > 100) {
             return Optional.empty();
         }
 
         String hash = Hashing.sha256Hex(token);
-        String owner = redis.opsForValue().get(TOKEN_PREFIX + hash);
+        Timestamp now = Timestamp.from(Instant.now());
+        List<Rotation> found = jdbc.query(
+            "SELECT admin_id, remember FROM admin_refresh_token WHERE token_hash = ? AND expires_at > ?",
+            (row, index) -> new Rotation(row.getObject("admin_id", UUID.class), null, row.getBoolean("remember")),
+            hash, now);
 
-        if (owner == null) {
+        if (found.isEmpty()) {
             return Optional.empty();
         }
 
         // The old token survives a few seconds so parallel requests that carry it
         // (e.g. several tabs refreshing at once) do not sign the admin out.
-        redis.expire(TOKEN_PREFIX + hash, ROTATION_GRACE);
-        UUID adminId = UUID.fromString(owner);
-        return Optional.of(new Rotation(adminId, issue(adminId)));
+        jdbc.update("UPDATE admin_refresh_token SET expires_at = LEAST(expires_at, ?) WHERE token_hash = ?",
+            Timestamp.from(Instant.now().plus(ROTATION_GRACE)), hash);
+        Rotation owner = found.getFirst();
+        return Optional.of(new Rotation(owner.adminId(), issue(owner.adminId(), owner.remember()), owner.remember()));
     }
 
     public void revoke(String token) {
@@ -88,27 +103,16 @@ public class RefreshTokenService {
             return;
         }
 
-        String hash = Hashing.sha256Hex(token);
-        String owner = redis.opsForValue().getAndDelete(TOKEN_PREFIX + hash);
-
-        if (owner != null) {
-            redis.opsForSet().remove(USER_PREFIX + owner, hash);
-        }
+        jdbc.update("DELETE FROM admin_refresh_token WHERE token_hash = ?", Hashing.sha256Hex(token));
     }
 
     /**
      * Signs an admin out everywhere, e.g. after a password change.
      */
     public void revokeAll(UUID adminId) {
-        Set<String> hashes = redis.opsForSet().members(USER_PREFIX + adminId);
-
-        if (hashes != null) {
-            hashes.forEach(hash -> redis.delete(TOKEN_PREFIX + hash));
-        }
-
-        redis.delete(USER_PREFIX + adminId);
+        jdbc.update("DELETE FROM admin_refresh_token WHERE admin_id = ?", adminId);
     }
 
-    public record Rotation(UUID adminId, String token) {
+    public record Rotation(UUID adminId, String token, boolean remember) {
     }
 }

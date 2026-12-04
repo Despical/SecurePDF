@@ -5,7 +5,7 @@
       th:with="report=${doc.report()}, meta=${doc.metadata()}, level=${@formats.lower(report.level().name())}">
 
 <div id="app" class="flex h-full flex-col"
-     th:attr="data-id=${doc.id()},data-file-url=${doc.fileUrl()},data-download-url=${doc.downloadUrl()},data-token=${doc.accessToken()},data-name=${doc.filename()},data-share-url=${doc.shareUrl()},data-page-order=${doc.pageOrder()},data-original-pages=${meta.pageCount()}">
+     th:attr="data-id=${doc.id()},data-file-url=${doc.fileUrl()},data-download-url=${doc.downloadUrl()},data-token=${doc.accessToken()},data-name=${doc.filename()},data-share-url=${doc.shareUrl()},data-page-order=${doc.pageOrder()},data-original-pages=${meta.pageCount()},data-editable=${doc.editable()},data-one-time=${doc.oneTime()},data-risk=${report.level().name()},data-removed=${report.removedCount()},data-fork=${doc.forkedFrom() != null}">
 
   <!-- Top bar -->
   <header class="relative z-30 flex h-14 shrink-0 items-center gap-3 border-b border-ink-200 bg-white/90 px-2.5 backdrop-blur-xl sm:px-3 dark:border-ink-800 dark:bg-ink-900/90"
@@ -19,7 +19,13 @@
       </a>
       <span class="hidden h-6 w-px shrink-0 bg-ink-200 sm:block dark:bg-ink-800"></span>
       <div class="min-w-0">
-        <h1 class="truncate text-sm leading-5 font-semibold text-ink-900 dark:text-white" th:text="${doc.filename()}" th:title="${doc.filename()}">document.pdf</h1>
+        <div class="flex min-w-0 items-center gap-2">
+          <h1 class="truncate text-sm leading-5 font-semibold text-ink-900 dark:text-white" th:text="${doc.filename()}" th:title="${doc.filename()}">document.pdf</h1>
+          <a th:if="${doc.forkedFrom() != null}" th:href="@{/d/{id}(id=${doc.forkedFrom()})}" class="fork-chip"
+             data-fork-chip th:attr="data-hint=#{viewer.fork.hint},data-own-label=#{viewer.fork.label},data-own-hint=#{viewer.fork.own-hint}"><i data-lucide="git-fork" class="size-3"></i><span data-fork-label th:text="#{viewer.fork.copy}">Copy</span><span class="fork-chip-link" th:text="#{viewer.fork.original}">View original</span></a>
+          <span th:if="${doc.forkedFrom() == null and !doc.oneTime()}" class="access-chip" data-access-chip hidden
+                th:attr="data-hint=${doc.editable()} ? #{viewer.access.editable.hint} : #{viewer.access.view-only.hint}"><i th:attr="data-lucide=${doc.editable()} ? 'pencil' : 'eye'" class="size-3"></i><span th:text="${doc.editable()} ? #{viewer.access.editable} : #{viewer.access.view-only}">View only</span></span>
+        </div>
         <button type="button" data-open-tab="security" class="flex max-w-full items-center gap-1 text-xs leading-4 font-medium" th:classappend="${riskColor}">
           <i th:attr="data-lucide=${report.level().name() == 'CLEAN'} ? 'shield-check' : (${report.level().name() == 'DANGEROUS'} ? 'shield-x' : 'shield-alert')" class="size-3.5 shrink-0"></i>
           <span th:text="#{'risk.' + ${level}}">Clean</span>
@@ -319,7 +325,6 @@
               <dl class="info-list">
                 <div><dt th:text="#{info.uploaded}">Uploaded</dt><dd><time data-relative th:datetime="${doc.createdAt()}" th:text="${doc.createdAt()}"></time></dd></div>
                 <div><dt th:text="#{viewer.share.expires}">Expires</dt><dd><time data-relative data-expires th:datetime="${doc.expiresAt()}" th:text="${doc.expiresAt()}"></time></dd></div>
-                <div><dt th:text="#{info.views}">Views</dt><dd class="tabular-nums" th:text="${doc.viewCount()}">1</dd></div>
                 <div><dt th:text="#{viewer.size}">Size</dt>
                   <dd class="tabular-nums" th:title="#{info.original-size} + ' → ' + #{info.sanitized-size}">
                     <span class="text-ink-400" th:text="${@formats.bytes(doc.originalSize())}">1.6 KB</span>
@@ -351,12 +356,17 @@
               </div>
             </div>
 
-            <!-- Opens: only the uploader sees when and on what kind of device the link was opened. -->
-            <div id="view-history" hidden>
-              <h3 class="panel-heading flex items-center gap-1.5"><span th:text="#{viewer.opens}">Opens</span><span class="info-hint" tabindex="0" role="img" th:aria-label="#{viewer.opens.hint}" th:attr="data-hint=#{viewer.opens.hint}"><i data-lucide="info" class="size-3.5"></i></span></h3>
-              <ul id="view-history-list" class="info-list"></ul>
-              <p id="view-history-empty" class="info-empty" th:text="#{viewer.opens.empty}" hidden>No one has opened the link yet.</p>
-              <p id="view-history-more" class="mt-2 text-xs text-ink-500 dark:text-ink-400" hidden></p>
+            <!-- Statistics: opens and downloads for everyone; the uploader also sees the last open and devices. -->
+            <div id="doc-stats">
+              <h3 class="panel-heading" th:text="#{viewer.stats}">Statistics</h3>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="stat-tile"><span th:text="#{viewer.stats.views}">Views</span><p class="tabular-nums" data-stat="views" th:text="${doc.viewCount()}">1</p></div>
+                <div class="stat-tile"><span th:text="#{viewer.stats.downloads}">Downloads</span><p class="tabular-nums" data-stat="downloads" th:text="${doc.downloadCount()}">0</p></div>
+              </div>
+              <dl id="doc-stats-owner" class="info-list mt-2" hidden>
+                <div><dt th:text="#{viewer.stats.last}">Last opened</dt><dd><time data-stat="last"></time></dd></div>
+                <div><dt th:text="#{viewer.stats.devices}">Devices</dt><dd data-stat="devices" class="flex flex-wrap justify-end gap-x-3 gap-y-1"></dd></div>
+              </dl>
             </div>
           </div>
 
