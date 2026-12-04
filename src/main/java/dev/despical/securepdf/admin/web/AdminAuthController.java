@@ -143,6 +143,7 @@ public class AdminAuthController {
 
     private String signIn(LoginService.Outcome outcome, HttpServletResponse response) {
         cookies.writeSession(response, jwtService.issue(outcome.user()), refreshTokens.issue(outcome.user().getId()));
+        cookies.clearCsrf(response);
         return "redirect:/admin";
     }
 

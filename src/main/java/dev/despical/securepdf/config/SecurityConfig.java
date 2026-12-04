@@ -33,6 +33,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 
@@ -60,7 +61,7 @@ public class SecurityConfig {
                                             RefreshTokenService refreshTokens, AdminUserRepository admins,
                                             AuthCookies cookies, AppProperties properties) throws Exception {
         CookieCsrfTokenRepository csrfRepository = new CookieCsrfTokenRepository();
-        csrfRepository.setCookieName("spdf_csrf");
+        csrfRepository.setCookieName(AuthCookies.CSRF);
         csrfRepository.setCookieCustomizer(cookie -> cookie
             .httpOnly(true)
             .secure(properties.security().secureCookies())
@@ -76,6 +77,10 @@ public class SecurityConfig {
             })
             .csrf(csrf -> csrf
                 .csrfTokenRepository(csrfRepository)
+                // Sessions are stateless, so Spring would see every signed in request as a new
+                // sign in and replace the token, leaving forms with one the cookie no longer has.
+                // The token is replaced once, at sign in, by AdminAuthController instead.
+                .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy())
                 .ignoringRequestMatchers("/api/**"))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/admin/login", "/admin/login/**").permitAll()
