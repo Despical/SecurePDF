@@ -49,7 +49,8 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * The "fake virus" from the pwned page: a one page PDF that pretends to hack
  * you and then explains what a real one could have done. It holds nothing but
- * text and one ordinary web link, so SecurePDF itself rates it clean.
+ * text, a link and an action that opens the pwned page when the file opens:
+ * the same trick a real one uses to call home, which SecurePDF takes out.
  *
  * @author Despical
  * <p>
@@ -173,6 +174,10 @@ public class PwnedPdf {
             info.setCreator("SecurePDF");
             document.setDocumentInformation(info);
             document.getDocumentCatalog().setLanguage(locale.getLanguage());
+            // Readers that follow actions on open show the page about what just happened.
+            PDActionURI open = new PDActionURI();
+            open.setURI(properties.baseUrlNoSlash() + "/pwned");
+            document.getDocumentCatalog().setOpenAction(open);
             document.save(output);
             return output.toByteArray();
         } catch (IOException exception) {

@@ -64,10 +64,10 @@ const progress = document.querySelector<HTMLElement>('#load-progress')!;
 let pdfDocument: pdfjs.PDFDocumentProxy | null = null;
 let pdfLoading: pdfjs.PDFDocumentLoadingTask | null = null;
 
-/** Loads the PDF into the viewer; also used again after the uploader changes the pages. */
-async function openPdf(url: string): Promise<void> {
-  const loading = pdfjs.getDocument({
+function loadPdf(url: string, httpHeaders?: Record<string, string>): pdfjs.PDFDocumentLoadingTask {
+  return pdfjs.getDocument({
     url,
+    httpHeaders,
     cMapUrl: `${assets}cmaps/`,
     cMapPacked: true,
     standardFontDataUrl: `${assets}standard_fonts/`,
@@ -77,6 +77,11 @@ async function openPdf(url: string): Promise<void> {
     disableAutoFetch: true,
     rangeChunkSize: 256 * 1024,
   });
+}
+
+/** Loads the PDF into the viewer; also used again after the uploader changes the pages. */
+async function openPdf(url: string): Promise<void> {
+  const loading = loadPdf(url);
 
   loading.onProgress = ({ loaded, total }: { loaded: number; total: number }) => {
     if (total) progress.style.width = `${Math.min(100, (loaded / total) * 100)}%`;
@@ -94,7 +99,14 @@ async function openPdf(url: string): Promise<void> {
   document.querySelector('#thumb-count')!.textContent = String(pdf.numPages);
   document.querySelector('#viewer-loading')?.remove();
   progress.parentElement?.classList.add('opacity-0');
-  buildThumbnails(pdf);
+
+  if (!railMode) {
+    buildThumbnails(pdf, Array.from({ length: Math.min(pdf.numPages, 500) }, (_, index) => index + 1), false);
+  } else if (rail) {
+    labelRail();
+  } else {
+    void loadRail();
+  }
 
   if (previous) {
     void previous.destroy();
@@ -385,36 +397,51 @@ showExpiry(document.querySelector<HTMLTimeElement>('time[data-expires]')!.dateTi
 /* Thumbnails                                                          */
 /* ------------------------------------------------------------------ */
 
-function buildThumbnails(pdf: pdfjs.PDFDocumentProxy): void {
+/**
+ * Fills the rail with the given pages of {@code pdf}. Each thumbnail keeps its
+ * page of that file in data-page and the page it is in the viewer in
+ * data-shown; a page the uploader removed has no data-shown.
+ */
+function buildThumbnails(pdf: pdfjs.PDFDocumentProxy, pages: number[], editable: boolean): void {
   const list = document.querySelector<HTMLElement>('#thumbnail-list')!;
-  const count = Math.min(pdf.numPages, 500);
-  // Only the uploader changes pages, and that needs every page in the rail.
-  const editable = canEditPages && pdf.numPages <= count;
   list.replaceChildren();
   const fragment = document.createDocumentFragment();
 
-  for (let number = 1; number <= count; number++) {
+  for (const number of pages) {
     const button = document.createElement('div');
     button.className = 'spdf-thumb';
     button.dataset.page = String(number);
+    button.dataset.shown = String(number);
     button.tabIndex = 0;
     if (editable) button.dataset.sortable = 'true';
     button.setAttribute('role', 'button');
     button.setAttribute('aria-label', t('viewer.page-label', number));
     button.innerHTML = `<div class="aspect-[3/4]"></div><span>${number}</span>`;
+    if (editable) {
+      const back = document.createElement('em');
+      back.className = 'thumb-restore';
+      back.innerHTML = '<i data-lucide="undo-2" class="size-3.5"></i>';
+      back.append(t('viewer.pages.restore'));
+      button.append(back);
+    }
+    const open = (): void => {
+      const shown = Number(button.dataset.shown);
+      if (shown) viewer.currentPageNumber = shown;
+      else if (editable) void restorePage(button);
+    };
     button.addEventListener('click', (event) => {
       // The click that ends a drag does not jump to the page.
       if (justDragged) {
         event.preventDefault();
         return;
       }
-      viewer.currentPageNumber = number;
+      open();
     });
     button.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
-        viewer.currentPageNumber = number;
-      } else if (editable && (event.key === 'Delete' || event.key === 'Backspace')) {
+        open();
+      } else if (editable && button.dataset.shown && (event.key === 'Delete' || event.key === 'Backspace')) {
         event.preventDefault();
         event.stopPropagation();
         void deletePage(button);
@@ -430,6 +457,7 @@ function buildThumbnails(pdf: pdfjs.PDFDocumentProxy): void {
   }
 
   list.append(fragment);
+  renderIcons(list);
 
   const observer = new IntersectionObserver((entries) => {
     for (const entry of entries) {
@@ -467,9 +495,18 @@ const thumbList = document.querySelector<HTMLElement>('#thumbnail-list')!;
 const pagesBar = thumbs.querySelector<HTMLElement>('[data-pages-bar]')!;
 const thumbMenu = document.querySelector<HTMLElement>('#thumb-menu')!;
 const uploader = findUpload(doc.id);
-const canEditPages = Boolean(uploader);
+const originalPages = Number(app.dataset.originalPages) || 0;
+/**
+ * The uploader's rail shows every page of the uploaded file, removed pages
+ * faded where they were, so each can be put back on its own. It needs every
+ * page, so very long files keep the plain rail.
+ */
+const railMode = Boolean(uploader) && originalPages > 0 && originalPages <= 500;
 /** Pages of the uploaded file in the order shown; empty while nothing changed. */
 let pageOrder: number[] = app.dataset.pageOrder ? app.dataset.pageOrder.split(',').map(Number) : [];
+/** Pages of the uploaded file in rail order, removed ones included; null until loaded. */
+let rail: number[] | null = null;
+let railLoading: pdfjs.PDFDocumentLoadingTask | null = null;
 let savingPages = false;
 let menuTarget: HTMLElement | null = null;
 
@@ -488,7 +525,7 @@ function thumbItems(): HTMLElement[] {
 }
 
 function updatePagesBar(): void {
-  pagesBar.hidden = !canEditPages || pageOrder.length === 0;
+  pagesBar.hidden = !railMode || pageOrder.length === 0;
 }
 
 updatePagesBar();
@@ -498,20 +535,88 @@ function shownOrder(): number[] {
   return pageOrder.length ? pageOrder : Array.from({ length: pdfDocument?.numPages ?? 0 }, (_, index) => index + 1);
 }
 
-/** Saves which pages everyone sees, given as page numbers of what is shown now. */
-async function savePages(shown: number[]): Promise<void> {
+/** Every page of the uploaded file in rail order: kept pages as saved, each removed page after the page before it. */
+function naturalRail(): number[] {
+  const kept = pageOrder.length ? pageOrder : Array.from({ length: originalPages }, (_, index) => index + 1);
+  const order = [...kept];
+
+  for (let page = 1; page <= originalPages; page++) {
+    if (kept.includes(page)) continue;
+    let at = -1;
+    order.forEach((other, index) => {
+      if (other < page && (at < 0 || other > order[at])) at = index;
+    });
+    order.splice(at + 1, 0, page);
+  }
+
+  return order;
+}
+
+/** The rail is drawn from the uploaded file with every page, which only the uploader can fetch. */
+async function loadRail(): Promise<void> {
+  if (!uploader || railLoading) return;
+
+  railLoading = loadPdf(`${doc.fileUrl}&all=1`, { 'X-Delete-Token': uploader.deleteToken });
+
+  try {
+    const pdf = await railLoading.promise;
+    rail = naturalRail();
+    buildThumbnails(pdf, rail, true);
+    labelRail();
+  } catch (error) {
+    console.error(error);
+    railLoading = null;
+    if (pdfDocument) buildThumbnails(pdfDocument, Array.from({ length: Math.min(pdfDocument.numPages, 500) }, (_, index) => index + 1), false);
+  }
+}
+
+/** Puts the rail's thumbnails in the given order of pages. */
+function arrangeRail(order: number[]): void {
+  const byPage = new Map(thumbItems().map((item) => [Number(item.dataset.page), item]));
+  for (const page of order) {
+    const item = byPage.get(page);
+    if (item) thumbList.append(item);
+  }
+  rail = order;
+}
+
+/** Numbers the kept pages as the viewer shows them and fades the removed ones. */
+function labelRail(): void {
+  const shown = shownOrder();
+
+  for (const item of thumbItems()) {
+    const page = Number(item.dataset.page);
+    const index = shown.indexOf(page) + 1;
+    item.classList.toggle('is-removed', index === 0);
+    if (index) item.dataset.shown = String(index); else delete item.dataset.shown;
+    item.querySelector('span')!.textContent = index ? String(index) : t('viewer.pages.removed');
+    item.setAttribute('aria-label', index ? t('viewer.page-label', index) : t('viewer.pages.removed-label', page));
+  }
+
+  highlightThumbnail(viewer.currentPageNumber || 1);
+}
+
+/** Pages of the uploaded file the rail keeps, in its order, with one page put back or taken out. */
+function railPages(change: { add?: HTMLElement; drop?: HTMLElement } = {}): number[] {
+  return thumbItems()
+    .filter((item) => item === change.add || (item !== change.drop && !item.classList.contains('is-removed')))
+    .map((item) => Number(item.dataset.page));
+}
+
+/** Saves which pages of the uploaded file everyone sees, in this order. */
+async function savePages(next: number[], message = t('viewer.pages.saved')): Promise<void> {
   if (!uploader || savingPages) return;
 
-  const current = shownOrder();
-  const next = shown.map((number) => current[number - 1]);
-
-  if (next.join() === current.join()) return;
+  if (next.join() === shownOrder().join()) {
+    if (rail) rail = thumbItems().map((item) => Number(item.dataset.page));
+    return;
+  }
 
   await applyLayout(request(`/api/v1/documents/${doc.id}/page-order`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', 'X-Delete-Token': uploader.deleteToken },
     body: JSON.stringify({ pages: next }),
-  }), t('viewer.pages.saved'));
+  }), message);
 }
 
 async function applyLayout(call: Promise<Response>, message: string): Promise<void> {
@@ -530,12 +635,18 @@ async function applyLayout(call: Promise<Response>, message: string): Promise<vo
     moveMarks((number) => after.indexOf(before[number - 1]) + 1);
     showFileFacts(layout);
     updatePagesBar();
+    // Reset puts every page back where it was.
+    if (rail && !layout.pages.length) arrangeRail(naturalRail());
+    else if (rail) rail = thumbItems().map((item) => Number(item.dataset.page));
     await openPdf(layout.fileUrl);
     toast(message, 'layers');
   } catch (error) {
     toast(error instanceof ApiError ? error.message : t('error.generic'), 'circle-x', 'error');
     // Put the rail back the way the shown file is.
-    if (pdfDocument) buildThumbnails(pdfDocument);
+    if (rail) {
+      arrangeRail(rail);
+      labelRail();
+    }
   } finally {
     savingPages = false;
     thumbList.classList.remove('is-saving');
@@ -555,16 +666,22 @@ function showFileFacts(layout: PageLayout): void {
 }
 
 async function deletePage(item: HTMLElement): Promise<void> {
-  const items = thumbItems();
+  const next = railPages({ drop: item });
 
-  if (items.length <= 1) {
+  if (!next.length) {
     toast(t('viewer.pages.empty'), 'circle-x', 'error');
     return;
   }
 
   item.classList.add('is-removing');
-  await savePages(items.filter((other) => other !== item).map((other) => Number(other.dataset.page)));
+  await savePages(next);
   item.classList.remove('is-removing');
+}
+
+async function restorePage(item: HTMLElement): Promise<void> {
+  item.classList.add('is-restoring');
+  await savePages(railPages({ add: item }), t('viewer.pages.restored'));
+  item.classList.remove('is-restoring');
 }
 
 async function resetPages(event: Event): Promise<void> {
@@ -586,6 +703,9 @@ function openThumbMenu(item: HTMLElement, x: number, y: number): void {
   closeThumbMenu();
   menuTarget = item;
   item.classList.add('is-menu-target');
+  const removed = item.classList.contains('is-removed');
+  thumbMenu.querySelector<HTMLElement>('[data-thumb-action="remove"]')!.hidden = removed;
+  thumbMenu.querySelector<HTMLElement>('[data-thumb-action="restore"]')!.hidden = !removed;
   thumbMenu.hidden = false;
   const margin = 8;
   thumbMenu.style.left = `${Math.min(x, window.innerWidth - thumbMenu.offsetWidth - margin)}px`;
@@ -598,6 +718,7 @@ thumbMenu.addEventListener('click', (event) => {
   const item = menuTarget;
   closeThumbMenu();
   if (action === 'remove' && item) void deletePage(item);
+  if (action === 'restore' && item) void restorePage(item);
 });
 
 document.addEventListener('pointerdown', (event) => {
@@ -705,7 +826,7 @@ function endDrag(cancelled = false): void {
   item.classList.remove('is-lifted');
   thumbList.classList.remove('is-sorting');
   item.animate([{ transform: from }, { transform: 'none' }], { duration: 180, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
-  if (!cancelled) void savePages(thumbItems().map((other) => Number(other.dataset.page)));
+  if (!cancelled) void savePages(railPages());
 }
 
 thumbList.addEventListener('pointerdown', (event) => {
@@ -742,7 +863,7 @@ window.addEventListener('blur', () => endDrag(true));
 
 function highlightThumbnail(number: number): void {
   document.querySelectorAll<HTMLElement>('.spdf-thumb').forEach((thumb) => {
-    const active = Number(thumb.dataset.page) === number;
+    const active = Number(thumb.dataset.shown) === number;
     thumb.classList.toggle('is-current', active);
     if (active) thumb.setAttribute('aria-current', 'page'); else thumb.removeAttribute('aria-current');
 
@@ -1213,6 +1334,46 @@ function cut(rect: Rect, selected: Rect[], aspect: number): Rect[] {
   return pieces;
 }
 
+/**
+ * The words of the page's text layer that sit inside the given upright
+ * rectangles, letter by letter, so what is left of a mark is named by what it
+ * really covers. Null when the page's text is not drawn.
+ */
+function textIn(page: number, rects: Rect[]): string | null {
+  const element = viewerElement.querySelector<HTMLElement>(`.page[data-page-number="${page}"]`);
+  const layer = element?.querySelector<HTMLElement>('.textLayer');
+  if (!element || !layer || !rects.length) return null;
+
+  const box = element.getBoundingClientRect();
+  const areas = rects.map((rect) => rotateRect(rect, viewer.pagesRotation)).map((rect) => ({
+    left: box.left + rect.x * box.width,
+    top: box.top + rect.y * box.height,
+    right: box.left + (rect.x + rect.w) * box.width,
+    bottom: box.top + (rect.y + rect.h) * box.height,
+  }));
+  const inside = (x: number, y: number) => areas.some((area) => x >= area.left && x <= area.right && y >= area.top && y <= area.bottom);
+  const touches = (other: DOMRect) => areas.some((area) => other.left < area.right && other.right > area.left && other.top < area.bottom && other.bottom > area.top);
+  const range = document.createRange();
+  const walker = document.createTreeWalker(layer, NodeFilter.SHOW_TEXT);
+  let text = '';
+
+  for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+    if (!node.parentElement || !touches(node.parentElement.getBoundingClientRect())) continue;
+    let found = '';
+
+    for (let index = 0; index < node.length; index++) {
+      range.setStart(node, index);
+      range.setEnd(node, index + 1);
+      const letter = range.getBoundingClientRect();
+      if (letter.width && inside(letter.left + letter.width / 2, letter.top + letter.height / 2)) found += node.data[index];
+    }
+
+    if (found) text += (text ? ' ' : '') + found;
+  }
+
+  return text.replace(/\s+/g, ' ').trim() || null;
+}
+
 function eraseMarks(): void {
   const selection = window.getSelection();
   const chosen = selectedRects();
@@ -1235,11 +1396,12 @@ function eraseMarks(): void {
       }
     }
 
-    // The mark's text, split where the erased words were (kept whole if they cannot be found).
+    // Each part is named by the letters it covers; without the page's text,
+    // the mark's text is split where the erased words were.
     const text = mark.text.replace(/\s+/g, ' ');
     const at = erased ? text.indexOf(erased) : -1;
-    const textBefore = at >= 0 ? text.slice(0, at).trim() : mark.text;
-    const textAfter = at >= 0 ? text.slice(at + erased.length).trim() : mark.text;
+    const textBefore = textIn(mark.page, before) ?? (at >= 0 ? text.slice(0, at).trim() : mark.text);
+    const textAfter = textIn(mark.page, after) ?? (at >= 0 ? text.slice(at + erased.length).trim() : mark.text);
     const { page, color, style } = mark;
 
     marks.replace(mark.id, [

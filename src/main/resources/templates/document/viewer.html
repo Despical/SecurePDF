@@ -104,6 +104,7 @@
     <!-- Page actions (right click on a thumbnail) -->
     <div id="thumb-menu" class="menu-pop fixed z-50 w-48" role="menu" hidden>
       <button type="button" role="menuitem" class="menu-item text-rose-600 dark:text-rose-400" data-thumb-action="remove"><i data-lucide="trash-2" class="size-4"></i><span th:text="#{viewer.pages.delete}">Delete page</span><kbd class="kbd ml-auto">Del</kbd></button>
+      <button type="button" role="menuitem" class="menu-item" data-thumb-action="restore" hidden><i data-lucide="undo-2" class="size-4"></i><span th:text="#{viewer.pages.restore}">Put page back</span></button>
     </div>
 
     <!-- Document -->

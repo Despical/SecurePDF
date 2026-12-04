@@ -1114,6 +1114,29 @@
     @apply scale-95 opacity-30 grayscale transition duration-200;
   }
 
+  /* A removed page stays in the uploader's rail, faded, until it is put back. */
+  .spdf-thumb.is-removed > div {
+    @apply opacity-30 grayscale transition duration-200;
+  }
+
+  .spdf-thumb.is-removed > span {
+    @apply text-ink-400 line-through dark:text-ink-500;
+  }
+
+  .spdf-thumb.is-restoring > div {
+    @apply opacity-70 grayscale-0;
+  }
+
+  .thumb-restore {
+    @apply pointer-events-none absolute top-[40%] left-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full
+      bg-ink-900/85 px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-white not-italic shadow-lg dark:bg-white/90 dark:text-ink-900;
+  }
+
+  .spdf-thumb.is-removed:hover .thumb-restore,
+  .spdf-thumb.is-removed:focus-visible .thumb-restore {
+    @apply inline-flex animate-pop-in;
+  }
+
   #thumbnail-list.is-saving {
     @apply pointer-events-none;
   }
@@ -1376,12 +1399,14 @@
 
   /* Justified so the lines reach the right edge; the last line stays as it is. */
   .hint-pop {
-    @apply pointer-events-none fixed z-[90] w-max max-w-64 rounded-lg border border-ink-800 bg-ink-900 px-3 py-2 text-xs
+    @apply pointer-events-none fixed z-[90] w-max max-w-72 rounded-lg border border-ink-800 bg-ink-900 px-3 py-2 text-xs
       leading-5 font-normal tracking-normal text-ink-100 normal-case shadow-xl animate-pop-in
       dark:border-ink-700 dark:bg-ink-800;
+    /* Lines fill the box without breaking words; a wider box keeps the gaps small. */
     text-align: justify;
     text-align-last: start;
-    hyphens: auto;
+    hyphens: manual;
+    overflow-wrap: normal;
     text-wrap: pretty;
   }
 

@@ -31,6 +31,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.nio.charset.StandardCharsets;
@@ -55,8 +56,10 @@ public class FileController {
 
     @GetMapping("/files/{id}")
     public ResponseEntity<Resource> file(@PathVariable UUID id, @RequestParam("t") String token,
-                                         @RequestParam(defaultValue = "false") boolean download) {
-        DocumentService.StoredFile file = documentService.resolveFile(id, token);
+                                         @RequestParam(defaultValue = "false") boolean download,
+                                         @RequestHeader(value = "X-Delete-Token", required = false) String deleteToken) {
+        // Only the uploader, sending the delete token, gets the file with every page.
+        DocumentService.StoredFile file = documentService.resolveFile(id, token, deleteToken);
 
         ContentDisposition disposition = (download ? ContentDisposition.attachment() : ContentDisposition.inline())
             .filename(file.downloadName(), StandardCharsets.UTF_8)
@@ -68,7 +71,8 @@ public class FileController {
             .header("X-Content-Type-Options", "nosniff")
             .header("Content-Security-Policy", "sandbox; default-src 'none'")
             .cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePrivate())
-            .eTag('"' + file.sha256() + '"');
+            .eTag('"' + file.sha256() + '"')
+            .varyBy("X-Delete-Token");
 
         AppProperties.Storage storage = properties.storage();
 
