@@ -1673,10 +1673,6 @@ html.dark {
     background: repeating-linear-gradient(to bottom, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 4px);
   }
 
-  .pw-eyebrow {
-    @apply inline-flex items-center gap-2 rounded-full border border-rose-400/30 bg-rose-500/10 px-3 py-1 font-mono text-xs
-      font-semibold tracking-wide text-rose-300 uppercase;
-  }
 
   .pw-title {
     @apply mt-6 font-display leading-[0.9] font-extrabold tracking-[-0.045em];
@@ -1721,7 +1717,7 @@ html.dark {
   }
 
   .pw-btn {
-    @apply bg-rose-500 text-white shadow-[0_10px_40px_-10px_rgb(239_68_68/0.7)] hover:bg-rose-400;
+    @apply bg-rose-600 text-white shadow-[0_8px_24px_-14px_rgb(239_68_68/0.55)] hover:bg-rose-500;
   }
 
   .pw-btn-ghost {
@@ -1793,6 +1789,15 @@ html.dark {
       hover:shadow-[0_18px_40px_-20px_rgb(239_68_68/0.35)] dark:border-ink-800 dark:bg-ink-900/60 dark:hover:border-rose-500/40;
   }
 
+  /* Lines run to the right edge without breaking words; the last one stays short. */
+  .pw-card-text {
+    @apply mt-2.5 text-[15px] leading-7 text-ink-600 dark:text-ink-400;
+    text-align: justify;
+    text-align-last: start;
+    hyphens: manual;
+    text-wrap: pretty;
+  }
+
   .pw-card-icon {
     @apply grid size-11 place-items-center rounded-xl bg-rose-50 text-rose-600 ring-1 ring-rose-600/10 dark:bg-rose-500/10
       dark:text-rose-400 dark:ring-rose-400/15;
@@ -1818,7 +1823,17 @@ html.dark {
   }
 
   .pw-story-num {
-    @apply font-display text-[9rem] leading-none font-extrabold tracking-[-0.06em] text-rose-500 sm:text-[12rem];
+    @apply flex flex-col items-center font-display text-[8rem] leading-[0.85] font-extrabold tracking-[-0.04em] text-rose-500 sm:text-[10rem];
+  }
+
+  .pw-story-num > span {
+    @apply mt-3 font-mono text-sm font-semibold tracking-[0.2em] text-ink-500 uppercase dark:text-ink-400;
+  }
+
+  .pw-source {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3.5 py-1.5 text-sm font-medium text-ink-800
+      transition hover:border-rose-300 hover:text-rose-600 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100
+      dark:hover:border-rose-500/50 dark:hover:text-rose-300;
   }
 
   .pw-step {

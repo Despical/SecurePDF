@@ -9,17 +9,16 @@
     <div class="pw-scan" aria-hidden="true"></div>
     <div class="container-page relative grid items-center gap-12 py-16 sm:py-24 xl:grid-cols-[1.1fr_0.9fr]">
       <div>
-        <p class="pw-eyebrow"><i data-lucide="skull" class="size-4"></i><span th:text="#{pwned.eyebrow}">A harmless fake virus</span></p>
         <h1 class="pw-title">
           <span class="pw-glitch" th:attr="data-text=#{pwned.headline1}" th:text="#{pwned.headline1}">You've been</span>
           <span class="pw-glitch pw-big" th:attr="data-text=#{pwned.headline2}" th:text="#{pwned.headline2}">pwned.</span>
         </h1>
         <p class="pw-lead" th:text="#{pwned.lead}">…by a PDF. Well, almost.</p>
         <div class="mt-9 flex flex-wrap items-center gap-3">
-          <a href="/pwned/download" class="btn btn-xl pw-btn" download><i data-lucide="download" class="size-5"></i><span th:text="#{pwned.download}">Download the fake virus</span></a>
+          <a href="/pwned/download" class="btn btn-xl pw-btn" download><i data-lucide="download" class="size-5"></i><span th:text="#{pwned.download}">Try it yourself</span></a>
           <a href="#what" class="btn btn-xl pw-btn-ghost"><span th:text="#{pwned.what-link}">What can a PDF do?</span><i data-lucide="arrow-right" class="size-4"></i></a>
         </div>
-        <p class="pw-note"><i data-lucide="shield-check" class="size-4 shrink-0 text-brand-400"></i>
+        <p class="pw-note"><i data-lucide="shield-check" class="mt-1 size-4 shrink-0 text-brand-400"></i>
           <span><span th:text="#{pwned.harmless}">Harmless.</span> <a href="/" th:text="#{pwned.harmless-link}">Check it with SecurePDF first.</a></span>
         </p>
       </div>
@@ -46,7 +45,7 @@
                th:with="parts=${#strings.arraySplit(item, ':')}" class="pw-card">
         <span class="pw-card-icon"><i th:attr="data-lucide=${parts[1]}" class="size-5"></i></span>
         <h3 class="mt-5 font-display text-xl font-semibold tracking-tight" th:text="#{'pwned.what.' + ${parts[0]} + '.title'}">Title</h3>
-        <p class="mt-2.5 text-[15px] leading-7 text-ink-600 dark:text-ink-400" th:text="#{'pwned.what.' + ${parts[0]} + '.text'}">Text</p>
+        <p class="pw-card-text" th:text="#{'pwned.what.' + ${parts[0]} + '.text'}">Text</p>
       </article>
     </div>
   </section>
@@ -74,12 +73,17 @@
   <!-- A real case -->
   <section class="container-page pt-24 lg:pt-32">
     <div class="pw-story">
-      <div class="pw-story-num" aria-hidden="true">0</div>
+      <div class="pw-story-num" aria-hidden="true">0<span th:text="#{pwned.story.clicks}">clicks</span></div>
       <div>
         <p class="pw-kicker" th:text="#{pwned.story.kicker}">Not a theory</p>
-        <h2 class="mt-3 font-display text-3xl leading-tight font-bold tracking-[-0.02em] text-balance sm:text-4xl" th:text="#{pwned.story.title}">Zero clicks</h2>
+        <h2 class="section-title mt-3" th:text="#{pwned.story.title}">Zero clicks</h2>
         <p class="mt-5 max-w-2xl text-lg leading-8 text-ink-600 dark:text-ink-300" th:text="#{pwned.story.text}">FORCEDENTRY.</p>
-        <p class="mt-4 max-w-2xl text-[15px] leading-7 text-ink-500 dark:text-ink-400" th:text="#{pwned.story.more}">SecurePDF reports JBIG2 images.</p>
+        <p class="mt-4 max-w-2xl text-lg leading-8 text-ink-600 dark:text-ink-300" th:text="#{pwned.story.more}">SecurePDF reports JBIG2 images.</p>
+        <div class="mt-7 flex flex-wrap items-center gap-2">
+          <span class="mr-1 text-sm font-medium text-ink-500 dark:text-ink-400" th:text="#{pwned.story.sources}">Sources</span>
+          <a class="pw-source" href="https://citizenlab.ca/research/forcedentry-nso-group-imessage-zero-click-exploit-captured-in-the-wild/" target="_blank" rel="noopener noreferrer"><span th:text="#{pwned.story.source1}">Citizen Lab report</span><i data-lucide="arrow-up-right" class="size-3.5"></i></a>
+          <a class="pw-source" href="https://projectzero.google/2021/12/a-deep-dive-into-nso-zero-click.html" target="_blank" rel="noopener noreferrer"><span th:text="#{pwned.story.source2}">Google Project Zero analysis</span><i data-lucide="arrow-up-right" class="size-3.5"></i></a>
+        </div>
       </div>
     </div>
   </section>
@@ -110,7 +114,6 @@
         <p class="mt-4 max-w-xl text-lg leading-8 text-ink-300" th:text="#{pwned.cta.text}">Drop a PDF here first.</p>
         <div class="mt-8 flex flex-wrap gap-3">
           <a href="/" class="btn btn-xl btn-primary"><i data-lucide="shield-check" class="size-5"></i><span th:text="#{pwned.cta.button}">Check a PDF</span></a>
-          <a href="/pwned/download" class="btn btn-xl pw-btn-ghost" download><i data-lucide="download" class="size-5"></i><span th:text="#{pwned.cta.again}">Get the fake virus</span></a>
         </div>
       </div>
     </div>
