@@ -106,14 +106,22 @@ export function toast(message: string, iconName = 'check', tone: 'ok' | 'error' 
   const leave = (quick: boolean): void => {
     if (element.dataset.leaving !== undefined) return;
     element.dataset.leaving = '';
-    const duration = quick ? 180 : 300;
-    element.style.transition = `opacity ${duration}ms, transform ${duration}ms cubic-bezier(0.4, 0, 1, 1)`;
-    element.style.opacity = '0';
-    element.style.transform = quick ? 'translateY(10px) scale(0.94)' : 'translateY(6px)';
-    setTimeout(() => {
+    // The Web Animations API wins over the pop-in animation, whose fill would hold the toast in place.
+    const animation = element.animate(quick
+      ? [
+        { opacity: 1, transform: 'none' },
+        { opacity: 1, transform: 'scale(0.95)', offset: 0.3 },
+        { opacity: 0, transform: 'translateY(12px) scale(0.9)' },
+      ]
+      : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(6px)' }], {
+      duration: quick ? 260 : 300,
+      easing: quick ? 'cubic-bezier(0.3, 0, 0.6, 1)' : 'cubic-bezier(0.4, 0, 1, 1)',
+      fill: 'forwards',
+    });
+    animation.finished.catch(() => undefined).finally(() => {
       element.remove();
       if (region.childElementCount === 0 && region.matches(':popover-open')) region.hidePopover();
-    }, duration + 20);
+    });
   };
 
   // A click sends it away at once.
