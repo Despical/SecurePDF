@@ -66,7 +66,7 @@ jobs:
 
       - name: Validate nginx config
         run: |
-          docker run --rm --add-host app:127.0.0.1 \
+          docker run --rm --add-host securepdf-app:127.0.0.1 \
             -v "$PWD/deploy/nginx/securepdf.conf:/etc/nginx/conf.d/default.conf:ro" \
             nginx:1.29-alpine nginx -t
 
