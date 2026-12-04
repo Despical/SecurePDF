@@ -21,7 +21,9 @@ package dev.despical.securepdf.audit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
+import java.time.Instant;
 import java.util.List;
 
 /**
@@ -34,4 +36,20 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
     Page<AuditLog> findAllByOrderByIdDesc(Pageable pageable);
 
     List<AuditLog> findTop6ByOrderByIdDesc();
+
+    /**
+     * The log narrowed by who did it, what they did and when, newest first. Every filter is optional.
+     */
+    @Query("""
+        select a from AuditLog a
+        where (cast(:actor as string) is null or a.actor = :actor)
+          and (:action is null or a.action = :action)
+          and (cast(:from as timestamp) is null or a.createdAt >= :from)
+          and (cast(:to as timestamp) is null or a.createdAt < :to)
+        order by a.id desc
+        """)
+    Page<AuditLog> search(String actor, AuditAction action, Instant from, Instant to, Pageable pageable);
+
+    @Query("select distinct a.actor from AuditLog a order by a.actor")
+    List<String> findActors();
 }

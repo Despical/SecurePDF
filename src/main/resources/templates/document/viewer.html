@@ -350,6 +350,14 @@
                 </button>
               </div>
             </div>
+
+            <!-- Opens: only the uploader sees when and on what kind of device the link was opened. -->
+            <div id="view-history" hidden>
+              <h3 class="panel-heading flex items-center gap-1.5"><span th:text="#{viewer.opens}">Opens</span><span class="info-hint" tabindex="0" role="img" th:aria-label="#{viewer.opens.hint}" th:attr="data-hint=#{viewer.opens.hint}"><i data-lucide="info" class="size-3.5"></i></span></h3>
+              <ul id="view-history-list" class="info-list"></ul>
+              <p id="view-history-empty" class="info-empty" th:text="#{viewer.opens.empty}" hidden>No one has opened the link yet.</p>
+              <p id="view-history-more" class="mt-2 text-xs text-ink-500 dark:text-ink-400" hidden></p>
+            </div>
           </div>
 
           <!-- Metadata editor -->

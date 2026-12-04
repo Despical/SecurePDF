@@ -50,6 +50,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -64,6 +65,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class DocumentService {
 
+    private static final int VIEW_HISTORY_SIZE = 30;
+
     private static final int FILENAME_LIMIT = 200;
 
     private final DocumentRepository documents;
@@ -75,6 +78,7 @@ public class DocumentService {
     private final AccessTokenService tokens;
     private final JsonMapper jsonMapper;
     private final AppProperties properties;
+    private final ViewLog viewLog;
 
     // ---------------------------------------------------------------------
     // Upload
@@ -193,9 +197,10 @@ public class DocumentService {
      * file access for the lifetime of the file token issued with this view.
      */
     @Transactional
-    public void registerView(Document document) {
+    public void registerView(Document document, ViewLog.Device device) {
         Instant now = Instant.now();
         documents.incrementViews(document.getId(), now);
+        viewLog.record(document.getId(), now, device);
 
         if (document.isOneTime()) {
             Document managed = documents.findById(document.getId()).orElseThrow(ApiException::notFound);
@@ -255,6 +260,18 @@ public class DocumentService {
 
         return new StoredFile(blob.getStorageKey(), storage.resolve(blob.getStorageKey()), blob.getSanitizedSize(),
             downloadName(document.getOriginalFilename()), blob.getSanitizedSha256());
+    }
+
+    /**
+     * The link's latest views, for its uploader only.
+     */
+    @Transactional(readOnly = true)
+    public ViewHistory viewHistory(UUID id, String deleteToken) {
+        Document document = requireUploader(id, deleteToken);
+        return new ViewHistory(document.getViewCount(), viewLog.recent(id, VIEW_HISTORY_SIZE));
+    }
+
+    public record ViewHistory(long total, List<ViewLog.View> views) {
     }
 
     @Transactional

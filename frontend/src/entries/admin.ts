@@ -3,9 +3,14 @@ import { initCommon } from '../lib/ui';
 
 initCommon();
 
-/* Auto submit filter selects in admin tables. */
-document.querySelectorAll<HTMLSelectElement>('select[data-autosubmit]').forEach((select) => {
-  select.addEventListener('change', () => select.form?.requestSubmit());
+/* Auto submit filter selects and dates in admin tables. */
+document.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-autosubmit]').forEach((field) => {
+  field.addEventListener('change', () => field.form?.requestSubmit());
+});
+
+/* Date filters mean the admin's own days, so the form carries their time zone. */
+document.querySelectorAll<HTMLInputElement>('input[data-timezone]').forEach((field) => {
+  field.value = Intl.DateTimeFormat().resolvedOptions().timeZone || field.value;
 });
 
 /* Dashboard auto refresh, paused while the tab is hidden. */
@@ -42,4 +47,35 @@ document.querySelectorAll<HTMLInputElement>('input[data-otp]').forEach((code) =>
   });
   // Autofocus lands before this script runs, so draw once the page has settled.
   requestAnimationFrame(draw);
+});
+
+/* Bulk selection in the documents table: a bar with the count shows up once anything is ticked. */
+document.querySelectorAll<HTMLElement>('[data-bulk]').forEach((table) => {
+  const all = table.querySelector<HTMLInputElement>('[data-bulk-all]');
+  const items = [...table.querySelectorAll<HTMLInputElement>('[data-bulk-item]')];
+  const bar = table.querySelector<HTMLElement>('[data-bulk-bar]')!;
+
+  const update = (): void => {
+    const count = items.filter((item) => item.checked).length;
+    items.forEach((item) => item.closest('tr')?.classList.toggle('is-selected', item.checked));
+    if (all) {
+      all.checked = count > 0 && count === items.length;
+      all.indeterminate = count > 0 && count < items.length;
+    }
+    bar.hidden = count === 0;
+    document.querySelectorAll<HTMLElement>('[data-bulk-count]').forEach((label) => {
+      label.textContent = (label.dataset.template ?? '{0}').replace('{0}', String(count));
+    });
+  };
+
+  all?.addEventListener('change', () => {
+    items.forEach((item) => { item.checked = all.checked; });
+    update();
+  });
+  items.forEach((item) => item.addEventListener('change', update));
+  table.querySelector('[data-bulk-clear]')?.addEventListener('click', () => {
+    items.forEach((item) => { item.checked = false; });
+    update();
+  });
+  update();
 });

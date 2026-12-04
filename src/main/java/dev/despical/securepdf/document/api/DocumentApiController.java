@@ -132,6 +132,14 @@ public class DocumentApiController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "When the link was opened", description = """
+        Uploader only: send the delete token. The newest views first, each with its time and a rough         device type; nothing that identifies the visitor is kept.""")
+    @GetMapping("/documents/{id}/views")
+    public DocumentService.ViewHistory views(@PathVariable UUID id,
+                                             @RequestHeader(DELETE_TOKEN_HEADER) String deleteToken) {
+        return documentService.viewHistory(id, deleteToken);
+    }
+
     @Operation(summary = "Change how a link is shared", description = """
         Uploader only: send the delete token. Retention counts from the upload time; a blank         password removes the password, an omitted one keeps it.""")
     @PatchMapping("/documents/{id}/sharing")

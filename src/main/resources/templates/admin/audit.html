@@ -5,12 +5,39 @@
   <h1 class="text-2xl font-semibold tracking-tight" th:text="#{admin.nav.audit}">Audit log</h1>
   <p class="mt-1 text-sm text-ink-500" th:text="#{admin.audit.subtitle}">Every sign-in and moderation action, newest first.</p>
 
-  <div class="card mt-6 overflow-hidden">
+  <form method="get" class="mt-6 flex flex-wrap items-end gap-3">
+    <input type="hidden" name="tz" data-timezone th:value="${tz}">
+    <div>
+      <label for="audit-actor" class="label" th:text="#{admin.col.by}">By</label>
+      <select id="audit-actor" name="actor" class="input w-auto min-w-40" data-autosubmit>
+        <option value="" th:text="#{admin.audit.anyone}">Anyone</option>
+        <option th:each="name : ${actors}" th:value="${name}" th:selected="${name == actor}" th:text="${name}">admin</option>
+      </select>
+    </div>
+    <div>
+      <label for="audit-action" class="label" th:text="#{admin.col.action}">Action</label>
+      <select id="audit-action" name="action" class="input w-auto min-w-48" data-autosubmit>
+        <option value="" th:text="#{admin.audit.any-action}">Every action</option>
+        <option th:each="a : ${actions}" th:value="${a}" th:selected="${a == action}" th:text="#{'audit.' + ${@formats.lower(a.name())}}">signed in</option>
+      </select>
+    </div>
+    <div>
+      <label for="audit-from" class="label" th:text="#{admin.audit.from}">From</label>
+      <input id="audit-from" name="from" type="date" class="input w-auto" th:value="${from}" data-autosubmit>
+    </div>
+    <div>
+      <label for="audit-to" class="label" th:text="#{admin.audit.to}">To</label>
+      <input id="audit-to" name="to" type="date" class="input w-auto" th:value="${to}" data-autosubmit>
+    </div>
+    <a th:if="${filtered}" th:href="@{/admin/audit}" class="btn btn-secondary"><i data-lucide="x" class="size-4"></i><span th:text="#{admin.audit.clear}">Clear filters</span></a>
+  </form>
+
+  <div class="card mt-4 overflow-hidden">
     <div class="overflow-x-auto">
       <table class="table min-w-[760px]">
         <thead><tr><th th:text="#{admin.col.action}">Action</th><th th:text="#{admin.col.by}">By</th><th th:text="#{admin.col.target}">Target</th><th th:text="#{admin.col.details}">Details</th><th th:text="#{admin.col.time}">Time</th></tr></thead>
         <tbody>
-          <tr th:if="${rows.isEmpty()}"><td colspan="5" class="py-12 text-center text-ink-400" th:text="#{admin.empty}">Nothing here yet.</td></tr>
+          <tr th:if="${rows.isEmpty()}"><td colspan="5" class="py-12 text-center text-ink-400" th:text="${filtered} ? #{admin.audit.no-match} : #{admin.empty}">Nothing here yet.</td></tr>
           <tr th:each="log : ${rows}">
             <td><div class="flex items-center gap-2.5 whitespace-nowrap"><span th:replace="~{admin/parts :: audit-icon(${log.action})}"></span><span th:text="#{'audit.' + ${@formats.lower(log.action.name())}}">signed in</span></div></td>
             <td class="font-medium" th:text="${log.actor}">admin</td>
@@ -24,7 +51,7 @@
         </tbody>
       </table>
     </div>
-    <nav th:replace="~{admin/parts :: pager(${rows}, '')}"></nav>
+    <nav th:replace="~{admin/parts :: pager(${rows}, ${(actor != null ? '&actor=' + #uris.escapeQueryParam(actor) : '') + (action != null ? '&action=' + action : '') + (from != null ? '&from=' + from : '') + (to != null ? '&to=' + to : '') + (filtered ? '&tz=' + #uris.escapeQueryParam(tz) : '')})}"></nav>
   </div>
 </main>
 </body>

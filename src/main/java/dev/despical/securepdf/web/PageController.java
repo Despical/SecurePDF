@@ -18,6 +18,7 @@
 
 package dev.despical.securepdf.web;
 
+import dev.despical.securepdf.admin.monitoring.MonitoringService;
 import dev.despical.securepdf.config.AppProperties;
 import dev.despical.securepdf.pdf.PwnedPdf;
 import dev.despical.securepdf.settings.SettingsService;
@@ -52,6 +53,7 @@ public class PageController {
     private final StatsService stats;
     private final AppProperties properties;
     private final PwnedPdf pwnedPdf;
+    private final MonitoringService monitoring;
 
     @GetMapping("/")
     public String home(Model model) {
@@ -75,6 +77,13 @@ public class PageController {
     @GetMapping("/terms")
     public String terms() {
         return "pages/terms";
+    }
+
+    @GetMapping("/status")
+    public String status(Model model) {
+        model.addAttribute("status", monitoring.publicStatus());
+        model.addAttribute("uploadsEnabled", settings.current().uploadsEnabled());
+        return "pages/status";
     }
 
     @GetMapping("/pwned")

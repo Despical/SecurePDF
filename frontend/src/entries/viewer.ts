@@ -371,6 +371,59 @@ function showTab(name: string): void {
   document.querySelectorAll<HTMLElement>('[data-tab-panel]').forEach((section) => {
     section.hidden = section.dataset.tabPanel !== name;
   });
+  if (name === 'details') void loadViewHistory();
+}
+
+interface ViewHistory {
+  total: number;
+  views: Array<{ at: string; device: 'DESKTOP' | 'MOBILE' | 'TABLET' }>;
+}
+
+const DEVICE_ICONS = { DESKTOP: 'monitor', MOBILE: 'smartphone', TABLET: 'tablet' } as const;
+let viewHistoryLoaded = false;
+
+/** Lists when, and on what kind of device, the link was opened. Only the uploader can ask. */
+async function loadViewHistory(): Promise<void> {
+  const owner = findUpload(doc.id);
+  if (viewHistoryLoaded || !owner) return;
+  viewHistoryLoaded = true;
+
+  let history: ViewHistory;
+  try {
+    const response = await request(`/api/v1/documents/${doc.id}/views`, {
+      headers: { 'X-Delete-Token': owner.deleteToken },
+    });
+    history = await response.json() as ViewHistory;
+  } catch {
+    viewHistoryLoaded = false;
+    return;
+  }
+
+  const section = document.querySelector<HTMLElement>('#view-history')!;
+  const list = section.querySelector<HTMLElement>('#view-history-list')!;
+  list.replaceChildren(...history.views.map((view) => {
+    const row = document.createElement('li');
+    const label = document.createElement('span');
+    label.className = 'flex items-center gap-2 text-ink-600 dark:text-ink-300';
+    const glyph = document.createElement('i');
+    glyph.dataset.lucide = DEVICE_ICONS[view.device];
+    glyph.className = 'size-3.5 text-ink-400';
+    label.append(glyph, t(`viewer.opens.${view.device.toLowerCase()}`));
+    const time = document.createElement('time');
+    time.className = 'font-medium tabular-nums text-ink-900 dark:text-ink-100';
+    time.dateTime = view.at;
+    time.title = formatDate(view.at);
+    time.textContent = relativeTime(view.at);
+    row.append(label, time);
+    return row;
+  }));
+  list.hidden = !history.views.length;
+  section.querySelector<HTMLElement>('#view-history-empty')!.hidden = history.views.length > 0;
+  const more = section.querySelector<HTMLElement>('#view-history-more')!;
+  more.hidden = history.total <= history.views.length;
+  more.textContent = t('viewer.opens.more', history.views.length, history.total);
+  renderIcons(list);
+  section.hidden = false;
 }
 
 document.querySelectorAll<HTMLElement>('[data-tab]').forEach((tab) => {

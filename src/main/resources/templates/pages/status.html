@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${lang}">
+<head th:replace="~{fragments/layout :: head(#{status.title}, #{status.description}, 'src/entries/page.ts')}"></head>
+<body class="min-h-screen">
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+  <section class="relative overflow-hidden border-b border-ink-200/70 dark:border-ink-800">
+    <div class="grid-bg pointer-events-none absolute inset-0"></div>
+    <div class="container-page relative py-16 sm:py-20" th:with="ok=${status.allUp()}">
+      <h1 class="font-display text-4xl leading-[1.05] font-bold tracking-[-0.03em] sm:text-5xl" th:text="#{status.title}">Status</h1>
+      <div class="status-banner mt-8" th:classappend="${ok} ? 'is-up' : 'is-down'">
+        <span class="status-banner-icon"><i th:attr="data-lucide=${ok} ? 'circle-check' : 'triangle-alert'" class="size-6"></i></span>
+        <div class="min-w-0">
+          <p class="text-lg font-semibold" th:text="${ok} ? #{status.all-up} : #{status.some-down}">Everything is working</p>
+          <p class="mt-0.5 text-sm text-ink-600 dark:text-ink-300">
+            <span th:text="#{status.checked}">Checked</span> <time data-relative th:datetime="${status.checkedAt()}" th:text="${status.checkedAt()}"></time>
+            <span aria-hidden="true">·</span>
+            <span th:text="#{status.uptime(${status.uptime().toDays()}, ${status.uptime().toHoursPart()}, ${status.uptime().toMinutesPart()})}">Up for 0d 0h 0m</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="container-page py-12">
+    <ul class="status-list">
+      <li th:with="state=${uploadsEnabled} ? (${status.services()['PostgreSQL']} ? 'up' : 'down') : 'paused'">
+        <span class="status-service-icon"><i data-lucide="cloud-upload" class="size-5"></i></span>
+        <div class="min-w-0 flex-1">
+          <p class="font-semibold" th:text="#{status.service.uploads}">Uploads</p>
+          <p class="mt-0.5 text-sm text-ink-500 dark:text-ink-400" th:text="#{status.service.uploads.text}">Text</p>
+        </div>
+        <span class="status-state" th:classappend="'is-' + ${state}" th:text="#{'status.state.' + ${state}}">Working</span>
+      </li>
+      <li th:each="entry : ${status.services()}"
+          th:with="state=${entry.value == null} ? 'off' : (${entry.value} ? 'up' : 'down'), key=${@formats.lower(entry.key)}">
+        <span class="status-service-icon"><i th:attr="data-lucide=${key == 'postgresql'} ? 'database' : (${key == 'redis'} ? 'zap' : 'bug')" class="size-5"></i></span>
+        <div class="min-w-0 flex-1">
+          <p class="font-semibold" th:text="#{'status.service.' + ${key}}">Database</p>
+          <p class="mt-0.5 text-sm text-ink-500 dark:text-ink-400" th:text="#{'status.service.' + ${key} + '.text'}">Text</p>
+        </div>
+        <span class="status-state" th:classappend="'is-' + ${state}" th:text="#{'status.state.' + ${state}}">Working</span>
+      </li>
+    </ul>
+    <p class="mt-6 text-sm text-ink-500 dark:text-ink-400" th:text="#{status.note}">This page checks the services every 30 seconds.</p>
+  </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

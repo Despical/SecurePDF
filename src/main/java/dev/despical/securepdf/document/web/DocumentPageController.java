@@ -25,6 +25,7 @@ import dev.despical.securepdf.config.AppProperties;
 import dev.despical.securepdf.document.AccessTokenService;
 import dev.despical.securepdf.document.Document;
 import dev.despical.securepdf.document.DocumentService;
+import dev.despical.securepdf.document.ViewLog;
 import dev.despical.securepdf.qr.QrCodeService;
 import dev.despical.securepdf.ratelimit.RateLimitService;
 import dev.despical.securepdf.report.ReportReason;
@@ -91,7 +92,7 @@ public class DocumentPageController {
             return "document/unlock";
         }
 
-        documentService.registerView(document);
+        documentService.registerView(document, ViewLog.Device.of(request.getHeader("User-Agent")));
         model.addAttribute("doc", toView(document));
         model.addAttribute("reportReasons", ReportReason.values());
         model.addAttribute("retentionChoices", settings.retentionChoices());

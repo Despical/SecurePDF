@@ -65,6 +65,8 @@ import java.util.concurrent.TimeUnit;
 public class MonitoringService {
 
     private static final int HISTORY_DAYS = 14;
+    /** The public status page checks the services at most this often, however often it is opened. */
+    private static final Duration STATUS_TTL = Duration.ofSeconds(30);
 
     private final DocumentRepository documents;
     private final PdfBlobRepository blobs;
@@ -75,6 +77,8 @@ public class MonitoringService {
     private final JdbcTemplate jdbc;
     private final RedisConnectionFactory redis;
     private final MeterRegistry meterRegistry;
+
+    private volatile PublicStatus publicStatus;
 
     public Dashboard dashboard() {
         Instant now = Instant.now();
@@ -167,6 +171,22 @@ public class MonitoringService {
         );
     }
 
+    /**
+     * Service states and uptime for the public status page: up, down, or {@code null} when a service is not used.
+     */
+    public PublicStatus publicStatus() {
+        PublicStatus status = publicStatus;
+        Instant now = Instant.now();
+
+        if (status == null || status.checkedAt().plus(STATUS_TTL).isBefore(now)) {
+            status = new PublicStatus(health(), Duration.ofMillis(ManagementFactory.getRuntimeMXBean().getUptime())
+                .truncatedTo(ChronoUnit.MINUTES), now);
+            publicStatus = status;
+        }
+
+        return status;
+    }
+
     private Map<String, Boolean> health() {
         Map<String, Boolean> health = new LinkedHashMap<>();
         health.put("PostgreSQL", check(() -> jdbc.queryForObject("select 1", Integer.class) == 1));
@@ -198,6 +218,13 @@ public class MonitoringService {
 
         public long riskTotal() {
             return Math.max(1, riskBreakdown.values().stream().mapToLong(Long::longValue).sum());
+        }
+    }
+
+    public record PublicStatus(Map<String, Boolean> services, Duration uptime, Instant checkedAt) {
+
+        public boolean allUp() {
+            return services.values().stream().noneMatch(Boolean.FALSE::equals);
         }
     }
 
