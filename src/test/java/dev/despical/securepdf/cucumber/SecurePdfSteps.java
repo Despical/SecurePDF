@@ -21,7 +21,13 @@ package dev.despical.securepdf.cucumber;
 import dev.despical.securepdf.common.ShortId;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import dev.despical.securepdf.admin.AdminRole;
+import dev.despical.securepdf.admin.AdminUser;
+import dev.despical.securepdf.admin.AdminUserRepository;
 import dev.despical.securepdf.admin.auth.LoginService;
+import jakarta.servlet.http.Cookie;
+import org.springframework.http.HttpHeaders;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import dev.despical.securepdf.cleanup.RetentionJob;
 import dev.despical.securepdf.document.DocumentRepository;
 import dev.despical.securepdf.document.DocumentStatus;
@@ -43,10 +49,16 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -56,6 +68,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 /**
@@ -351,6 +364,78 @@ public class SecurePdfSteps {
     public void stillLocked(String username) {
         assertThat(loginService.authenticate(username, "correct-horse-battery").status())
             .isEqualTo(LoginService.Status.LOCKED);
+    }
+
+    // A browser: cookies kept between requests, CSRF tokens read from the forms.
+
+    private final Map<String, String> cookieJar = new HashMap<>();
+
+    @Autowired
+    private AdminUserRepository adminUsers;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    private MockHttpServletResponse browse(MockHttpServletRequestBuilder request) throws Exception {
+        if (!cookieJar.isEmpty()) {
+            request.cookie(cookieJar.entrySet().stream().map(entry -> new Cookie(entry.getKey(), entry.getValue())).toArray(Cookie[]::new));
+        }
+
+        MockHttpServletResponse response = mvc.perform(request).andReturn().getResponse();
+
+        for (String header : response.getHeaders(HttpHeaders.SET_COOKIE)) {
+            String pair = header.split(";", 2)[0];
+            String name = pair.substring(0, pair.indexOf('='));
+            String value = pair.substring(pair.indexOf('=') + 1);
+            if (value.isEmpty() || header.contains("Max-Age=0")) cookieJar.remove(name); else cookieJar.put(name, value);
+        }
+
+        return response;
+    }
+
+    private String formToken(String path) throws Exception {
+        String html = browse(get(path)).getContentAsString();
+        Matcher matcher = Pattern.compile("name=\"_csrf\" value=\"([^\"]+)\"").matcher(html);
+        assertThat(matcher.find()).as("a CSRF token on " + path).isTrue();
+        return matcher.group(1);
+    }
+
+    @Given("an owner {string} with the password {string}")
+    public void ownerAccount(String username, String password) {
+        AdminUser user = new AdminUser();
+        user.setUsername(username);
+        user.setDisplayName(username);
+        user.setRole(AdminRole.OWNER);
+        user.setPasswordHash(passwordEncoder.encode(password));
+        user.setCreatedAt(Instant.now());
+        adminUsers.save(user);
+    }
+
+    @When("{string} signs in through the sign-in form with {string}")
+    public void signInThroughForm(String username, String password) throws Exception {
+        cookieJar.clear();
+        String token = formToken("/admin/login");
+        MockHttpServletResponse response = browse(post("/admin/login")
+            .param("_csrf", token).param("username", username).param("password", password));
+        assertThat(response.getRedirectedUrl()).endsWith("/admin");
+    }
+
+    @And("adds the admin {string} through the admins page")
+    public void addAdminThroughForm(String username) throws Exception {
+        // A page in between, as in a real visit, must not spoil the form's token.
+        browse(get("/admin"));
+        String token = formToken("/admin/admins");
+        browse(get("/admin/settings"));
+        responses.add(browse(post("/admin/admins")
+            .param("_csrf", token).param("username", username).param("displayName", "").param("role", "ADMIN")));
+    }
+
+    @And("{string} is an admin")
+    public void isAdmin(String username) {
+        assertThat(adminUsers.findAll()).anySatisfy(user -> {
+            assertThat(user.getUsername()).isEqualTo(username);
+            assertThat(user.getRole()).isEqualTo(AdminRole.ADMIN);
+        });
     }
 
     @When("I open {string} without signing in")

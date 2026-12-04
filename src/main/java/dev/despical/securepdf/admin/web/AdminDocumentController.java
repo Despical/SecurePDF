@@ -67,7 +67,9 @@ public class AdminDocumentController {
         Page<Document> result = documents.search(status, query,
             PageRequest.of(Math.max(page, 0), PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt")));
 
-        model.addAttribute("rows", result.map(mapper::toRow));
+        Page<AdminMapper.DocumentRow> rows = result.map(mapper::toRow);
+        model.addAttribute("rows", rows);
+        model.addAttribute("blockedHashes", blocklist.findBlocked(rows.stream().flatMap(row -> row.hashes().stream()).toList()));
         model.addAttribute("q", query);
         model.addAttribute("status", status);
         model.addAttribute("statuses", DocumentStatus.values());
@@ -79,7 +81,9 @@ public class AdminDocumentController {
         Document document = documents.findWithBlobById(id)
             .orElseThrow(() -> new AdminException("admin.error.not-found"));
 
-        model.addAttribute("row", mapper.toRow(document));
+        AdminMapper.DocumentRow row = mapper.toRow(document);
+        model.addAttribute("row", row);
+        model.addAttribute("blockedHashes", blocklist.findBlocked(row.hashes()));
         model.addAttribute("blob", document.getBlob());
         model.addAttribute("report", documentService.report(document.getBlob()));
         model.addAttribute("metadata", documentService.metadata(document.getBlob()));

@@ -1002,13 +1002,33 @@ function renderMarksForPage(pageNumber: number): void {
     page.append(inkLayer);
   }
 
+  // Light letters on a dark background take the colour through the opposite blend.
+  let darkInkLayer = page.querySelector<HTMLElement>('.spdf-ink-dark-layer');
+
+  if (!darkInkLayer) {
+    darkInkLayer = document.createElement('div');
+    darkInkLayer.className = 'spdf-mark-layer spdf-ink-dark-layer';
+    page.append(darkInkLayer);
+  }
+
   layer.replaceChildren();
   inkLayer.replaceChildren();
+  darkInkLayer.replaceChildren();
+
+  const canvas = page.querySelector<HTMLCanvasElement>('.canvasWrapper canvas');
 
   page.querySelector('.spdf-spotlight')?.remove();
 
   for (const mark of marks.forPage(pageNumber)) {
     if (mark.hidden) continue;
+
+    if (mark.style === 'text' && mark.onDark === undefined && canvas) {
+      const onDark = isDarkBehind(canvas, mark.rects.map((stored) => rotateRect(stored, viewer.pagesRotation)));
+      if (onDark !== null) {
+        mark.onDark = onDark;
+        marks.note(mark.id, { onDark });
+      }
+    }
 
     for (const stored of mark.rects) {
       const rect = rotateRect(stored, viewer.pagesRotation);
@@ -1022,12 +1042,47 @@ function renderMarksForPage(pageNumber: number): void {
       element.style.width = `${rect.w * 100}%`;
       element.style.height = `${rect.h * 100}%`;
       if (mark.style === 'text') element.style.background = mark.color;
-      (mark.style === 'text' ? inkLayer : layer).append(element);
+      (mark.style === 'text' ? (mark.onDark ? darkInkLayer : inkLayer) : layer).append(element);
     }
   }
 }
 
 type Rect = Mark['rects'][number];
+
+/**
+ * Whether the page is dark behind the given areas (fractions of the shown page), from the rendered
+ * canvas: most pixels in a line of text are background, so the median brightness is the background's.
+ * Null when the canvas cannot be read yet.
+ */
+function isDarkBehind(canvas: HTMLCanvasElement, rects: Rect[]): boolean | null {
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!context || !canvas.width || !canvas.height) return null;
+
+  const levels: number[] = [];
+
+  try {
+    for (const rect of rects) {
+      const x = Math.max(0, Math.floor(rect.x * canvas.width));
+      const y = Math.max(0, Math.floor(rect.y * canvas.height));
+      const w = Math.min(canvas.width - x, Math.ceil(rect.w * canvas.width));
+      const h = Math.min(canvas.height - y, Math.ceil(rect.h * canvas.height));
+      if (w <= 0 || h <= 0) continue;
+
+      const { data } = context.getImageData(x, y, w, h);
+      // Every few pixels is plenty for a median.
+      for (let index = 0; index < data.length; index += 4 * 3) {
+        if (data[index + 3] === 0) levels.push(255);
+        else levels.push(0.2126 * data[index] + 0.7152 * data[index + 1] + 0.0722 * data[index + 2]);
+      }
+    }
+  } catch {
+    return null;
+  }
+
+  if (!levels.length) return null;
+  levels.sort((a, b) => a - b);
+  return levels[Math.floor(levels.length / 2)] < 110;
+}
 
 /**
  * Marks are stored on the page as it looks without the viewer's rotation, so
@@ -1558,7 +1613,7 @@ async function downloadCopy(button: HTMLButtonElement | null): Promise<void> {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Access-Token': doc.token },
       body: JSON.stringify({
-        marks: visible.map(({ page, style, color, rects }) => ({ page, style, color, rects })),
+        marks: visible.map(({ page, style, color, rects, onDark }) => ({ page, style, color, rects, onDark })),
         stripMetadata: Boolean(metadata?.strip),
         metadata: metadata?.fields
           ? { ...metadata.fields, creationDate: dates.created || undefined, modificationDate: dates.modified || undefined }

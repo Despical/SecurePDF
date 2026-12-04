@@ -5,13 +5,13 @@
 <div class="flex min-h-full">
   <!-- Sidebar -->
   <aside id="admin-nav" class="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-ink-200 bg-white lg:flex dark:border-ink-800 dark:bg-ink-900">
-    <div class="flex h-16 items-center gap-2.5 px-5">
+    <a href="/" class="flex h-16 items-center gap-2.5 px-5 transition hover:opacity-80" th:title="#{admin.nav.site}">
       <th:block th:replace="~{fragments/layout :: logo('size-8')}"></th:block>
-      <div class="leading-tight">
-        <p class="text-sm font-semibold">Secure<span class="text-brand-600 dark:text-brand-400">PDF</span></p>
-        <p class="text-[11px] font-medium text-ink-400" th:text="#{admin.console}">Admin console</p>
-      </div>
-    </div>
+      <span class="leading-tight">
+        <span class="block text-sm font-semibold">Secure<span class="text-brand-600 dark:text-brand-400">PDF</span></span>
+        <span class="block text-[11px] font-medium text-ink-400" th:text="#{admin.console}">Admin dashboard</span>
+      </span>
+    </a>
     <nav class="flex-1 space-y-0.5 overflow-y-auto px-3 py-3 text-sm" th:with="p=${currentPath}">
       <p class="px-3 pt-2 pb-1.5 text-[11px] font-semibold tracking-wider text-ink-400 uppercase" th:text="#{admin.nav.overview}">Overview</p>
       <a href="/admin" class="nav-item" th:classappend="${p == '/admin'} ? 'nav-item-active'"><i data-lucide="layout-dashboard" class="size-4"></i><span th:text="#{admin.nav.dashboard}">Dashboard</span></a>
@@ -35,12 +35,12 @@
           <span class="block truncate text-sm font-medium" th:text="${me.displayName() ?: me.username()}">Berke</span>
           <span class="block text-[11px] text-ink-400" th:text="#{'admin.role.' + ${@formats.lower(me.role().name())}}">Owner</span>
         </span>
-        <i th:if="${!me.totpEnabled()}" data-lucide="shield-alert" class="size-4 text-amber-500" th:title="#{admin.account.no-2fa}"></i>
+        <span th:if="${!me.totpEnabled()}" class="info-hint cursor-pointer text-amber-500 hover:text-amber-400 dark:text-amber-500 dark:hover:text-amber-400" role="img" th:aria-label="#{admin.account.no-2fa.hint}" th:attr="data-hint=#{admin.account.no-2fa.hint}"><i data-lucide="shield-alert" class="size-4"></i></span>
+        <span th:if="${me.totpEnabled()}" class="info-hint cursor-pointer text-brand-500 hover:text-brand-400 dark:text-brand-500 dark:hover:text-brand-400" role="img" th:aria-label="#{admin.account.2fa-on.hint}" th:attr="data-hint=#{admin.account.2fa-on.hint}"><i data-lucide="shield-check" class="size-4"></i></span>
       </a>
-      <div class="mt-2 flex items-center gap-1">
+      <div class="mt-3 flex items-center gap-1 border-t border-ink-200 pt-3 dark:border-ink-800">
         <button type="button" class="icon-btn" data-theme-toggle th:title="#{nav.theme}"><i data-lucide="sun" class="theme-ic theme-ic-light size-4"></i><i data-lucide="moon" class="theme-ic theme-ic-dark size-4"></i><i data-lucide="sun-moon" class="theme-ic theme-ic-system size-4"></i></button>
         <a th:href="@{${currentPath}(lang=${lang == 'tr'} ? 'en' : 'tr')}" class="icon-btn text-[11px] font-bold" th:text="${lang == 'tr'} ? 'EN' : 'TR'">TR</a>
-        <a href="/" class="icon-btn" target="_blank" th:title="#{admin.nav.site}"><i data-lucide="external-link" class="size-4"></i></a>
         <form th:action="@{/admin/logout}" method="post" class="ml-auto">
           <button type="submit" class="btn btn-ghost btn-sm text-ink-500"><i data-lucide="log-out" class="size-3.5"></i><span th:text="#{admin.logout}">Sign out</span></button>
         </form>

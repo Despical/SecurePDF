@@ -148,6 +148,25 @@ public class AdminUserService {
         audit.record(actor.username(), AuditAction.TOTP_RESET, user.getUsername(), null);
     }
 
+    /** The name other admins see in the sidebar, the admins list and the audit log. */
+    @Transactional
+    public void changeDisplayName(AdminPrincipal actor, String displayName) {
+        String name = displayName == null ? "" : displayName.strip();
+
+        if (name.isEmpty() || name.length() > 100) {
+            throw new AdminException("admin.error.display-name");
+        }
+
+        AdminUser user = require(actor.id());
+
+        if (name.equals(user.getDisplayName())) {
+            return;
+        }
+
+        user.setDisplayName(name);
+        audit.record(actor.username(), AuditAction.ADMIN_UPDATED, user.getUsername(), "display name");
+    }
+
     @Transactional
     public void changePassword(AdminPrincipal actor, String current, String next) {
         AdminUser user = require(actor.id());

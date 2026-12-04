@@ -51,6 +51,7 @@ public interface AdminMapper {
     @Mapping(target = "size", source = "blob.sanitizedSize")
     @Mapping(target = "filePresent", source = "blob.filePresent")
     @Mapping(target = "sha256", source = "blobSha256")
+    @Mapping(target = "sanitizedSha256", source = "blob.sanitizedSha256")
     DocumentRow toRow(Document document);
 
     List<DocumentRow> toDocumentRows(List<Document> documents);
@@ -65,8 +66,15 @@ public interface AdminMapper {
 
     record DocumentRow(UUID id, String filename, DocumentStatus status, RiskLevel riskLevel, int riskScore,
                        int removedCount, int pageCount, long size, long viewCount, boolean oneTime,
-                       boolean passwordProtected, boolean filePresent, String sha256, Instant createdAt,
-                       Instant expiresAt, Instant closedAt) {
+                       boolean passwordProtected, boolean filePresent, String sha256, String sanitizedSha256,
+                       Instant createdAt, Instant expiresAt, Instant closedAt) {
+
+        /**
+         * Hashes that can be blocked for this row: the uploaded file and its rebuilt copy.
+         */
+        public List<String> hashes() {
+            return sanitizedSha256 == null ? List.of(sha256) : List.of(sha256, sanitizedSha256);
+        }
     }
 
     record AdminRow(UUID id, String username, String displayName, AdminRole role, boolean enabled,

@@ -478,6 +478,26 @@ function initToc(): void {
 /* ------------------------------------------------------------------ */
 
 /** Elements with data-hint show their text in a small box on hover and focus. */
+/**
+ * Shrinks a wrapped box to its longest line. A box that wraps keeps its full max width, so short
+ * lines left an empty strip on the right.
+ */
+function fitToText(box: HTMLElement): void {
+  const text = box.firstChild;
+  if (!text) return;
+  const range = document.createRange();
+  range.selectNodeContents(text);
+  const lines = [...range.getClientRects()];
+  if (lines.length < 2) return;
+  // The box pops in with a small zoom, so on-screen sizes are scaled; measure against its layout width.
+  const scale = box.getBoundingClientRect().width / box.offsetWidth || 1;
+  const widest = Math.max(...lines.map((line) => line.width)) / scale;
+  const style = getComputedStyle(box);
+  const chrome = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
+  // A pixel of slack, so rounding never pushes the last word of the widest line onto a new line.
+  box.style.width = `${Math.ceil(widest + chrome) + 1}px`;
+}
+
 function initHints(): void {
   let pop: HTMLElement | null = null;
 
@@ -493,12 +513,14 @@ function initHints(): void {
     pop.setAttribute('role', 'tooltip');
     pop.textContent = target.dataset.hint ?? '';
     document.body.append(pop);
+    fitToText(pop);
 
     const box = target.getBoundingClientRect();
     const margin = 8;
     const left = Math.min(Math.max(margin, box.left + box.width / 2 - pop.offsetWidth / 2), window.innerWidth - pop.offsetWidth - margin);
-    let top = box.bottom + 6;
-    if (top + pop.offsetHeight > window.innerHeight - margin) top = box.top - pop.offsetHeight - 6;
+    // Above the target so the cursor never covers it; below only when there is no room.
+    let top = box.top - pop.offsetHeight - 6;
+    if (top < margin) top = box.bottom + 6;
     pop.style.left = `${left}px`;
     pop.style.top = `${top}px`;
   };

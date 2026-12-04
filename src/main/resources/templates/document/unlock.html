@@ -4,7 +4,7 @@
 <body class="flex min-h-screen flex-col">
 <header th:replace="~{fragments/layout :: header}"></header>
 <main class="relative flex flex-1 items-center justify-center px-4 py-16">
-  <div class="grid-bg pointer-events-none absolute inset-0"></div>
+  <div class="unlock-bg" aria-hidden="true"><span></span><span></span></div>
   <div class="card relative w-full max-w-md p-8 animate-pop-in">
     <span class="mx-auto grid size-14 place-items-center rounded-2xl bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"><i data-lucide="lock-keyhole" class="size-7"></i></span>
     <h1 class="mt-5 text-center text-xl font-semibold" th:text="#{unlock.title}">This PDF is protected</h1>
@@ -18,10 +18,10 @@
         <input id="password" name="password" type="password" class="input" required autofocus autocomplete="off"
                th:classappend="${invalid} ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20'">
         <p th:if="${invalid}" class="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-rose-600 dark:text-rose-400"><i data-lucide="circle-alert" class="size-3.5"></i><span th:text="#{unlock.invalid}">Wrong password.</span></p>
+        <p th:if="${limited}" class="mt-1.5 flex items-start gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-300"><i data-lucide="timer" class="mt-px size-3.5 shrink-0"></i><span th:text="#{unlock.limited}">Too many tries.</span></p>
       </div>
       <button type="submit" class="btn btn-primary w-full"><i data-lucide="lock-open" class="size-4"></i><span th:text="#{unlock.submit}">Unlock</span></button>
     </form>
-    <p class="mt-6 text-center text-xs text-ink-400" th:text="#{unlock.note}">The password never leaves this connection and is checked against a salted hash.</p>
   </div>
 </main>
 </body>

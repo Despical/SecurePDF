@@ -13,7 +13,7 @@ import {
   MousePointerClick, Network, PanelLeft, PanelRight, Paperclip, Pencil, Plus, Power, Printer, QrCode, Radar,
   RefreshCw, RotateCw, Scan, ScanSearch, ScrollText, Search, Server, Settings, Share2, Shield, ShieldAlert,
   ShieldBan, ShieldCheck, ShieldX, Siren, SlidersHorizontal, Smartphone, Sparkles, Strikethrough, Sun, Tags,
-  Timer, Trash2, TriangleAlert, Type, Underline, Upload, UserCheck, UserPlus, UserX, Users, WandSparkles,
+  Timer, Trash2, TriangleAlert, Type, Underline, Upload, UserCheck, UserPlus, UserRound, UserRoundCog, UserX, Users, WandSparkles,
   Zap, ZoomIn, ZoomOut, ArrowLeft, UserCog, CircleAlert, LogIn, Save, Play, LockKeyhole, Keyboard, Hourglass,
   ServerCrash, Cookie, FileQuestion, Ellipsis, Presentation, Camera, LayoutGrid, Undo2, Baseline, SunMoon, TextCursorInput, Clapperboard, Pipette, Skull,
 } from 'lucide';
@@ -64,7 +64,7 @@ const icons = {
   MousePointerClick, Network, PanelLeft, PanelRight, Paperclip, Pencil, Plus, Power, Printer, QrCode, Radar,
   RefreshCw, RotateCw, Scan, ScanSearch, ScrollText, Search, Server, Settings, Share2, Shield, ShieldAlert,
   ShieldBan, ShieldCheck, ShieldX, Siren, SlidersHorizontal, Smartphone, Sparkles, Strikethrough, Sun, Tags,
-  Timer, Trash2, TriangleAlert, Type, Underline, Upload, UserCheck, UserPlus, UserX, Users, WandSparkles, X: Cross,
+  Timer, Trash2, TriangleAlert, Type, Underline, Upload, UserCheck, UserPlus, UserRound, UserRoundCog, UserX, Users, WandSparkles, X: Cross,
   Zap, ZoomIn, ZoomOut, ArrowLeft, UserCog, CircleAlert, LogIn, Save, Play, LockKeyhole, Keyboard, Hourglass,
   ServerCrash, Cookie, FileQuestion, Ellipsis, Presentation, Camera, LayoutGrid, Undo2, Baseline, SunMoon, TextCursorInput, Clapperboard, Pipette, Skull,
 };

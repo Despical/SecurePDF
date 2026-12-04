@@ -19,6 +19,8 @@ export interface Mark {
   createdAt: number;
   /** Hidden for now: not drawn and not downloaded, but kept. */
   hidden?: boolean;
+  /** Text colour only: the letters are light on a dark background. Measured once from the rendered page. */
+  onDark?: boolean;
 }
 
 export class MarkStore {
@@ -63,6 +65,14 @@ export class MarkStore {
     if (!old) return;
     this.marks = this.marks.filter((mark) => mark !== old);
     this.marks.push(...parts.map((part) => ({ ...part, id: crypto.randomUUID(), createdAt: old.createdAt })));
+    this.save();
+  }
+
+  /** Stores what was measured about a mark, without moving it in the list. */
+  note(id: string, patch: Pick<Mark, 'onDark'>): void {
+    const mark = this.marks.find((candidate) => candidate.id === id);
+    if (!mark) return;
+    Object.assign(mark, patch);
     this.save();
   }
 

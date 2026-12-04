@@ -34,7 +34,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 /**
- * The signed in admin's own account: password and two factor authentication.
+ * The signed in admin's own account: display name, password and two factor
+ * authentication.
  *
  * @author Despical
  * <p>
@@ -55,6 +56,13 @@ public class AdminAccountController {
         model.addAttribute("user", user);
         model.addAttribute("minPasswordLength", AdminUserService.MIN_PASSWORD_LENGTH);
         return "admin/account";
+    }
+
+    @PostMapping("/admin/account/profile")
+    public String changeDisplayName(@AuthenticationPrincipal AdminPrincipal me,
+                                    @RequestParam(defaultValue = "") String displayName) {
+        adminUsers.changeDisplayName(me, displayName);
+        return "redirect:/admin/account?flash=admin.flash.saved";
     }
 
     @PostMapping("/admin/account/password")

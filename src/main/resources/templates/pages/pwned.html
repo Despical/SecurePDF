@@ -77,8 +77,8 @@
       <div>
         <p class="pw-kicker" th:text="#{pwned.story.kicker}">Not a theory</p>
         <h2 class="section-title mt-3" th:text="#{pwned.story.title}">Zero clicks</h2>
-        <p class="mt-5 max-w-2xl text-lg leading-8 text-ink-600 dark:text-ink-300" th:text="#{pwned.story.text}">FORCEDENTRY.</p>
-        <p class="mt-4 max-w-2xl text-lg leading-8 text-ink-600 dark:text-ink-300" th:text="#{pwned.story.more}">SecurePDF reports JBIG2 images.</p>
+        <p class="pw-story-text mt-5 max-w-2xl text-lg leading-8 text-ink-600 dark:text-ink-300" th:utext="#{pwned.story.text}">FORCEDENTRY.</p>
+        <p class="pw-story-text mt-4 max-w-2xl text-lg leading-8 text-ink-600 dark:text-ink-300" th:utext="#{pwned.story.more}">SecurePDF reports JBIG2 images.</p>
         <div class="mt-7 flex flex-wrap items-center gap-2">
           <a class="pw-source" href="https://citizenlab.ca/research/forcedentry-nso-group-imessage-zero-click-exploit-captured-in-the-wild/" target="_blank" rel="noopener noreferrer"><span th:text="#{pwned.story.source1}">Citizen Lab report</span><i data-lucide="arrow-up-right" class="size-3.5"></i></a>
           <a class="pw-source" href="https://projectzero.google/2021/12/a-deep-dive-into-nso-zero-click.html" target="_blank" rel="noopener noreferrer"><span th:text="#{pwned.story.source2}">Google Project Zero analysis</span><i data-lucide="arrow-up-right" class="size-3.5"></i></a>

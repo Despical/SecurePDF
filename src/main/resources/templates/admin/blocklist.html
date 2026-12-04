@@ -8,7 +8,7 @@
   <form th:action="@{/admin/blocklist}" method="post" class="card mt-6 grid gap-3 p-5 sm:grid-cols-[1fr_16rem_auto] sm:items-end">
     <div>
       <label for="sha256" class="label">SHA-256</label>
-      <input id="sha256" name="sha256" class="input font-mono text-xs" required pattern="[0-9a-fA-F]{64}" maxlength="64" spellcheck="false" placeholder="e3b0c442…">
+      <input id="sha256" name="sha256" class="input font-mono" required pattern="[0-9a-fA-F]{64}" maxlength="64" spellcheck="false" placeholder="e3b0c442…">
     </div>
     <div>
       <label for="reason" class="label" th:text="#{admin.reason}">Reason</label>
@@ -19,13 +19,25 @@
 
   <div class="card mt-4 overflow-hidden">
     <div class="overflow-x-auto">
-      <table class="table min-w-[720px]">
-        <thead><tr><th>SHA-256</th><th th:text="#{admin.reason}">Reason</th><th th:text="#{admin.col.by}">By</th><th th:text="#{admin.col.created}">Created</th><th></th></tr></thead>
+      <table class="table table-tight min-w-[860px]">
+        <thead><tr><th>SHA-256</th><th th:text="#{admin.col.file}">File</th><th class="w-full" th:text="#{admin.reason}">Reason</th><th th:text="#{admin.col.by}">By</th><th th:text="#{admin.col.created}">Created</th><th></th></tr></thead>
         <tbody>
-          <tr th:if="${rows.isEmpty()}"><td colspan="5" class="py-12 text-center text-ink-400" th:text="#{admin.empty}">Nothing here yet.</td></tr>
+          <tr th:if="${rows.isEmpty()}"><td colspan="6" class="py-12 text-center text-ink-400" th:text="#{admin.empty}">Nothing here yet.</td></tr>
           <tr th:each="b : ${rows}">
-            <td><button type="button" class="font-mono text-xs hover:text-brand-600" th:attr="data-copy=${b.sha256}" th:text="${#strings.substring(b.sha256, 0, 16)} + '…'" th:title="${b.sha256}"></button></td>
-            <td class="max-w-xs truncate text-ink-600 dark:text-ink-300" th:text="${b.reason ?: '—'}"></td>
+            <td>
+              <button type="button" class="inline-flex items-center gap-1.5 rounded px-1 font-mono text-xs text-ink-700 transition hover:bg-ink-100 hover:text-ink-900 dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-white"
+                      th:attr="data-copy=${b.sha256},data-hint=${b.sha256}">
+                <span th:text="${#strings.substring(b.sha256, 0, 16)} + '…'"></span><i data-lucide="copy" class="size-3 text-ink-400"></i>
+              </button>
+            </td>
+            <td th:with="m=${matches.get(b.sha256)}">
+              <a th:if="${m != null}" th:href="@{/admin/documents/{id}(id=${m.documentId()})}" class="block max-w-56 hover:underline">
+                <span class="block truncate font-medium" th:text="${m.filename()}">file.pdf</span>
+                <span class="block text-xs text-ink-400" th:text="${m.sanitized()} ? #{admin.blocklist.match.sanitized} : #{admin.blocklist.match.original}">Original file</span>
+              </a>
+              <span th:if="${m == null}" class="text-xs text-ink-400" th:text="#{admin.blocklist.match.none}">Not uploaded here</span>
+            </td>
+            <td class="max-w-0 truncate text-ink-600 dark:text-ink-300" th:text="${b.reason ?: '—'}" th:title="${b.reason}"></td>
             <td th:text="${b.createdBy}"></td>
             <td class="whitespace-nowrap text-ink-500"><time data-relative th:datetime="${b.createdAt}"></time></td>
             <td class="text-right">

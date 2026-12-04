@@ -20,11 +20,14 @@ package dev.despical.securepdf.admin.web;
 
 import dev.despical.securepdf.admin.monitoring.MonitoringService;
 import dev.despical.securepdf.audit.AuditLogRepository;
+import dev.despical.securepdf.blocklist.BlockedHashRepository;
 import dev.despical.securepdf.document.DocumentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+
+import java.util.List;
 
 /**
  * Admin landing page with statistics and system health.
@@ -40,12 +43,15 @@ public class AdminDashboardController {
     private final MonitoringService monitoring;
     private final DocumentRepository documents;
     private final AuditLogRepository auditLogs;
+    private final BlockedHashRepository blocklist;
     private final AdminMapper mapper;
 
     @GetMapping("/admin")
     public String dashboard(Model model) {
         model.addAttribute("dash", monitoring.dashboard());
-        model.addAttribute("recent", mapper.toDocumentRows(documents.findTop8ByOrderByCreatedAtDesc()));
+        List<AdminMapper.DocumentRow> recent = mapper.toDocumentRows(documents.findTop8ByOrderByCreatedAtDesc());
+        model.addAttribute("recent", recent);
+        model.addAttribute("blockedHashes", blocklist.findBlocked(recent.stream().flatMap(row -> row.hashes().stream()).toList()));
         model.addAttribute("activity", auditLogs.findTop6ByOrderByIdDesc());
         return "admin/dashboard";
     }

@@ -64,9 +64,6 @@
                    th:attr="data-empty=#{home.options.password-placeholder},data-set=#{share.password-set}">
             <button type="button" data-toggle-password class="absolute inset-y-0 right-0 grid w-10 place-items-center text-ink-400 hover:text-ink-700 dark:hover:text-ink-200" th:aria-label="#{home.options.show-password}" aria-pressed="false"><svg class="eye-toggle size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="eye-ball"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></g><path class="eye-slash" d="m3 3 18 18" pathLength="1"/></svg></button>
           </div>
-          <label data-remove-password class="mt-2 flex cursor-pointer items-center gap-2 text-xs text-ink-500" hidden>
-            <input type="checkbox" name="removePassword" class="accent-brand-600"><span th:text="#{share.password-remove}">Remove password</span>
-          </label>
         </div>
       </div>
       <label class="flex cursor-pointer items-center gap-3">

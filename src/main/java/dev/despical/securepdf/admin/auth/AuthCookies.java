@@ -43,12 +43,18 @@ public class AuthCookies {
     public static final String ACCESS = "spdf_at";
     public static final String REFRESH = "spdf_rt";
     public static final String PENDING_2FA = "spdf_2fa";
+    public static final String CSRF = "spdf_csrf";
 
     private final AppProperties properties;
 
     public void writeSession(HttpServletResponse response, String accessToken, String refreshToken) {
         add(response, ACCESS, accessToken, "/admin", properties.security().accessTokenTtl());
         add(response, REFRESH, refreshToken, "/admin", properties.security().refreshTokenTtl());
+    }
+
+    /** Drops the CSRF token so the first page after signing in gets a fresh one. */
+    public void clearCsrf(HttpServletResponse response) {
+        add(response, CSRF, "", "/", Duration.ZERO);
     }
 
     public void writeAccess(HttpServletResponse response, String accessToken) {

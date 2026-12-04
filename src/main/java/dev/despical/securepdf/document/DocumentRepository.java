@@ -26,6 +26,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -72,7 +73,7 @@ public interface DocumentRepository extends JpaRepository<Document, UUID> {
         where (:status is null or d.status = :status)
           and (:query is null
                or lower(d.originalFilename) like lower(concat('%', cast(:query as string), '%'))
-               or cast(d.id as string) = :query
+               or cast(d.id as string) like concat(lower(cast(:query as string)), '%')
                or d.blobSha256 = :query)
         """)
     Page<Document> search(DocumentStatus status, String query, Pageable pageable);
@@ -81,6 +82,17 @@ public interface DocumentRepository extends JpaRepository<Document, UUID> {
     List<Document> findTop8ByOrderByCreatedAtDesc();
 
     List<Document> findByBlobSha256AndStatusIn(String blobSha256, List<DocumentStatus> statuses);
+
+    /**
+     * Documents whose uploaded file or rebuilt copy has one of the given fingerprints, newest first.
+     */
+    @EntityGraph(attributePaths = "blob")
+    @Query("""
+        select d from Document d
+        where d.blobSha256 in :hashes or d.blob.sanitizedSha256 in :hashes
+        order by d.createdAt desc
+        """)
+    List<Document> findByAnyHash(Collection<String> hashes);
 
     @Query(value = """
         select cast(date_trunc('day', created_at at time zone 'UTC') as date) as day, count(*) as total

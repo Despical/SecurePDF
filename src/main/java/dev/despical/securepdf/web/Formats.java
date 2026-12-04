@@ -20,6 +20,8 @@ package dev.despical.securepdf.web;
 
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -56,6 +58,24 @@ public class Formats {
      */
     public String lower(Object value) {
         return value == null ? "" : value.toString().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Zero based page numbers for a pager: the first and last page, the
+     * current one with its neighbours, and -1 where pages are skipped.
+     */
+    public List<Integer> pages(int current, int total) {
+        List<Integer> pages = new ArrayList<>();
+
+        for (int page = 0; page < total; page++) {
+            if (page == 0 || page == total - 1 || Math.abs(page - current) <= 1) {
+                pages.add(page);
+            } else if (pages.getLast() != -1) {
+                pages.add(-1);
+            }
+        }
+
+        return pages;
     }
 
     public String percent(double value) {
