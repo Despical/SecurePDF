@@ -31,6 +31,8 @@ import dev.despical.securepdf.report.ReportReason;
 import dev.despical.securepdf.settings.SettingsService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import dev.despical.securepdf.common.error.ApiException;
+import org.springframework.http.HttpStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
@@ -99,11 +101,21 @@ public class DocumentPageController {
     @PostMapping("/d/{id}/unlock")
     public String unlock(@PathVariable UUID id, @RequestParam(defaultValue = "") String password,
                          HttpServletRequest request, HttpServletResponse response, Model model) {
-        rateLimits.consume(RateLimitService.Limit.UNLOCK, ClientIp.of(request) + ':' + id, response);
         Document document = documentService.requireLive(id);
 
         if (!document.isPasswordProtected()) {
             return "redirect:/d/" + ShortId.encode(id);
+        }
+
+        // Ten tries per visitor and link every fifteen minutes; then the page says to wait.
+        try {
+            rateLimits.consume(RateLimitService.Limit.UNLOCK, ClientIp.of(request) + ':' + id, response);
+        } catch (ApiException exception) {
+            response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
+            model.addAttribute("documentId", ShortId.encode(id));
+            model.addAttribute("filename", document.getOriginalFilename());
+            model.addAttribute("limited", true);
+            return "document/unlock";
         }
 
         if (!documentService.checkPassword(document, password)) {

@@ -23,6 +23,8 @@ import dev.despical.securepdf.admin.auth.AuthCookies;
 import dev.despical.securepdf.admin.auth.JwtAuthenticationFilter;
 import dev.despical.securepdf.admin.auth.JwtService;
 import dev.despical.securepdf.admin.auth.RefreshTokenService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -35,9 +37,13 @@ import org.springframework.security.web.authentication.LoginUrlAuthenticationEnt
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.CsrfTokenRequestHandler;
+import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 
 import java.time.Duration;
+import java.util.function.Supplier;
 
 /**
  * Security wiring. The public site needs no authentication at all, only the
@@ -67,6 +73,28 @@ public class SecurityConfig {
             .secure(properties.security().secureCookies())
             .sameSite("Strict"));
 
+        // Pages with forms (admin and the unlock page) load the token before they are written. Spring
+        // defers it until a form asks for it, and by then a large page has already started streaming, so
+        // its cookie could no longer be set. Other pages keep the lazy token and set no cookie.
+        XorCsrfTokenRequestAttributeHandler xorHandler = new XorCsrfTokenRequestAttributeHandler();
+        CsrfTokenRequestHandler csrfRequestHandler = new CsrfTokenRequestHandler() {
+            @Override
+            public void handle(HttpServletRequest request, HttpServletResponse response, Supplier<CsrfToken> token) {
+                xorHandler.handle(request, response, token);
+
+                String path = request.getRequestURI();
+
+                if (path.startsWith("/admin") || path.startsWith("/d/")) {
+                    token.get();
+                }
+            }
+
+            @Override
+            public String resolveCsrfTokenValue(HttpServletRequest request, CsrfToken token) {
+                return xorHandler.resolveCsrfTokenValue(request, token);
+            }
+        };
+
         http
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .requestCache(AbstractHttpConfigurer::disable)
@@ -77,6 +105,7 @@ public class SecurityConfig {
             })
             .csrf(csrf -> csrf
                 .csrfTokenRepository(csrfRepository)
+                .csrfTokenRequestHandler(csrfRequestHandler)
                 // Sessions are stateless, so Spring would see every signed in request as a new
                 // sign in and replace the token, leaving forms with one the cookie no longer has.
                 // The token is replaced once, at sign in, by AdminAuthController instead.

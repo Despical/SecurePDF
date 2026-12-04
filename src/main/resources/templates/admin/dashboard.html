@@ -105,10 +105,10 @@
         </div>
       </div>
       <dl class="mt-5 grid grid-cols-2 gap-3 border-t border-ink-100 pt-4 text-xs dark:border-ink-800">
-        <div><dt class="text-ink-400" th:text="#{admin.system.queue}">Processing</dt><dd class="mt-0.5 font-medium tabular-nums" th:text="${sys.processingActive()} + ' / ' + ${sys.processingWaiting()}">0 / 0</dd></div>
-        <div><dt class="text-ink-400">p95</dt><dd class="mt-0.5 font-medium tabular-nums" th:text="${sys.processingP95Millis()} + ' ms'">0 ms</dd></div>
-        <div><dt class="text-ink-400" th:text="#{admin.system.threads}">Threads</dt><dd class="mt-0.5 font-medium tabular-nums" th:text="${sys.threads()}">0</dd></div>
-        <div><dt class="text-ink-400" th:text="#{admin.system.uptime}">Uptime</dt><dd class="mt-0.5 font-medium tabular-nums" th:text="${sys.uptime().toDays()} + 'd ' + ${sys.uptime().toHoursPart()} + 'h ' + ${sys.uptime().toMinutesPart()} + 'm'">0</dd></div>
+        <div><dt class="metric-label"><span th:text="#{admin.system.queue}">Processing</span><span class="info-hint" tabindex="0" role="img" th:aria-label="#{admin.system.queue.hint}" th:attr="data-hint=#{admin.system.queue.hint}"><i data-lucide="info" class="size-3.5"></i></span></dt><dd class="mt-0.5 font-medium tabular-nums" th:text="${sys.processingActive()} + ' / ' + ${sys.processingWaiting()}">0 / 0</dd></div>
+        <div><dt class="metric-label"><span>p95</span><span class="info-hint" tabindex="0" role="img" th:aria-label="#{admin.system.p95.hint}" th:attr="data-hint=#{admin.system.p95.hint}"><i data-lucide="info" class="size-3.5"></i></span></dt><dd class="mt-0.5 font-medium tabular-nums" th:text="${sys.processingP95Millis()} + ' ms'">0 ms</dd></div>
+        <div><dt class="metric-label"><span th:text="#{admin.system.threads}">Threads</span><span class="info-hint" tabindex="0" role="img" th:aria-label="#{admin.system.threads.hint}" th:attr="data-hint=#{admin.system.threads.hint}"><i data-lucide="info" class="size-3.5"></i></span></dt><dd class="mt-0.5 font-medium tabular-nums" th:text="${sys.threads()}">0</dd></div>
+        <div><dt class="metric-label"><span th:text="#{admin.system.uptime}">Uptime</span><span class="info-hint" tabindex="0" role="img" th:aria-label="#{admin.system.uptime.hint}" th:attr="data-hint=#{admin.system.uptime.hint}"><i data-lucide="info" class="size-3.5"></i></span></dt><dd class="mt-0.5 font-medium tabular-nums" th:text="${sys.uptime().toDays()} + 'd ' + ${sys.uptime().toHoursPart()} + 'h ' + ${sys.uptime().toMinutesPart()} + 'm'">0</dd></div>
       </dl>
       <ul class="mt-4 flex flex-wrap gap-2 border-t border-ink-100 pt-4 dark:border-ink-800">
         <li th:each="entry : ${dash.health()}" class="chip"

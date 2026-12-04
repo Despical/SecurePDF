@@ -35,7 +35,7 @@
           <span class="block truncate text-sm font-medium" th:text="${me.displayName() ?: me.username()}">Berke</span>
           <span class="block text-[11px] text-ink-400" th:text="#{'admin.role.' + ${@formats.lower(me.role().name())}}">Owner</span>
         </span>
-        <i th:if="${!me.totpEnabled()}" data-lucide="shield-alert" class="size-4 text-amber-500" th:title="#{admin.account.no-2fa}"></i>
+        <span th:if="${!me.totpEnabled()}" class="info-hint text-amber-500" role="img" th:aria-label="#{admin.account.no-2fa.hint}" th:attr="data-hint=#{admin.account.no-2fa.hint}"><i data-lucide="shield-alert" class="size-4"></i></span>
       </a>
       <div class="mt-2 flex items-center gap-1">
         <button type="button" class="icon-btn" data-theme-toggle th:title="#{nav.theme}"><i data-lucide="sun" class="theme-ic theme-ic-light size-4"></i><i data-lucide="moon" class="theme-ic theme-ic-dark size-4"></i><i data-lucide="sun-moon" class="theme-ic theme-ic-system size-4"></i></button>

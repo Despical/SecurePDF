@@ -17,11 +17,19 @@
 </span>
 
 <!-- Pagination: extra is an already encoded query suffix such as '&status=OPEN'. -->
-<nav th:fragment="pager(page, extra)" th:if="${page.totalPages > 1}" class="flex items-center justify-between border-t border-ink-100 px-5 py-3 text-sm dark:border-ink-800">
-  <span class="text-xs text-ink-500" th:text="#{admin.pager(${page.number + 1}, ${page.totalPages}, ${page.totalElements})}">Page 1 of 3</span>
-  <div class="flex gap-2">
-    <a th:if="${page.hasPrevious()}" th:href="${'?page=' + (page.number - 1) + extra}" class="btn btn-secondary btn-sm"><i data-lucide="chevron-left" class="size-3.5"></i><span th:text="#{admin.pager.prev}">Previous</span></a>
-    <a th:if="${page.hasNext()}" th:href="${'?page=' + (page.number + 1) + extra}" class="btn btn-secondary btn-sm"><span th:text="#{admin.pager.next}">Next</span><i data-lucide="chevron-right" class="size-3.5"></i></a>
+<nav th:fragment="pager(page, extra)" th:if="${page.totalElements > 0}" class="pager" th:aria-label="#{admin.pager.label}">
+  <span class="text-xs text-ink-500 tabular-nums"
+        th:text="#{admin.pager(${page.number * page.size + 1}, ${page.number * page.size + page.numberOfElements}, ${page.totalElements})}">1–25 of 120</span>
+  <div th:if="${page.totalPages > 1}" class="flex items-center gap-1">
+    <a th:if="${page.hasPrevious()}" th:href="${'?page=' + (page.number - 1) + extra}" class="pager-btn" th:aria-label="#{admin.pager.prev}" th:title="#{admin.pager.prev}"><i data-lucide="chevron-left" class="size-4"></i></a>
+    <span th:unless="${page.hasPrevious()}" class="pager-btn is-disabled" aria-hidden="true"><i data-lucide="chevron-left" class="size-4"></i></span>
+    <th:block th:each="n : ${@formats.pages(page.number, page.totalPages)}">
+      <span th:if="${n < 0}" class="px-1 text-ink-400">…</span>
+      <a th:if="${n >= 0 and n != page.number}" th:href="${'?page=' + n + extra}" class="pager-btn" th:text="${n + 1}">2</a>
+      <span th:if="${n == page.number}" class="pager-btn is-current" aria-current="page" th:text="${n + 1}">1</span>
+    </th:block>
+    <a th:if="${page.hasNext()}" th:href="${'?page=' + (page.number + 1) + extra}" class="pager-btn" th:aria-label="#{admin.pager.next}" th:title="#{admin.pager.next}"><i data-lucide="chevron-right" class="size-4"></i></a>
+    <span th:unless="${page.hasNext()}" class="pager-btn is-disabled" aria-hidden="true"><i data-lucide="chevron-right" class="size-4"></i></span>
   </div>
 </nav>
 

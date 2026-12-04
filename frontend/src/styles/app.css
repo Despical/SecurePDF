@@ -273,6 +273,41 @@
     @apply grid size-7 shrink-0 place-items-center rounded-full bg-brand-600 text-xs font-bold text-white;
   }
 
+  /* Rings spreading out from the lock, like a vault door; one pulse every few seconds. */
+  .unlock-bg {
+    @apply pointer-events-none absolute inset-0 overflow-hidden;
+    background:
+      radial-gradient(circle at 50% 50%, rgb(16 185 138 / 0.16), transparent 32%),
+      repeating-radial-gradient(circle at 50% 50%, rgb(102 113 140 / 0.13) 0 1px, transparent 1px 64px);
+    mask-image: radial-gradient(circle at 50% 50%, #000 15%, transparent 72%);
+  }
+
+  .unlock-bg span {
+    @apply absolute top-1/2 left-1/2 size-[28rem] rounded-full border border-brand-500/40;
+    translate: -50% -50%;
+    animation: unlock-pulse 6s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+  }
+
+  .unlock-bg span:nth-child(2) {
+    animation-delay: 2s;
+  }
+
+  .unlock-bg span:nth-child(3) {
+    animation-delay: 4s;
+  }
+
+  @keyframes unlock-pulse {
+    from { scale: 0.6; opacity: 0.9; }
+    to { scale: 2.4; opacity: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .unlock-bg span {
+      animation: none;
+      opacity: 0;
+    }
+  }
+
   .grid-bg {
     background-image:
       linear-gradient(to right, rgb(102 113 140 / 0.08) 1px, transparent 1px),
@@ -324,6 +359,12 @@
 
   .table td {
     @apply border-b border-ink-100 px-4 py-3 align-middle dark:border-ink-800/70;
+  }
+
+  /* The file column takes the slack; the rest hug their content instead of spreading apart. */
+  .table-tight th,
+  .table-tight td {
+    @apply whitespace-nowrap;
   }
 
   .table tbody tr {
@@ -1416,6 +1457,31 @@
     text-wrap: pretty;
   }
 
+  .row-flag {
+    @apply inline-grid place-items-center rounded p-0.5 hover:bg-ink-100 hover:text-ink-700 dark:hover:bg-ink-800 dark:hover:text-ink-200;
+  }
+
+  .pager {
+    @apply flex flex-wrap items-center justify-between gap-3 border-t border-ink-100 px-5 py-3 text-sm dark:border-ink-800;
+  }
+
+  .pager-btn {
+    @apply grid h-8 min-w-8 place-items-center rounded-lg px-2 text-sm font-medium text-ink-600 tabular-nums transition hover:bg-ink-100
+      hover:text-ink-900 dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-white;
+  }
+
+  .pager-btn.is-current {
+    @apply bg-ink-900 text-white hover:bg-ink-900 hover:text-white dark:bg-white dark:text-ink-900 dark:hover:bg-white dark:hover:text-ink-900;
+  }
+
+  .pager-btn.is-disabled {
+    @apply pointer-events-none opacity-35;
+  }
+
+  .metric-label {
+    @apply flex items-center gap-1 text-ink-400;
+  }
+
   .info-list dd {
     @apply min-w-0 text-right font-medium break-words text-ink-900 dark:text-ink-100;
   }
@@ -1826,6 +1892,10 @@ html.dark {
   .pw-story {
     @apply relative grid gap-8 overflow-hidden rounded-3xl border border-ink-200 bg-ink-50 p-8 sm:p-12 md:grid-cols-[auto_1fr]
       md:items-center xl:grid-cols-[auto_1fr_auto] xl:gap-12 dark:border-ink-800 dark:bg-ink-900/50;
+  }
+
+  .pw-story-text strong {
+    @apply font-semibold text-ink-900 dark:text-white;
   }
 
   /* A message attachment that says GIF, lifting now and then to show the PDF underneath. */

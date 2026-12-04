@@ -21,8 +21,8 @@
 
   <div class="card mt-6 overflow-hidden">
     <div class="overflow-x-auto">
-      <table class="table min-w-[820px]">
-        <thead><tr><th th:text="#{admin.col.user}">User</th><th th:text="#{admin.col.role}">Role</th><th>2FA</th><th th:text="#{admin.col.last-login}">Last sign-in</th><th class="text-right" th:text="#{admin.col.actions}">Actions</th></tr></thead>
+      <table class="table min-w-[680px]">
+        <thead><tr><th th:text="#{admin.col.user}">User</th><th><span class="inline-flex items-center gap-1"><span th:text="#{admin.col.role}">Role</span><span class="info-hint normal-case" tabindex="0" role="img" th:aria-label="#{admin.admins.roles.hint}" th:attr="data-hint=#{admin.admins.roles.hint}"><i data-lucide="info" class="size-3.5"></i></span></span></th><th>2FA</th><th th:text="#{admin.col.last-login}">Last sign-in</th><th class="text-right" th:text="#{admin.col.actions}">Actions</th></tr></thead>
         <tbody>
           <tr th:each="a : ${rows}" th:classappend="${!a.enabled()} ? 'opacity-60'">
             <td>
@@ -49,6 +49,9 @@
             <td><span class="chip" th:classappend="${a.totpEnabled()} ? 'chip-clean' : 'chip-neutral'" th:text="${a.totpEnabled()} ? #{common.on} : #{common.off}">Off</span></td>
             <td class="text-ink-500"><time th:if="${a.lastLoginAt() != null}" data-relative th:datetime="${a.lastLoginAt()}"></time><span th:if="${a.lastLoginAt() == null}">—</span></td>
             <td>
+              <div class="flex justify-end" th:if="${a.id() == me.id()}">
+                <a href="/admin/account" class="btn btn-ghost btn-sm"><i data-lucide="user-round-cog" class="size-4"></i><span th:text="#{admin.admins.own-account}">Your account</span></a>
+              </div>
               <div class="flex justify-end gap-1" th:if="${a.id() != me.id()}">
                 <form th:action="@{/admin/admins/{id}/enabled(id=${a.id()})}" method="post">
                   <input type="hidden" name="enabled" th:value="${!a.enabled()}">
