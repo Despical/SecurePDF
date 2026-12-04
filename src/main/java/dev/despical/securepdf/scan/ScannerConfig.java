@@ -39,7 +39,7 @@ public class ScannerConfig {
     @Bean
     VirusScanner virusScanner(AppProperties properties) {
         if (properties.clamav().enabled()) {
-            return new ClamAvScanner(properties.clamav());
+            return new ClamAVScanner(properties.clamav());
         }
 
         return new VirusScanner() {

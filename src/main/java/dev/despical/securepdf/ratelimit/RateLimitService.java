@@ -20,7 +20,7 @@ package dev.despical.securepdf.ratelimit;
 
 import java.util.Locale;
 
-import dev.despical.securepdf.common.error.ApiException;
+import dev.despical.securepdf.common.error.APIException;
 import dev.despical.securepdf.common.error.ErrorCode;
 import dev.despical.securepdf.config.AppProperties;
 import io.github.bucket4j.Bandwidth;
@@ -107,7 +107,7 @@ public class RateLimitService {
             }
 
             meterRegistry.counter("securepdf.ratelimit.rejected", "limit", limit.name()).increment();
-            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, ErrorCode.RATE_LIMITED, seconds);
+            throw new APIException(HttpStatus.TOO_MANY_REQUESTS, ErrorCode.RATE_LIMITED, seconds);
         }
     }
 

@@ -18,11 +18,11 @@
 
 package dev.despical.securepdf.admin.monitoring;
 
-import dev.despical.securepdf.blob.PdfBlobRepository;
+import dev.despical.securepdf.blob.PDFBlobRepository;
 import dev.despical.securepdf.document.DocumentRepository;
 import dev.despical.securepdf.document.DocumentStatus;
 import dev.despical.securepdf.document.ProcessingGate;
-import dev.despical.securepdf.pdf.RiskLevel;
+import dev.despical.securepdf.pdf.sanitize.RiskLevel;
 import dev.despical.securepdf.report.AbuseReportRepository;
 import dev.despical.securepdf.report.ReportStatus;
 import dev.despical.securepdf.scan.VirusScanner;
@@ -67,7 +67,7 @@ public class MonitoringService {
     private static final int HISTORY_DAYS = 14;
 
     private final DocumentRepository documents;
-    private final PdfBlobRepository blobs;
+    private final PDFBlobRepository blobs;
     private final AbuseReportRepository reports;
     private final StorageService storage;
     private final ProcessingGate gate;

@@ -18,8 +18,8 @@
 
 package dev.despical.securepdf.ratelimit;
 
-import dev.despical.securepdf.common.ClientIp;
-import dev.despical.securepdf.common.error.ApiException;
+import dev.despical.securepdf.common.ClientIP;
+import dev.despical.securepdf.common.error.APIException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -56,7 +56,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
         throws ServletException, IOException {
-        String ip = ClientIp.of(request);
+        String ip = ClientIP.of(request);
 
         try {
             rateLimits.consume(RateLimitService.Limit.API, ip, response);
@@ -64,7 +64,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
             if ("POST".equals(request.getMethod()) && "/api/v1/documents".equals(request.getRequestURI())) {
                 rateLimits.consume(RateLimitService.Limit.UPLOAD, ip, response);
             }
-        } catch (ApiException exception) {
+        } catch (APIException exception) {
             response.setStatus(exception.getStatus().value());
             response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
             response.getWriter().write("""

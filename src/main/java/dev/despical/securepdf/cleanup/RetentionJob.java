@@ -18,8 +18,8 @@
 
 package dev.despical.securepdf.cleanup;
 
-import dev.despical.securepdf.blob.PdfBlob;
-import dev.despical.securepdf.blob.PdfBlobRepository;
+import dev.despical.securepdf.blob.PDFBlob;
+import dev.despical.securepdf.blob.PDFBlobRepository;
 import dev.despical.securepdf.document.Document;
 import dev.despical.securepdf.document.DocumentRepository;
 import dev.despical.securepdf.document.DocumentStatus;
@@ -65,7 +65,7 @@ public class RetentionJob {
     private static final Duration ORPHAN_GRACE = Duration.ofMinutes(10);
 
     private final DocumentRepository documents;
-    private final PdfBlobRepository blobs;
+    private final PDFBlobRepository blobs;
     private final PageLayoutService pageLayouts;
     private final StorageService storage;
     private final TransactionTemplate transactions;
@@ -114,10 +114,10 @@ public class RetentionJob {
     }
 
     private int purgeOrphans() {
-        List<PdfBlob> orphans = blobs.findOrphaned(Instant.now().minus(ORPHAN_GRACE));
+        List<PDFBlob> orphans = blobs.findOrphaned(Instant.now().minus(ORPHAN_GRACE));
         int purged = 0;
 
-        for (PdfBlob blob : orphans) {
+        for (PDFBlob blob : orphans) {
             try {
                 storage.delete(blob.getStorageKey());
             } catch (IOException exception) {

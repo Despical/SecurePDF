@@ -19,7 +19,7 @@
 package dev.despical.securepdf.web;
 
 import dev.despical.securepdf.config.AppProperties;
-import dev.despical.securepdf.pdf.PwnedPdf;
+import dev.despical.securepdf.pdf.PwnedPDF;
 import dev.despical.securepdf.settings.SettingsService;
 import dev.despical.securepdf.stats.StatsService;
 import lombok.RequiredArgsConstructor;
@@ -51,7 +51,7 @@ public class PageController {
     private final SettingsService settings;
     private final StatsService stats;
     private final AppProperties properties;
-    private final PwnedPdf pwnedPdf;
+    private final PwnedPDF pwnedPdf;
 
     @GetMapping("/")
     public String home(Model model) {

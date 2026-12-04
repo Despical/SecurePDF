@@ -18,8 +18,8 @@
 
 package dev.despical.securepdf.report;
 
-import dev.despical.securepdf.common.ClientIp;
-import dev.despical.securepdf.common.error.ApiException;
+import dev.despical.securepdf.common.ClientIP;
+import dev.despical.securepdf.common.error.APIException;
 import dev.despical.securepdf.config.AppProperties;
 import dev.despical.securepdf.document.DocumentRepository;
 import jakarta.servlet.http.HttpServletRequest;
@@ -50,10 +50,10 @@ public class AbuseReportService {
     @Transactional
     public void submit(UUID documentId, ReportRequest request, HttpServletRequest http) {
         if (!documents.existsById(documentId)) {
-            throw ApiException.notFound();
+            throw APIException.notFound();
         }
 
-        String reporter = ClientIp.hashed(http, properties.security().linkSecret());
+        String reporter = ClientIP.hashed(http, properties.security().linkSecret());
         Instant now = Instant.now();
 
         if (reports.existsByDocumentIdAndReporterHashAndCreatedAtAfter(documentId, reporter,

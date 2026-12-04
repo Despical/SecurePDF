@@ -67,8 +67,8 @@ public class GlobalExceptionHandler {
     private final MessageSource messageSource;
     private final GlobalModelAdvice modelAdvice;
 
-    @ExceptionHandler(ApiException.class)
-    public Object handleApi(ApiException exception, HttpServletRequest request, HttpServletResponse response) {
+    @ExceptionHandler(APIException.class)
+    public Object handleApi(APIException exception, HttpServletRequest request, HttpServletResponse response) {
         return respond(request, response, exception.getStatus(), exception.getCode(), exception.getArguments());
     }
 

@@ -21,16 +21,16 @@ package dev.despical.securepdf.document;
 import java.util.Locale;
 
 import dev.despical.securepdf.blob.BlobProcessor;
-import dev.despical.securepdf.blob.PdfBlob;
-import dev.despical.securepdf.report.AbuseReportRepository;
+import dev.despical.securepdf.blob.PDFBlob;
 import dev.despical.securepdf.blocklist.BlockedHashRepository;
-import dev.despical.securepdf.common.ClientIp;
+import dev.despical.securepdf.common.ClientIP;
 import dev.despical.securepdf.common.Hashing;
-import dev.despical.securepdf.common.error.ApiException;
+import dev.despical.securepdf.common.error.APIException;
 import dev.despical.securepdf.common.error.ErrorCode;
 import dev.despical.securepdf.config.AppProperties;
-import dev.despical.securepdf.pdf.PdfMetadata;
-import dev.despical.securepdf.pdf.ThreatReport;
+import dev.despical.securepdf.pdf.edit.PDFMetadata;
+import dev.despical.securepdf.pdf.sanitize.ThreatReport;
+import dev.despical.securepdf.report.AbuseReportRepository;
 import dev.despical.securepdf.settings.RuntimeSettings;
 import dev.despical.securepdf.settings.SettingsService;
 import dev.despical.securepdf.storage.StorageService;
@@ -92,21 +92,21 @@ public class DocumentService {
         RuntimeSettings current = settings.current();
 
         if (!current.uploadsEnabled()) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, ErrorCode.UPLOADS_DISABLED);
+            throw new APIException(HttpStatus.SERVICE_UNAVAILABLE, ErrorCode.UPLOADS_DISABLED);
         }
 
         if (file == null || file.isEmpty()) {
-            throw ApiException.badRequest(ErrorCode.EMPTY_FILE);
+            throw APIException.badRequest(ErrorCode.EMPTY_FILE);
         }
 
         if (file.getSize() > current.maxFileSizeBytes()) {
-            throw new ApiException(HttpStatus.CONTENT_TOO_LARGE, ErrorCode.FILE_TOO_LARGE, current.maxFileSizeMb());
+            throw new APIException(HttpStatus.CONTENT_TOO_LARGE, ErrorCode.FILE_TOO_LARGE, current.maxFileSizeMb());
         }
 
         int retention = options.retentionDays() == null ? current.defaultRetentionDays() : options.retentionDays();
 
         if (retention < 1 || retention > current.maxRetentionDays()) {
-            throw ApiException.badRequest(ErrorCode.INVALID_RETENTION, current.maxRetentionDays());
+            throw APIException.badRequest(ErrorCode.INVALID_RETENTION, current.maxRetentionDays());
         }
 
         Path upload = null;
@@ -120,16 +120,16 @@ public class DocumentService {
             }
 
             if (Files.size(upload) > current.maxFileSizeBytes()) {
-                throw new ApiException(HttpStatus.CONTENT_TOO_LARGE, ErrorCode.FILE_TOO_LARGE,
+                throw new APIException(HttpStatus.CONTENT_TOO_LARGE, ErrorCode.FILE_TOO_LARGE,
                     current.maxFileSizeMb());
             }
 
             if (!looksLikePdf(upload)) {
-                throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, ErrorCode.NOT_A_PDF);
+                throw new APIException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, ErrorCode.NOT_A_PDF);
             }
 
             if (blocklist.existsById(sha256)) {
-                throw new ApiException(HttpStatus.UNAVAILABLE_FOR_LEGAL_REASONS, ErrorCode.BLOCKED_CONTENT);
+                throw new APIException(HttpStatus.UNAVAILABLE_FOR_LEGAL_REASONS, ErrorCode.BLOCKED_CONTENT);
             }
 
             BlobProcessor.Outcome outcome = blobProcessor.process(sha256, upload, current.maxPages());
@@ -140,7 +140,7 @@ public class DocumentService {
             return new UploadResult(document, outcome.blob(), deleteToken, outcome.deduplicated());
         } catch (IOException exception) {
             log.error("Could not buffer upload", exception);
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ErrorCode.INTERNAL);
+            throw new APIException(HttpStatus.INTERNAL_SERVER_ERROR, ErrorCode.INTERNAL);
         } finally {
             if (upload != null) {
                 try {
@@ -152,7 +152,7 @@ public class DocumentService {
         }
     }
 
-    private Document createDocument(PdfBlob blob, String filename, UploadOptions options, int retentionDays,
+    private Document createDocument(PDFBlob blob, String filename, UploadOptions options, int retentionDays,
                                       String deleteToken, HttpServletRequest request) {
         Instant now = Instant.now();
         Document document = new Document();
@@ -161,7 +161,7 @@ public class DocumentService {
         document.setStatus(DocumentStatus.ACTIVE);
         document.setOneTime(options.oneTime());
         document.setDeleteTokenHash(Hashing.sha256Hex(deleteToken));
-        document.setUploaderHash(ClientIp.hashed(request, properties.security().linkSecret()));
+        document.setUploaderHash(ClientIP.hashed(request, properties.security().linkSecret()));
         document.setCreatedAt(now);
         document.setExpiresAt(now.plus(Duration.ofDays(retentionDays)));
 
@@ -183,37 +183,37 @@ public class DocumentService {
      */
     @Transactional(readOnly = true)
     public Document requireLive(UUID id) {
-        Document document = documents.findWithBlobById(id).orElseThrow(ApiException::notFound);
+        Document document = documents.findWithBlobById(id).orElseThrow(APIException::notFound);
 
         switch (document.getStatus()) {
             case REMOVED -> throw whyRemoved(document);
-            case DELETED -> throw ApiException.notFound();
+            case DELETED -> throw APIException.notFound();
             default -> {
             }
         }
 
         if (document.getStatus() != DocumentStatus.ACTIVE || document.getExpiresAt().isBefore(Instant.now())) {
-            throw ApiException.gone();
+            throw APIException.gone();
         }
 
         return document;
     }
 
-    private ApiException whyRemoved(Document document) {
+    private APIException whyRemoved(Document document) {
         if (reports.existsByDocumentIdAndResolution(document.getId(), REPORT_REMOVED)) {
-            return new ApiException(HttpStatus.UNAVAILABLE_FOR_LEGAL_REASONS, ErrorCode.REMOVED_FOR_VIOLATION);
+            return new APIException(HttpStatus.UNAVAILABLE_FOR_LEGAL_REASONS, ErrorCode.REMOVED_FOR_VIOLATION);
         }
 
-        PdfBlob blob = document.getBlob();
+        PDFBlob blob = document.getBlob();
         List<String> hashes = blob.getSanitizedSha256() == null
             ? List.of(blob.getOriginalSha256())
             : List.of(blob.getOriginalSha256(), blob.getSanitizedSha256());
 
         if (!blocklist.findBlocked(hashes).isEmpty()) {
-            return new ApiException(HttpStatus.FORBIDDEN, ErrorCode.DOCUMENT_BLOCKED);
+            return new APIException(HttpStatus.FORBIDDEN, ErrorCode.DOCUMENT_BLOCKED);
         }
 
-        return ApiException.notFound();
+        return APIException.notFound();
     }
 
     public boolean checkPassword(Document document, String password) {
@@ -232,10 +232,10 @@ public class DocumentService {
         viewLog.record(document.getId(), now, device);
 
         if (document.isOneTime()) {
-            Document managed = documents.findById(document.getId()).orElseThrow(ApiException::notFound);
+            Document managed = documents.findById(document.getId()).orElseThrow(APIException::notFound);
 
             if (managed.getStatus() != DocumentStatus.ACTIVE) {
-                throw ApiException.gone();
+                throw APIException.gone();
             }
 
             managed.setStatus(DocumentStatus.CONSUMED);
@@ -265,21 +265,21 @@ public class DocumentService {
     @Transactional(readOnly = true)
     public StoredFile resolveFile(UUID id, String token, String originalFor) {
         if (!tokens.verify(AccessTokenService.Purpose.FILE, id, token)) {
-            throw ApiException.forbidden();
+            throw APIException.forbidden();
         }
 
         if (originalFor != null && requireUploader(id, originalFor).getBasePages() != null) {
             // A copy never hands out the pages its original had removed.
-            throw ApiException.forbidden();
+            throw APIException.forbidden();
         }
 
-        Document document = documents.findWithBlobById(id).orElseThrow(ApiException::notFound);
+        Document document = documents.findWithBlobById(id).orElseThrow(APIException::notFound);
 
         if (!document.getStatus().isLive() || !document.getBlob().isFilePresent()) {
-            throw ApiException.gone();
+            throw APIException.gone();
         }
 
-        PdfBlob blob = document.getBlob();
+        PDFBlob blob = document.getBlob();
 
         // The uploader's page order, when there is one, is what everyone sees.
         if (document.hasPageEdits() && originalFor == null) {
@@ -328,7 +328,7 @@ public class DocumentService {
             int max = settings.current().maxRetentionDays();
 
             if (options.retentionDays() < 1 || options.retentionDays() > max) {
-                throw ApiException.badRequest(ErrorCode.INVALID_RETENTION, max);
+                throw APIException.badRequest(ErrorCode.INVALID_RETENTION, max);
             }
 
             document.setExpiresAt(document.getCreatedAt().plus(Duration.ofDays(options.retentionDays())));
@@ -354,26 +354,26 @@ public class DocumentService {
      * uploader holds.
      */
     Document requireUploader(UUID id, String deleteToken) {
-        Document document = documents.findById(id).orElseThrow(ApiException::notFound);
+        Document document = documents.findById(id).orElseThrow(APIException::notFound);
 
         if (!document.getStatus().isLive()) {
-            throw ApiException.gone();
+            throw APIException.gone();
         }
 
         if (deleteToken == null || !Hashing.constantTimeEquals(document.getDeleteTokenHash(),
             Hashing.sha256Hex(deleteToken))) {
-            throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.INVALID_TOKEN);
+            throw new APIException(HttpStatus.FORBIDDEN, ErrorCode.INVALID_TOKEN);
         }
 
         return document;
     }
 
-    public ThreatReport report(PdfBlob blob) {
+    public ThreatReport report(PDFBlob blob) {
         return jsonMapper.readValue(blob.getThreatReport(), ThreatReport.class);
     }
 
-    public PdfMetadata metadata(PdfBlob blob) {
-        return jsonMapper.readValue(blob.getMetadata(), PdfMetadata.class);
+    public PDFMetadata metadata(PDFBlob blob) {
+        return jsonMapper.readValue(blob.getMetadata(), PDFMetadata.class);
     }
 
     // ---------------------------------------------------------------------
@@ -449,7 +449,7 @@ public class DocumentService {
         Document document = requireUploader(id, deleteToken);
 
         if (document.getBasePages() == null) {
-            throw ApiException.forbidden();
+            throw APIException.forbidden();
         }
 
         document.setMarks(marksJson);
@@ -462,14 +462,14 @@ public class DocumentService {
     @Transactional(readOnly = true)
     public Document requireVisitor(UUID id, String accessToken) {
         if (!tokens.verify(AccessTokenService.Purpose.FILE, id, accessToken)) {
-            throw ApiException.forbidden();
+            throw APIException.forbidden();
         }
 
         Document document = requireLive(id);
 
         // A one-time link is burnt by its first visit; copying it would keep it alive.
         if (document.isOneTime()) {
-            throw ApiException.forbidden();
+            throw APIException.forbidden();
         }
 
         return document;
@@ -481,7 +481,7 @@ public class DocumentService {
     public record Fork(Document document, String deleteToken) {
     }
 
-    public record UploadResult(Document document, PdfBlob blob, String deleteToken, boolean deduplicated) {
+    public record UploadResult(Document document, PDFBlob blob, String deleteToken, boolean deduplicated) {
     }
 
     public record StoredFile(String storageKey, Path path, long size, String downloadName, String sha256) {

@@ -18,12 +18,12 @@
 
 package dev.despical.securepdf.admin.web;
 
-import dev.despical.securepdf.admin.AdminUser;
-import dev.despical.securepdf.admin.AdminUserService;
 import dev.despical.securepdf.admin.auth.AdminPrincipal;
-import dev.despical.securepdf.admin.auth.AuthCookies;
-import dev.despical.securepdf.admin.auth.TotpService;
-import dev.despical.securepdf.qr.QrCodeService;
+import dev.despical.securepdf.admin.auth.token.AuthCookies;
+import dev.despical.securepdf.admin.auth.totp.TOTPService;
+import dev.despical.securepdf.admin.user.AdminUser;
+import dev.despical.securepdf.admin.user.AdminUserService;
+import dev.despical.securepdf.qr.QRCodeService;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -46,8 +46,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class AdminAccountController {
 
     private final AdminUserService adminUsers;
-    private final TotpService totp;
-    private final QrCodeService qrCodes;
+    private final TOTPService totp;
+    private final QRCodeService qrCodes;
     private final AuthCookies cookies;
 
     @GetMapping("/admin/account")

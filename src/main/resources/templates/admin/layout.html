@@ -75,8 +75,8 @@
       <!-- Flash messages -->
       <div th:if="${param.flash != null and #strings.startsWith(param.flash[0], 'admin.flash.')}" class="alert alert-ok mb-6">
         <i data-lucide="circle-check" class="size-4 shrink-0"></i>
-        <span th:with="expired=${param.expired != null and #strings.matches(param.expired[0], '[0-9]{1,9}')} ? ${#conversions.convert(param.expired[0], 'java.lang.Integer')} : 0,
-                       purged=${param.purged != null and #strings.matches(param.purged[0], '[0-9]{1,9}')} ? ${#conversions.convert(param.purged[0], 'java.lang.Integer')} : 0"
+        <span th:with="expired=${param.expired != null and param.expired[0] matches '[0-9]{1,9}'} ? ${#conversions.convert(param.expired[0], 'java.lang.Integer')} : 0,
+                       purged=${param.purged != null and param.purged[0] matches '[0-9]{1,9}'} ? ${#conversions.convert(param.purged[0], 'java.lang.Integer')} : 0"
               th:text="#{${param.flash[0]}(${expired}, ${purged})}">Saved.</span>
       </div>
       <div th:if="${param.error != null and #strings.startsWith(param.error[0], 'admin.')}" class="alert alert-error mb-6">

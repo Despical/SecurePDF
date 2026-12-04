@@ -18,11 +18,11 @@
 
 package dev.despical.securepdf.document;
 
-import dev.despical.securepdf.blob.PdfBlob;
+import dev.despical.securepdf.blob.PDFBlob;
 import dev.despical.securepdf.common.Hashing;
-import dev.despical.securepdf.common.error.ApiException;
+import dev.despical.securepdf.common.error.APIException;
 import dev.despical.securepdf.common.error.ErrorCode;
-import dev.despical.securepdf.pdf.PageEditor;
+import dev.despical.securepdf.pdf.edit.PageEditor;
 import dev.despical.securepdf.storage.StorageService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -82,7 +82,7 @@ public class PageLayoutService {
         Document document = documentService.requireVisitor(id, accessToken);
 
         if (pages.isEmpty() || !document.shownPages().containsAll(pages)) {
-            throw ApiException.badRequest(ErrorCode.VALIDATION);
+            throw APIException.badRequest(ErrorCode.VALIDATION);
         }
 
         if (document.isEditable()) {
@@ -108,7 +108,7 @@ public class PageLayoutService {
 
         if (keep.isEmpty() || keep.stream().distinct().count() != keep.size()
             || !document.shownPages().containsAll(keep)) {
-            throw ApiException.badRequest(ErrorCode.VALIDATION);
+            throw APIException.badRequest(ErrorCode.VALIDATION);
         }
 
         DocumentService.Fork fork = documentService.fork(document, request);
@@ -118,14 +118,14 @@ public class PageLayoutService {
 
     private Layout save(Document document, List<Integer> pages) {
         UUID id = document.getId();
-        PdfBlob blob = document.getBlob();
+        PDFBlob blob = document.getBlob();
 
         if (pages.isEmpty() || !document.allowedPages().containsAll(pages)) {
-            throw ApiException.badRequest(ErrorCode.VALIDATION);
+            throw APIException.badRequest(ErrorCode.VALIDATION);
         }
 
         if (!blob.isFilePresent()) {
-            throw ApiException.gone();
+            throw APIException.gone();
         }
 
         if (pages.equals(IntStream.rangeClosed(1, blob.getPageCount()).boxed().toList())) {
@@ -246,7 +246,7 @@ public class PageLayoutService {
 
         static Layout of(Document document) {
             boolean edited = document.hasPageEdits();
-            PdfBlob blob = document.getBlob();
+            PDFBlob blob = document.getBlob();
             return new Layout(document, document.pageOrderList(), document.pageCount(),
                 edited ? document.getPageFileSha256() : blob.getSanitizedSha256(),
                 edited ? document.getPageFileSize() : blob.getSanitizedSize());
