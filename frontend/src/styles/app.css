@@ -443,6 +443,14 @@
     background: var(--c);
   }
 
+  .sel-btn[hidden] {
+    display: none;
+  }
+
+  .sel-btn-erase {
+    @apply hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400;
+  }
+
   .sel-sep {
     @apply mx-1 h-5 w-px bg-ink-200 dark:bg-ink-700;
   }

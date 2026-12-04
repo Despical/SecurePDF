@@ -982,13 +982,14 @@ document.querySelector('#mark-clear')?.addEventListener('click', async (event) =
   }
 });
 
-function addMark(style: Mark['style'], color: string): void {
+/** The selected text as rectangles per page, upright and merged by line. */
+function selectedRects(): Map<number, Mark['rects']> {
   const selection = window.getSelection();
+  const result = new Map<number, Mark['rects']>();
 
-  if (!selection || selection.isCollapsed) return;
+  if (!selection || selection.isCollapsed || selection.rangeCount === 0) return result;
 
   const range = selection.getRangeAt(0);
-  const text = selection.toString().trim();
   const byPage = new Map<number, Mark['rects']>();
   const pages = Array.from(viewerElement.querySelectorAll<HTMLElement>('.page[data-page-number]'));
 
@@ -1016,13 +1017,54 @@ function addMark(style: Mark['style'], color: string): void {
   }
 
   for (const [page, rects] of byPage) {
-    const upright = mergeRects(rects).map((rect) => rotateRect(rect, 360 - viewer.pagesRotation));
-    marks.add({ page, rects: upright, color, style, text: text.slice(0, 280) });
+    result.set(page, mergeRects(rects).map((rect) => rotateRect(rect, 360 - viewer.pagesRotation)));
+  }
+
+  return result;
+}
+
+function addMark(style: Mark['style'], color: string): void {
+  const selection = window.getSelection();
+
+  if (!selection || selection.isCollapsed) return;
+
+  const text = selection.toString().trim();
+
+  for (const [page, rects] of selectedRects()) {
+    marks.add({ page, rects, color, style, text: text.slice(0, 280) });
   }
 
   selection.removeAllRanges();
   renderAllMarks();
   toast(t(`viewer.marks.added.${style}`), markIcon[style]);
+}
+
+/** The shown marks that cover part of the selected text. */
+function marksInSelection(): Mark[] {
+  const found: Mark[] = [];
+  // A little inset, so the line above or below the selection does not count.
+  const overlaps = (a: Rect, b: Rect): boolean => {
+    const inset = Math.min(a.h, b.h) * 0.25;
+    return a.x < b.x + b.w && b.x < a.x + a.w && a.y + inset < b.y + b.h && b.y + inset < a.y + a.h;
+  };
+
+  for (const [page, rects] of selectedRects()) {
+    for (const mark of marks.forPage(page)) {
+      if (!mark.hidden && mark.rects.some((rect) => rects.some((selected) => overlaps(rect, selected)))) found.push(mark);
+    }
+  }
+
+  return found;
+}
+
+function eraseMarks(): void {
+  const found = marksInSelection();
+  if (found.length === 0) return;
+  if (spotlight && found.some((mark) => mark.id === spotlight)) setSpotlight(null);
+  found.forEach((mark) => marks.remove(mark.id));
+  window.getSelection()?.removeAllRanges();
+  renderAllMarks();
+  toast(t('viewer.marks.erased'), 'eraser');
 }
 
 /**
@@ -1053,6 +1095,8 @@ function mergeRects(rects: Mark['rects']): Mark['rects'] {
 const selectionMenu = new SelectionMenu(document.querySelector<HTMLElement>('#selection-menu')!, container, {
   copy: (text) => void copyText(text),
   mark: (style, color) => addMark(style, color),
+  hasMarks: () => marksInSelection().length > 0,
+  erase: () => eraseMarks(),
   find: (text) => openSearch(text),
   web: (text) => window.open(`https://www.google.com/search?q=${encodeURIComponent(text.slice(0, 500))}`, '_blank', 'noopener,noreferrer'),
   quote: (text) => void copyText(`${doc.shareUrl}#q=${encodeURIComponent(text.slice(0, 200))}`, t('viewer.quote-copied')),

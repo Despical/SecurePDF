@@ -85,6 +85,10 @@ export interface SelectionActions {
   web(text: string): void;
   quote(text: string): void;
   count(text: string): void;
+  /** Whether the selected text has any of the user's marks on it. */
+  hasMarks(): boolean;
+  /** Removes the user's marks from the selected text. */
+  erase(): void;
 }
 
 const COLOR_KEY = 'spdf:mark-color';
@@ -209,6 +213,8 @@ export class SelectionMenu {
     }
 
     this.text = text;
+    const erase = this.menu.querySelector<HTMLElement>('[data-action="erase"]');
+    if (erase) erase.hidden = !this.actions.hasMarks();
     this.show(range);
   }
 
@@ -292,6 +298,9 @@ export class SelectionMenu {
       case 'count':
         this.actions.count(text);
         return;
+      case 'erase':
+        this.actions.erase();
+        break;
       default:
         return;
     }
