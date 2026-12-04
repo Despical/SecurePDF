@@ -49,8 +49,13 @@ public interface DocumentMapper {
     @Mapping(target = "removedCount", source = "blob.removedCount")
     @Mapping(target = "pageCount", source = "blob.pageCount")
     @Mapping(target = "size", source = "blob.sanitizedSize")
-    UploadResponse toUploadResponse(Document document, PdfBlob blob, String deleteToken, boolean deduplicated,
-                                    String baseUrl);
+    UploadResponse toUploadResponse(
+        Document document,
+        PdfBlob blob,
+        String deleteToken,
+        boolean deduplicated,
+        String baseUrl
+    );
 
     DocumentStatusResponse toStatusResponse(Document document);
 

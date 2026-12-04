@@ -49,8 +49,7 @@ public class StatsService {
         Snapshot local = snapshot;
 
         if (local == null || local.at().plus(TTL).isBefore(Instant.now())) {
-            local = new Snapshot(new PublicStats(documents.count(), blobs.sumRemovedThreats(), documents.sumViews()),
-                Instant.now());
+            local = new Snapshot(new PublicStats(documents.count(), blobs.sumRemovedThreats(), documents.sumViews()), Instant.now());
             snapshot = local;
         }
 

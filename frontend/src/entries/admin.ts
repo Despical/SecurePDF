@@ -1,5 +1,6 @@
 import '../styles/app.css';
 import { initCommon } from '../lib/ui';
+import { renderIcons } from '../lib/icons';
 
 initCommon();
 
@@ -73,9 +74,14 @@ document.querySelectorAll<HTMLElement>('[data-bulk]').forEach((table) => {
     update();
   });
   items.forEach((item) => item.addEventListener('change', update));
-  table.querySelector('[data-bulk-clear]')?.addEventListener('click', () => {
-    items.forEach((item) => { item.checked = false; });
-    update();
-  });
   update();
+});
+
+// A form that takes a while (removing many documents) shows that it is working and cannot be sent twice.
+document.querySelectorAll<HTMLButtonElement>('[data-busy-submit]').forEach((button) => {
+  button.form?.addEventListener('submit', () => {
+    button.disabled = true;
+    button.insertAdjacentHTML('afterbegin', '<i data-lucide="loader-circle" class="size-4 animate-spin"></i>');
+    renderIcons(button);
+  });
 });

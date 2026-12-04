@@ -87,6 +87,7 @@ public class RetentionJob {
     public Result runOnce() {
         int expired = expireDocuments();
         int purged = purgeOrphans() + purgePageFiles();
+
         meterRegistry.counter("securepdf.retention.expired").increment(expired);
         meterRegistry.counter("securepdf.retention.purged").increment(purged);
         return new Result(expired, purged);
@@ -97,7 +98,7 @@ public class RetentionJob {
 
         while (true) {
             Instant now = Instant.now();
-            Integer changed = transactions.execute(status -> {
+            Integer changed = transactions.execute(_ -> {
                 List<UUID> ids = documents.findExpiredIds(List.of(DocumentStatus.ACTIVE, DocumentStatus.CONSUMED),
                     now, PageRequest.of(0, BATCH));
                 return ids.isEmpty() ? 0 : documents.expire(ids, now);
@@ -124,7 +125,7 @@ public class RetentionJob {
                 continue;
             }
 
-            transactions.executeWithoutResult(status -> blobs.findById(blob.getOriginalSha256()).ifPresent(managed -> {
+            transactions.executeWithoutResult(_ -> blobs.findById(blob.getOriginalSha256()).ifPresent(managed -> {
                 managed.setFilePresent(false);
                 managed.setPurgedAt(Instant.now());
             }));
@@ -138,7 +139,7 @@ public class RetentionJob {
         List<Document> closed = documents.findClosedWithPageFile(List.of(DocumentStatus.ACTIVE, DocumentStatus.CONSUMED));
 
         for (Document document : closed) {
-            transactions.executeWithoutResult(status -> documents.findById(document.getId()).ifPresent(pageLayouts::discard));
+            transactions.executeWithoutResult(_ -> documents.findById(document.getId()).ifPresent(pageLayouts::discard));
         }
 
         return closed.size();

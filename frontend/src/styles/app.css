@@ -1497,7 +1497,7 @@
   }
 
   .bulk-bar {
-    @apply flex items-center justify-between gap-3 border-b border-brand-500/20 bg-brand-500/5 px-5 py-2.5;
+    @apply flex items-center justify-between gap-3 border-b border-ink-200 px-5 py-2.5 dark:border-ink-800;
   }
 
   .bulk-check {

@@ -151,7 +151,7 @@ public class BlobProcessor {
      */
     private PdfBlob save(PdfBlob blob) {
         try {
-            return transactions.execute(status -> repository.save(blob));
+            return transactions.execute(_ -> repository.save(blob));
         } catch (DataIntegrityViolationException exception) {
             return repository.findById(blob.getOriginalSha256()).orElseThrow(() -> exception);
         }
@@ -181,7 +181,7 @@ public class BlobProcessor {
     }
 
     private void touch(PdfBlob blob) {
-        transactions.executeWithoutResult(status -> repository.findById(blob.getOriginalSha256())
+        transactions.executeWithoutResult(_ -> repository.findById(blob.getOriginalSha256())
             .ifPresent(loaded -> loaded.setLastUsedAt(Instant.now())));
     }
 
