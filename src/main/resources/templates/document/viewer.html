@@ -365,7 +365,7 @@
                 <input class="input input-compact" th:id="'meta-' + ${field}" th:name="${field}" th:value="${value}" th:maxlength="${field == 'language'} ? 35 : 500"
                        th:placeholder="${field == 'language'} ? 'tr-TR' : ''">
               </div>
-              <div th:each="date : ${ {'created','modified'} }" class="col-span-2 sm:col-span-1">
+              <div th:each="date : ${ {'created','modified'} }" class="col-span-2">
                 <label class="meta-label" th:for="'meta-' + ${date}" th:text="#{'meta.' + ${date}}">Created</label>
                 <input type="datetime-local" step="1" class="input input-compact input-date" th:id="'meta-' + ${date}" th:name="${date}">
               </div>
