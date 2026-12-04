@@ -63,7 +63,8 @@ public final class MarkPainter {
 
         for (Map.Entry<Integer, List<Mark>> entry : byPage.entrySet()) {
             PDPage page = document.getPage(entry.getKey() - 1);
-            List<Mark> textMarks = entry.getValue().stream().filter(mark -> mark.style() == Style.TEXT).toList();
+            // Only text on light paper needs the white underlay; on a dark background the colour darkens instead.
+            List<Mark> textMarks = entry.getValue().stream().filter(mark -> mark.style() == Style.TEXT && !mark.onDark()).toList();
 
             // Blending needs paper to blend with, and a PDF page has none: under the content,
             // white is laid where text gets its colour, so the paper there stays white.
@@ -97,9 +98,10 @@ public final class MarkPainter {
 
     private static void paint(PDPageContentStream stream, PDPage page, Mark mark) throws IOException {
         PDExtendedGraphicsState state = new PDExtendedGraphicsState();
-        // Multiply tints the paper and keeps the ink; lighten turns dark ink into the colour.
+        // Multiply tints the paper and keeps the ink; lighten turns dark ink into the colour, and
+        // darken does the same for light ink on a dark background, which stays dark.
         state.setBlendMode(switch (mark.style()) {
-            case TEXT -> BlendMode.LIGHTEN;
+            case TEXT -> mark.onDark() ? BlendMode.DARKEN : BlendMode.LIGHTEN;
             case HIGHLIGHT -> BlendMode.MULTIPLY;
             default -> BlendMode.NORMAL;
         });
@@ -172,8 +174,10 @@ public final class MarkPainter {
      * @param page  1-based, in the original order
      * @param style how it is drawn
      * @param color its colour
-     * @param rects the areas it covers
+     * @param rects  the areas it covers
+     * @param onDark for {@link Style#TEXT}: the text is light on a dark background, so the colour
+     *               goes onto the light letters instead of the dark ones
      */
-    public record Mark(int page, Style style, Color color, List<Rect> rects) {
+    public record Mark(int page, Style style, Color color, List<Rect> rects, boolean onDark) {
     }
 }

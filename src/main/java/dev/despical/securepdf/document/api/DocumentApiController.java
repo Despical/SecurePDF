@@ -221,7 +221,8 @@ public class DocumentApiController {
                 mark.page(),
                 MarkPainter.Style.valueOf(mark.style().toUpperCase(Locale.ROOT)),
                 Color.decode(mark.color()),
-                mark.rects().stream().map(rect -> new MarkPainter.Rect(rect.x(), rect.y(), rect.w(), rect.h())).toList()))
+                mark.rects().stream().map(rect -> new MarkPainter.Rect(rect.x(), rect.y(), rect.w(), rect.h())).toList(),
+                Boolean.TRUE.equals(mark.onDark())))
             .toList();
         MetadataEditor.MetadataChanges metadata = request.metadata() == null ? null : mapper.toChanges(request.metadata());
 

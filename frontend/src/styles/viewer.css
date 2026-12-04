@@ -71,6 +71,15 @@ html.dark.invert-pages .spdf-ink-layer {
   mix-blend-mode: darken;
 }
 
+/* Light text on a dark background: darken keeps the background and turns the letters into the colour. */
+.spdf-ink-dark-layer {
+  mix-blend-mode: darken;
+}
+
+html.dark.invert-pages .spdf-ink-dark-layer {
+  mix-blend-mode: lighten;
+}
+
 .spdf-mark {
   position: absolute;
   border-radius: 2px;

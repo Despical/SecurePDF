@@ -54,12 +54,14 @@ public record ExportRequest(
      * @param style highlight, text, underline or strike
      * @param color {@code #rrggbb}
      * @param rects the areas, as fractions of the page
+     * @param onDark for text colour marks, whether the text is light on a dark background
      */
     public record MarkRequest(
         @Min(1) int page,
         @NotNull @Pattern(regexp = "highlight|text|underline|strike") String style,
         @NotNull @Pattern(regexp = "#[0-9a-fA-F]{6}") String color,
-        @NotEmpty @Size(max = 200) List<@Valid RectRequest> rects
+        @NotEmpty @Size(max = 200) List<@Valid RectRequest> rects,
+        Boolean onDark
     ) {
     }
 

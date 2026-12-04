@@ -34,6 +34,8 @@ const drawCode = (): void => {
 };
 
 code?.addEventListener('focus', drawCode);
+// Typing always continues at the end, wherever the boxes were clicked.
+code?.addEventListener('pointerup', () => code.setSelectionRange(code.value.length, code.value.length));
 code?.addEventListener('blur', drawCode);
 // Autofocus lands before this script runs, so draw once the page has settled.
 requestAnimationFrame(drawCode);
