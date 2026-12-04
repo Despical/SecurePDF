@@ -36,6 +36,8 @@ import lombok.Setter;
 import org.hibernate.annotations.UuidGenerator;
 
 import java.time.Instant;
+import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -94,11 +96,54 @@ public class Document {
 
     private Instant closedAt;
 
+    /** The blob's pages in the order the uploader chose (1-based, comma separated); null when unchanged. */
+    private String pageOrder;
+
+    /** SHA-256 of the file with the uploader's page order, when there is one. */
+    @Column(name = "page_file_sha256", length = 64)
+    private String pageFileSha256;
+
+    private Long pageFileSize;
+
     @Version
     private long version;
 
     public boolean isPasswordProtected() {
         return passwordHash != null;
+    }
+
+    public boolean hasPageEdits() {
+        return pageFileSha256 != null;
+    }
+
+    public List<Integer> pageOrderList() {
+        return pageOrder == null || pageOrder.isBlank() ? List.of()
+            : Arrays.stream(pageOrder.split(",")).map(Integer::valueOf).toList();
+    }
+
+    /** Storage key of the edited file, null without page edits. */
+    public String pageFileKey() {
+        return hasPageEdits() ? pageFileKey(id, pageFileSha256) : null;
+    }
+
+    public static String pageFileKey(UUID id, String sha256) {
+        return "pages/" + id + "-" + sha256 + ".pdf";
+    }
+
+    /** Changes with the file, so cached copies of an older page order are not reused. */
+    public String fileVersion() {
+        return hasPageEdits() ? pageFileSha256.substring(0, 12) : null;
+    }
+
+    /** Address of the PDF for the viewer, with a file token. */
+    public String fileUrl(String token) {
+        String version = fileVersion();
+        return "/files/" + id + "?t=" + token + (version == null ? "" : "&v=" + version);
+    }
+
+    /** Pages everyone sees: the uploader's selection, or every page of the blob. */
+    public int pageCount() {
+        return hasPageEdits() ? pageOrderList().size() : blob.getPageCount();
     }
 
     public void close(DocumentStatus newStatus, Instant at) {

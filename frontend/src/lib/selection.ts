@@ -49,6 +49,12 @@ export class MarkStore {
     return !mark.hidden;
   }
 
+  /** Takes over a mark from another store as it is, id included. */
+  import(mark: Mark): void {
+    this.marks.push(mark);
+    this.save();
+  }
+
   /** Puts the given marks where one mark was, e.g. the two halves left after erasing its middle. */
   replace(id: string, parts: Array<Omit<Mark, 'id' | 'createdAt'>>): void {
     const old = this.marks.find((mark) => mark.id === id);

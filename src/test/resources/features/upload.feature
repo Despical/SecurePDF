@@ -36,3 +36,14 @@ Feature: Uploading PDFs
     And the link is one-time and password protected
     When someone without the delete token changes the sharing
     Then the response status is 403
+
+  Scenario: The uploader removes and reorders pages for everyone
+    When I upload a PDF with 3 pages
+    And I keep pages "3,1" for everyone
+    Then the response status is 200
+    And the shared file has 2 pages
+    When someone without the delete token keeps pages "1"
+    Then the response status is 403
+    When I bring every page back
+    Then the response status is 200
+    And the shared file has 3 pages

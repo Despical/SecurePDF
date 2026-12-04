@@ -1035,12 +1035,17 @@
     @apply font-semibold text-brand-700 dark:text-brand-300;
   }
 
-  .spdf-thumb.is-removed > div {
-    @apply opacity-30 grayscale;
+  /* A deleted page fades out while the change is saved. */
+  .spdf-thumb.is-removing {
+    @apply scale-95 opacity-30 grayscale transition duration-200;
   }
 
-  .spdf-thumb.is-removed > span {
-    @apply text-ink-400 line-through;
+  #thumbnail-list.is-saving {
+    @apply pointer-events-none;
+  }
+
+  #thumbnail-list.is-saving .spdf-thumb:not(.is-removing) > div {
+    @apply opacity-70 transition-opacity;
   }
 
   .thumb-edit-bar {

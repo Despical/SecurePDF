@@ -143,7 +143,8 @@ public class DocumentPageController {
         PdfBlob blob = document.getBlob();
         UUID id = document.getId();
         String token = tokens.issue(AccessTokenService.Purpose.FILE, id);
-        String fileUrl = "/files/" + id + "?t=" + token;
+        String fileUrl = document.fileUrl(token);
+        boolean edited = document.hasPageEdits();
 
         return new DocumentView(
             id,
@@ -158,9 +159,11 @@ public class DocumentPageController {
             document.isPasswordProtected(),
             document.getViewCount() + 1,
             blob.getOriginalSize(),
-            blob.getSanitizedSize(),
+            edited ? document.getPageFileSize() : blob.getSanitizedSize(),
             blob.getOriginalSha256(),
-            blob.getSanitizedSha256(),
+            edited ? document.getPageFileSha256() : blob.getSanitizedSha256(),
+            document.pageCount(),
+            document.getPageOrder(),
             documentService.report(blob),
             documentService.metadata(blob)
         );

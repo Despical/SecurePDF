@@ -35,6 +35,8 @@ import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -51,7 +53,9 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 /**
  * @author Despical
@@ -196,6 +200,51 @@ public class SecurePdfSteps {
             .header("X-Delete-Token", deleteToken)
             .contentType("application/json")
             .content(body)).andReturn().getResponse());
+    }
+
+    // Pages
+
+    @When("I upload a PDF with {int} pages")
+    public void uploadPages(int count) throws Exception {
+        upload(SamplePdfs.pages(count), "application/pdf", null);
+        assertThat(last().getStatus()).as(body(last())).isEqualTo(201);
+    }
+
+    @And("I keep pages {string} for everyone")
+    public void keepPages(String pages) throws Exception {
+        changePages(json(responses.getFirst()).get("deleteToken").asString(), pages);
+    }
+
+    @When("someone without the delete token keeps pages {string}")
+    public void keepPagesWithoutToken(String pages) throws Exception {
+        changePages("not-the-token", pages);
+    }
+
+    @When("I bring every page back")
+    public void resetPages() throws Exception {
+        JsonNode uploaded = json(responses.getFirst());
+        responses.add(mvc.perform(delete("/api/v1/documents/" + uploaded.get("id").asString() + "/page-order")
+            .header("X-Delete-Token", uploaded.get("deleteToken").asString())).andReturn().getResponse());
+    }
+
+    @And("the shared file has {int} pages")
+    public void sharedFilePages(int count) throws Exception {
+        JsonNode layout = json(last());
+        assertThat(layout.get("pageCount").asInt()).isEqualTo(count);
+
+        MockHttpServletResponse file = mvc.perform(get(layout.get("fileUrl").asString())).andReturn().getResponse();
+        assertThat(file.getStatus()).isEqualTo(200);
+
+        try (PDDocument document = Loader.loadPDF(file.getContentAsByteArray())) {
+            assertThat(document.getNumberOfPages()).isEqualTo(count);
+        }
+    }
+
+    private void changePages(String deleteToken, String pages) throws Exception {
+        responses.add(mvc.perform(put("/api/v1/documents/" + json(responses.getFirst()).get("id").asString() + "/page-order")
+            .header("X-Delete-Token", deleteToken)
+            .contentType("application/json")
+            .content("{\"pages\":[" + pages + "]}")).andReturn().getResponse());
     }
 
     // Retention
