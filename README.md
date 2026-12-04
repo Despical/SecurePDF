@@ -106,9 +106,9 @@ plus `prometheus` and `grafana` under the optional `monitoring` profile. The bun
 ```bash
 git clone https://github.com/Despical/SecurePDF.git /opt/securepdf
 cd /opt/securepdf
-cp .env.example .env      # fill in the secrets: openssl rand -base64 48
+cp .env.example .env # fill in the secrets: openssl rand -base64 48
 docker compose up -d --build
-docker compose --profile monitoring up -d    # optional
+docker compose --profile monitoring up -d # optional
 ```
 
 Example host nginx site, using certbot for the certificate:
