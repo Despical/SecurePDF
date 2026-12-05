@@ -11,10 +11,12 @@
   <section id="what-we-store">
     <h2>What we store</h2>
     <ul>
-      <li><strong>Your PDF</strong>, both the original and the cleaned copy, until the link expires or you delete it. The default is <span th:text="${settings.defaultRetentionDays()}">7</span> days and the maximum is <span th:text="${settings.maxRetentionDays()}">30</span>.</li>
-      <li><strong>Document details</strong> such as the file name, size, page count, security report and metadata. After the file is deleted we only keep the identifier, status and dates, so old links show a clear "expired" message.</li>
-      <li><strong>A salted hash of your IP address</strong> for rate limiting and to stop the same person reporting a document many times. The raw address is never written down.</li>
-      <li><strong>A hash of the password</strong> if you set one, and a hash of your private delete token.</li>
+      <li><strong>The cleaned copy of your PDF</strong>, until the link expires or you delete it. The original is discarded once it has been processed. The default is <span th:text="${settings.defaultRetentionDays()}">7</span> days and the maximum is <span th:text="${settings.maxRetentionDays()}">30</span>.</li>
+      <li><strong>Document details</strong> such as the file name, size, page count, file fingerprints, security report, the PDF's own metadata (which can include an author name) and the dates and status of the link. This record is kept after the file is deleted, so old links show what happened to them and are never reused.</li>
+      <li><strong>Open and download statistics</strong>: how often a link was opened and downloaded, when it was opened and whether from a desktop, phone or tablet. The uploader can see these. Visitors' IP addresses and browser details are not part of them.</li>
+      <li><strong>Changes made to a link</strong>: the page order and, for copies, their highlights and other marks.</li>
+      <li><strong>A salted hash of your IP address</strong> with each upload, copy, report and security log entry, to investigate abuse and to stop the same person reporting a document many times.</li>
+      <li><strong>A hash of the password</strong> if you set one, and a hash of your private delete token. So that a retried upload is not processed twice, the server's reply to it, delete link included, stays in a cache for up to 24 hours.</li>
     </ul>
   </section>
 
@@ -23,13 +25,20 @@
     <ul>
       <li>No analytics, advertising or third-party scripts. All assets are served from this domain.</li>
       <li>We do not read, index or train anything on your documents. Automated checks look only for malicious content.</li>
-      <li>We do not sell or share data, except when the law requires it.</li>
+      <li>We do not sell your data, and we share it only with the infrastructure provider named below or when the law requires it.</li>
     </ul>
   </section>
 
   <section id="cookies-and-local-storage">
     <h2>Cookies and local storage</h2>
-    <p>We use a cookie for your language choice, a CSRF protection cookie and, for password protected documents, a short-lived cookie that remembers you unlocked it. Your browser's local storage keeps your theme, the list of your recent uploads and your highlights. None of it leaves your device.</p>
+    <p>We use a cookie for your language choice, a CSRF protection cookie and, for password protected documents, a cookie that remembers for an hour that you unlocked it. Administrators also get sign-in cookies. Your browser's storage keeps your theme and tool preferences, the list of your recent uploads with their delete links, your highlights and your metadata edits.</p>
+    <p>What is stored there is sent to us only when a feature needs it: a delete link when you manage your upload, highlights and metadata edits when you download a file with them, and marks on a copy, which are saved with the copy.</p>
+  </section>
+
+  <section id="network-and-logs">
+    <h2>Network and server logs</h2>
+    <p>Like most websites, our web servers log requests, including the IP address, the address of the page requested and browser details. To limit how fast requests can be made, your IP address is also held in a short-lived cache. Traffic to this site passes through Cloudflare, which processes it to deliver and protect the service.</p>
+    <p>Nothing else leaves for third parties on its own. If you choose "search the web" on selected text or follow a link inside a document, your browser opens that outside site.</p>
   </section>
 
   <section id="reports-and-moderation">
@@ -39,7 +48,7 @@
 
   <section id="your-choices">
     <h2>Your choices</h2>
-    <p>You can delete a document at any time with the private delete link you got after uploading. Clearing your browser data removes everything kept locally.</p>
+    <p>You can delete a document at any time with the private delete link you got after uploading. The file leaves the disk shortly afterwards unless another link, such as a copy a visitor made, still uses it; the record described above remains. To have a copy or a record removed, contact us. Clearing your browser data removes everything kept locally, including your delete links.</p>
   </section>
 
   <section id="contact">

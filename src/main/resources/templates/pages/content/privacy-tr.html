@@ -11,10 +11,12 @@
   <section id="neleri-sakliyoruz">
     <h2>Neleri saklıyoruz</h2>
     <ul>
-      <li><strong>PDF'iniz</strong>: orijinali ve temizlenmiş kopyası, bağlantının süresi dolana ya da siz silene kadar. Varsayılan süre <span th:text="${settings.defaultRetentionDays()}">7</span> gün, en uzun süre <span th:text="${settings.maxRetentionDays()}">30</span> gündür.</li>
-      <li><strong>Belge bilgileri</strong>: dosya adı, boyut, sayfa sayısı, güvenlik raporu ve meta veriler. Dosya silindikten sonra yalnızca kimlik, durum ve tarihler tutulur; böylece eski bağlantılar açık bir "süresi doldu" mesajı gösterir.</li>
-      <li><strong>IP adresinizin tuzlanmış özeti</strong>: hız sınırlama ve aynı kişinin bir belgeyi defalarca bildirmesini önlemek için. Asıl adres hiçbir yere yazılmaz.</li>
-      <li><strong>Parolanın özeti</strong> (belirlediyseniz) ve size özel silme anahtarının özeti.</li>
+      <li><strong>PDF'inizin temizlenmiş kopyası</strong>: bağlantının süresi dolana ya da siz silene kadar. Orijinal dosya işlendikten sonra atılır. Varsayılan süre <span th:text="${settings.defaultRetentionDays()}">7</span> gün, en uzun süre <span th:text="${settings.maxRetentionDays()}">30</span> gündür.</li>
+      <li><strong>Belge bilgileri</strong>: dosya adı, boyut, sayfa sayısı, dosya parmak izleri, güvenlik raporu, PDF'in kendi meta verileri (yazar adı içerebilir) ve bağlantının tarihleri ile durumu. Eski bağlantılar ne olduğunu gösterebilsin ve asla yeniden kullanılmasın diye bu kayıt dosya silindikten sonra da tutulur.</li>
+      <li><strong>Açılma ve indirme istatistikleri</strong>: bir bağlantının kaç kez açılıp indirildiği, ne zaman ve masaüstü, telefon ya da tabletten mi açıldığı. Bunları yükleyen kişi görebilir. Ziyaretçilerin IP adresleri ve tarayıcı bilgileri bunlara dâhil değildir.</li>
+      <li><strong>Bağlantıda yapılan değişiklikler</strong>: sayfa sırası ve kopyalarda vurgular ile diğer işaretler.</li>
+      <li><strong>IP adresinizin tuzlanmış özeti</strong>: kötüye kullanımı inceleyebilmek ve aynı kişinin bir belgeyi defalarca bildirmesini önlemek için her yükleme, kopya, bildirim ve güvenlik günlüğü kaydıyla birlikte.</li>
+      <li><strong>Parolanın özeti</strong> (belirlediyseniz) ve size özel silme anahtarının özeti. Tekrar denenen bir yükleme iki kez işlenmesin diye sunucunun yanıtı, silme bağlantısıyla birlikte, en fazla 24 saat önbellekte kalır.</li>
     </ul>
   </section>
 
@@ -23,13 +25,20 @@
     <ul>
       <li>Analitik, reklam ya da üçüncü taraf betik yok. Bütün dosyalar bu alan adından sunulur.</li>
       <li>Belgelerinizi okumuyor, dizinlemiyor ya da onlarla model eğitmiyoruz. Otomatik kontroller yalnızca zararlı içerik arar.</li>
-      <li>Yasal zorunluluk dışında hiçbir veriyi satmıyor ya da paylaşmıyoruz.</li>
+      <li>Verilerinizi satmıyoruz; yalnızca aşağıda adı geçen altyapı sağlayıcısıyla ya da yasal zorunluluk olduğunda paylaşırız.</li>
     </ul>
   </section>
 
   <section id="cerezler-ve-yerel-depolama">
     <h2>Çerezler ve yerel depolama</h2>
-    <p>Dil tercihiniz için bir çerez, CSRF koruması için bir çerez ve parolalı belgelerde kilidi açtığınızı hatırlayan kısa ömürlü bir çerez kullanırız. Tarayıcınızın yerel deposu temanızı, son yüklemelerinizin listesini ve vurgularınızı tutar. Bunların hiçbiri cihazınızdan çıkmaz.</p>
+    <p>Dil tercihiniz için bir çerez, CSRF koruması için bir çerez ve parolalı belgelerde kilidi açtığınızı bir saat boyunca hatırlayan bir çerez kullanırız. Yöneticiler ayrıca oturum çerezleri alır. Tarayıcınızın deposu temanızı ve araç tercihlerinizi, silme bağlantılarıyla birlikte son yüklemelerinizin listesini, vurgularınızı ve meta veri düzenlemelerinizi tutar.</p>
+    <p>Burada tutulanlar bize yalnızca bir özellik gerektirdiğinde gönderilir: yüklemenizi yönetirken silme bağlantısı, bunlarla birlikte dosya indirirken vurgular ve meta veri düzenlemeleri, bir de kopyayla birlikte kaydedilen kopya işaretleri.</p>
+  </section>
+
+  <section id="ag-ve-sunucu-gunlukleri">
+    <h2>Ağ ve sunucu günlükleri</h2>
+    <p>Çoğu web sitesi gibi sunucularımız istekleri; IP adresi, istenen sayfanın adresi ve tarayıcı bilgileriyle birlikte günlüğe kaydeder. İstek hızını sınırlamak için IP adresiniz kısa ömürlü bir önbellekte de tutulur. Bu sitenin trafiği Cloudflare üzerinden geçer; Cloudflare hizmeti sunmak ve korumak için bu trafiği işler.</p>
+    <p>Bunun dışında hiçbir şey kendiliğinden üçüncü taraflara gitmez. Seçtiğiniz metinde "web'de ara"yı kullanır ya da belge içindeki bir bağlantıyı açarsanız tarayıcınız o dış siteyi açar.</p>
   </section>
 
   <section id="bildirimler-ve-moderasyon">
@@ -39,7 +48,7 @@
 
   <section id="secimleriniz">
     <h2>Seçimleriniz</h2>
-    <p>Yükledikten sonra size verilen özel silme bağlantısıyla belgeyi istediğiniz an silebilirsiniz. Tarayıcı verilerinizi temizlemek, yerelde tutulan her şeyi kaldırır.</p>
+    <p>Yükledikten sonra size verilen özel silme bağlantısıyla belgeyi istediğiniz an silebilirsiniz. Dosyayı başka bir bağlantı (örneğin bir ziyaretçinin oluşturduğu kopya) kullanmıyorsa kısa süre sonra diskten silinir; yukarıda anlatılan kayıt kalır. Bir kopyanın ya da kaydın kaldırılması için bize yazın. Tarayıcı verilerinizi temizlemek, silme bağlantılarınız dâhil yerelde tutulan her şeyi kaldırır.</p>
   </section>
 
   <section id="iletisim">
