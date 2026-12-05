@@ -17,6 +17,13 @@ Feature: Admin sign-in
     Then the response status is 200
     And "helper" is an admin
 
+  Scenario: Changing the password keeps the admin signed in
+    Given an owner "changer" with the password "a-long-enough-password"
+    When "changer" signs in through the sign-in form with "a-long-enough-password"
+    And changes the password from "a-long-enough-password" to "another-long-password"
+    Then the account page says "Password changed."
+    And only one session of "changer" remains
+
   Scenario: An admin removes several documents at once
     Given an owner "moderator" with the password "a-long-enough-password"
     When I upload a PDF with 2 pages

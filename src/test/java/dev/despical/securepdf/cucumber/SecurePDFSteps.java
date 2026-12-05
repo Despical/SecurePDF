@@ -549,6 +549,28 @@ public class SecurePDFSteps {
         });
     }
 
+    @And("changes the password from {string} to {string}")
+    public void changePasswordThroughForm(String current, String next) throws Exception {
+        String token = formToken("/admin/account");
+        MockHttpServletResponse changed = browse(post("/admin/account/password")
+            .param("_csrf", token).param("current", current).param("next", next).param("confirm", next));
+        assertThat(changed.getRedirectedUrl()).startsWith("/admin/account?");
+        responses.add(browse(get(changed.getRedirectedUrl())));
+    }
+
+    @Then("the account page says {string}")
+    public void accountPageSays(String text) throws Exception {
+        assertThat(last().getStatus()).isEqualTo(200);
+        assertThat(last().getContentAsString(StandardCharsets.UTF_8)).contains(text).contains("</html>");
+    }
+
+    @And("only one session of {string} remains")
+    public void oneSessionRemains(String username) {
+        UUID id = adminUsers.findByUsername(username).orElseThrow().getId();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM admin_refresh_token WHERE admin_id = ?", Integer.class, id))
+            .isEqualTo(1);
+    }
+
     private List<UUID> uploadedIds() throws Exception {
         List<UUID> ids = new ArrayList<>();
 
