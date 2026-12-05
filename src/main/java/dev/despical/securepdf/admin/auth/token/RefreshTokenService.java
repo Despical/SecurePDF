@@ -100,6 +100,18 @@ public class RefreshTokenService {
         return Optional.of(new Rotation(owner.adminId(), issue(owner.adminId(), owner.remember()), owner.remember()));
     }
 
+    /**
+     * @return whether {@code token} belongs to a remembered device
+     */
+    public boolean isRemembered(String token) {
+        if (token == null || token.isBlank()) {
+            return false;
+        }
+
+        return jdbc.queryForList("SELECT remember FROM admin_refresh_token WHERE token_hash = ?",
+            Boolean.class, Hashing.sha256Hex(token)).contains(true);
+    }
+
     public void revoke(String token) {
         if (token == null || token.isBlank()) {
             return;

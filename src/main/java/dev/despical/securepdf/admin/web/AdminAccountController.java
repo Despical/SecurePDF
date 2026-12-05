@@ -20,6 +20,8 @@ package dev.despical.securepdf.admin.web;
 
 import dev.despical.securepdf.admin.auth.AdminPrincipal;
 import dev.despical.securepdf.admin.auth.token.AuthCookies;
+import dev.despical.securepdf.admin.auth.token.JWTService;
+import dev.despical.securepdf.admin.auth.token.RefreshTokenService;
 import dev.despical.securepdf.admin.auth.totp.TOTPService;
 import dev.despical.securepdf.admin.user.AdminUser;
 import dev.despical.securepdf.admin.user.AdminUserService;
@@ -29,6 +31,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -49,6 +52,8 @@ public class AdminAccountController {
     private final TOTPService totp;
     private final QRCodeService qrCodes;
     private final AuthCookies cookies;
+    private final JWTService jwtService;
+    private final RefreshTokenService refreshTokens;
 
     @GetMapping("/admin/account")
     public String account(@AuthenticationPrincipal AdminPrincipal me, Model model) {
@@ -73,16 +78,19 @@ public class AdminAccountController {
         @RequestParam(defaultValue = "") String current,
         @RequestParam(defaultValue = "") String next,
         @RequestParam(defaultValue = "") String confirm,
+        @CookieValue(name = AuthCookies.REFRESH, required = false) String refreshToken,
         HttpServletResponse response
     ) {
         if (!next.equals(confirm)) {
             return "redirect:/admin/account?error=admin.error.password-mismatch";
         }
 
+        boolean remember = refreshTokens.isRemembered(refreshToken);
         adminUsers.changePassword(me, current, next);
-        // All sessions were revoked, including this one.
-        cookies.clearSession(response);
-        return "redirect:/admin/login?flash=admin.flash.password-changed";
+        // All sessions were revoked, so this browser gets a new one and stays signed in.
+        cookies.writeSession(response, jwtService.issue(adminUsers.require(me.id())),
+            refreshTokens.issue(me.id(), remember), remember);
+        return "redirect:/admin/account?flash=admin.flash.password-changed";
     }
 
     @PostMapping("/admin/account/2fa/setup")
