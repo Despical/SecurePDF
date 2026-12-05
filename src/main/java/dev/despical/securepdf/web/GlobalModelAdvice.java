@@ -67,6 +67,14 @@ public class GlobalModelAdvice {
         return properties.baseUrlNoSlash();
     }
 
+    /**
+     * Whether uploads are scanned, so pages only promise a scan where one happens.
+     */
+    @ModelAttribute("antivirus")
+    public boolean antivirus() {
+        return properties.clamav().enabled();
+    }
+
     @ModelAttribute("currentUri")
     public String currentUri(HttpServletRequest request) {
         // On a forwarded error page, link back to the page that failed instead of /error.

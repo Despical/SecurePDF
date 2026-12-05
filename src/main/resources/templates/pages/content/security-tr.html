@@ -8,9 +8,9 @@
     <ol class="my-6 space-y-3">
       <li class="step-card"><span class="step-num">1</span><div><strong>Ön kontrol.</strong> Boyut, dosya okunmadan önce denetlenir; ardından başlığın gerçekten PDF olması gerekir. Çok büyük, çok uzun, parolayla kilitli ya da PDF olmayan dosyalar işlenmeden reddedilir.</div></li>
       <li class="step-card"><span class="step-num">2</span><div><strong>Parmak izi ve engel listesi.</strong> Orijinal baytların SHA-256 özeti hesaplanır. Moderatörlerin engellediği dosyalar anında reddedilir; daha önce temizlenmiş bir dosya ise yeniden işlenmek yerine tekrar kullanılır.</div></li>
-      <li class="step-card"><span class="step-num">3</span><div><strong>Antivirüs.</strong> Orijinal dosya ClamAV'a gönderilir. Bir eşleşme olursa yükleme durur ve dosya hiç saklanmaz.</div></li>
-      <li class="step-card"><span class="step-num">4</span><div><strong>Yapı kontrolü.</strong> Ham baytlarda PDF başlığından önce, dosya sonu işaretinden sonra ve artımlı güncellemelerde saklanmış veri aranır. Bunlar çok biçimli (polyglot) dosyaların ve ikinci bir belge gizlemenin klasik yollarıdır.</div></li>
-      <li class="step-card"><span class="step-num">5</span><div><strong>Etkisizleştirme ve yeniden oluşturma.</strong> Belge ayrıştırılır, trailer'dan erişilebilen her nesne dolaşılır ve etkin olan her şey çıkarılır. Sonra sıfırdan yeni bir dosya yazılır. Yalnızca bu yeni kopya sunulur.</div></li>
+      <li th:if="${antivirus}" class="step-card"><span class="step-num">3</span><div><strong>Antivirüs.</strong> Orijinal dosya ClamAV'a gönderilir. Bir eşleşme olursa yükleme durur ve dosya hiç saklanmaz.</div></li>
+      <li class="step-card"><span class="step-num" th:text="${antivirus ? 4 : 3}">4</span><div><strong>Yapı kontrolü.</strong> Ham baytlarda PDF başlığından önce, dosya sonu işaretinden sonra ve artımlı güncellemelerde saklanmış veri aranır. Bunlar çok biçimli (polyglot) dosyaların ve ikinci bir belge gizlemenin klasik yollarıdır.</div></li>
+      <li class="step-card"><span class="step-num" th:text="${antivirus ? 5 : 4}">5</span><div><strong>Etkisizleştirme ve yeniden oluşturma.</strong> Belge ayrıştırılır, trailer'dan erişilebilen her nesne dolaşılır ve etkin olan her şey çıkarılır. Sonra sıfırdan yeni bir dosya yazılır. Yalnızca bu yeni kopya sunulur.</div></li>
     </ol>
     <p>İşleme, süre sınırı olan sınırlı bir iş havuzunda çalışır; özel hazırlanmış bir dosya sunucuyu kilitleyemez.</p>
   </section>
@@ -33,7 +33,7 @@
   <section id="viewer">
     <h2>Görüntüleyici</h2>
     <p>Belgeler tarayıcınızda, betik desteği kapalı PDF.js ile çizilir. Sayfa her istekte yenilenen bir nonce ile sıkı bir İçerik Güvenliği Politikası (CSP) altında çalışır, başka sitelere gömülemez ve üçüncü taraflardan hiçbir şey yüklemez: analitik, web fontu ya da CDN yok.</p>
-    <p>Eklediğiniz vurgular yalnızca kendi tarayıcınızda kalır. Bize gönderilmez ve PDF'e yazılmaz.</p>
+    <p>Vurgular paylaşılan dosyayı hiçbir zaman değiştirmez. Kopyalar dışında kendi tarayıcınızda kalır: başkasının salt görüntüleme bağlantısındaki ilk işaretiniz bir kopya oluşturur ve kopyanın işaretleri, onu açan herkes görsün diye sunucuda saklanır. Bir dosyayı vurgularıyla indirdiğinizde vurgular sunucuya gönderilir, indirilen dosyaya yazılır ve saklanmaz.</p>
   </section>
 
   <section id="links">
@@ -42,14 +42,20 @@
     <p>Yükleme yaptığınızda size özel bir silme bağlantısı verilir. Anahtarı yalnızca URL'nin # kısmında durur; tarayıcılar bu kısmı sunucuya hiç göndermediği için günlüklere de düşmez.</p>
   </section>
 
+  <section id="editing">
+    <h2>Düzenleme ve kopyalar</h2>
+    <p>Yükleyen kişi sayfaları bağlantıya sahip herkes için kaldırabilir, sıralarını değiştirebilir ve geri getirebilir. Yükleyen izin vermedikçe bağlantılar salt görüntülemedir. Salt görüntüleme bağlantısında sayfaları değiştiren ya da işaret ekleyen ziyaretçi, kendi bağlantısı ve silme bağlantısı olan bir kopya alır; orijinal olduğu gibi kalır. Kopyanın parolası yoktur, varsayılan saklama süresi boyunca tutulur ve orijinalle birlikte silinmez. Yükleyenin kaldırdığı sayfaları asla içermez. Tek kullanımlık bağlantılar kopyalanamaz.</p>
+  </section>
+
   <section id="storage">
     <h2>Saklama süresi</h2>
-    <p>Dosyalar, bağlantının süresi dolduğunda (en geç seçtiğiniz saklama süresinin sonunda) diskten silinir. Eski bir bağlantı başka birinin dosyasını açmasın, "süresi doldu" desin diye belge kimliğini içeren küçük bir kayıt tutulur. Kimlikler asla yeniden kullanılmaz.</p>
-    <p>IP adresleri saklanmaz. Hız sınırlama ve kötüye kullanım bildirimleri, adrese geri çevrilemeyen tuzlanmış bir özet kullanır.</p>
+    <p>Yalnızca temizlenmiş kopya saklanır; yüklenen orijinal işlendikten sonra atılır. Bir dosya, onu kullanan son bağlantının süresi dolduktan ya da bağlantı silindikten kısa süre sonra diskten silinir. Birbirinin aynısı yüklemeler ve kopyalar tek dosyayı paylaşır. Eski bir bağlantı başka birinin dosyasını açmasın, "süresi doldu" desin diye belge kimliğini içeren küçük bir kayıt tutulur. Kimlikler asla yeniden kullanılmaz.</p>
+    <p>Veritabanında IP adreslerinin yalnızca tuzlanmış özeti tutulur. Hız sınırlama adresin kendisini kısa ömürlü bir önbellekte tutar ve web sunucusu günlüklerinde de adres yer alır; ayrıntılar <a class="link" href="/privacy">gizlilik politikasında</a>.</p>
   </section>
 
   <section id="limits">
     <h2>Sınırlar</h2>
+    <p th:unless="${antivirus}">Bu sunucuda antivirüs taraması çalışmıyor; koruma dosyanın yeniden oluşturulmasından gelir.</p>
     <p>Hiçbir temizleyici bütün PDF okuyucu hatalarına karşı koruma sözü veremez. Dosyayı yeniden oluşturmak saldırganların en çok kullandığı özellikleri ortadan kaldırır, tarayıcının korumalı ortamında çizmek de ek bir katman sağlar. Yine de tanımadığınız kişilerden gelen belgelere, özellikle bir yere giriş yapmanızı ya da ödeme yapmanızı isteyenlere karşı dikkatli olun.</p>
   </section>
 

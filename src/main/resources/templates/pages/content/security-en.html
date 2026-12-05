@@ -8,9 +8,9 @@
     <ol class="my-6 space-y-3">
       <li class="step-card"><span class="step-num">1</span><div><strong>Gatekeeping.</strong> The size is checked before the file is read, then the header must really be a PDF. Files that are too large, too long, locked with a password or not PDFs at all are rejected without processing.</div></li>
       <li class="step-card"><span class="step-num">2</span><div><strong>Fingerprint and blocklist.</strong> We compute a SHA-256 of the original bytes. Files that moderators blocked are refused instantly, and a file we have already cleaned is reused instead of being processed again.</div></li>
-      <li class="step-card"><span class="step-num">3</span><div><strong>Antivirus.</strong> The original is streamed to ClamAV. A match stops the upload and the file is never stored.</div></li>
-      <li class="step-card"><span class="step-num">4</span><div><strong>Structure check.</strong> We look at the raw bytes for data hidden before the PDF header, after the end-of-file marker and in incremental updates. These are classic tricks for polyglot files and for hiding a second document.</div></li>
-      <li class="step-card"><span class="step-num">5</span><div><strong>Disarm and rebuild.</strong> The document is parsed, every object reachable from the trailer is walked and anything active is cut out. Then a brand new file is written. Only the rebuilt copy is ever served.</div></li>
+      <li th:if="${antivirus}" class="step-card"><span class="step-num">3</span><div><strong>Antivirus.</strong> The original is streamed to ClamAV. A match stops the upload and the file is never stored.</div></li>
+      <li class="step-card"><span class="step-num" th:text="${antivirus ? 4 : 3}">4</span><div><strong>Structure check.</strong> We look at the raw bytes for data hidden before the PDF header, after the end-of-file marker and in incremental updates. These are classic tricks for polyglot files and for hiding a second document.</div></li>
+      <li class="step-card"><span class="step-num" th:text="${antivirus ? 5 : 4}">5</span><div><strong>Disarm and rebuild.</strong> The document is parsed, every object reachable from the trailer is walked and anything active is cut out. Then a brand new file is written. Only the rebuilt copy is ever served.</div></li>
     </ol>
     <p>Processing runs in a bounded worker pool with a time limit, so a crafted file cannot tie up the server.</p>
   </section>
@@ -33,7 +33,7 @@
   <section id="viewer">
     <h2>The viewer</h2>
     <p>Documents are rendered with PDF.js in your browser with scripting turned off. The page runs under a strict Content Security Policy with a fresh nonce for every request, refuses to be framed and loads nothing from third parties: no analytics, web fonts or CDNs.</p>
-    <p>Highlights you add stay in your own browser. They are never sent to us and never written into the PDF.</p>
+    <p>Highlights never change the shared file. They stay in your own browser, except on copies: a first mark on someone else's view only link creates a copy, and the marks of a copy are saved on the server so everyone who opens it sees them. When you download a file with highlights, they are sent to the server, written into that download and not kept.</p>
   </section>
 
   <section id="links">
@@ -42,14 +42,20 @@
     <p>When you upload, you receive a private delete link. Its token lives only in the URL fragment, which browsers never send to servers, so it does not end up in logs.</p>
   </section>
 
+  <section id="editing">
+    <h2>Editing and copies</h2>
+    <p>The uploader can remove and reorder pages for everyone with the link, and bring them back. Links are view only unless the uploader lets visitors edit pages. A visitor who changes the pages or adds marks on a view only link gets a copy with its own link and delete link, and the original stays as it is. A copy has no password, is kept for the default retention period and is not deleted with the original. It never includes pages the uploader had removed. One-time links cannot be copied.</p>
+  </section>
+
   <section id="storage">
     <h2>Storage and retention</h2>
-    <p>Files are deleted from disk when their link expires, at the latest when the retention period you chose ends. We keep a small record with the document identifier so an old link says "expired" instead of pointing to someone else's file. Identifiers are never reused.</p>
-    <p>IP addresses are not stored. Rate limiting and abuse reports use a salted hash that cannot be turned back into an address.</p>
+    <p>Only the cleaned copy is stored; the uploaded original is discarded once it has been processed. A file is deleted from disk shortly after the last link that uses it expires or is deleted. Identical uploads and copies share one file. We keep a small record with the document identifier so an old link says "expired" instead of pointing to someone else's file. Identifiers are never reused.</p>
+    <p>The database holds only a salted hash of IP addresses. Rate limiting keeps the address itself in a short-lived cache, and web server logs contain it; see the <a class="link" href="/privacy">privacy policy</a>.</p>
   </section>
 
   <section id="limits">
     <h2>Limits</h2>
+    <p th:unless="${antivirus}">This server does not run an antivirus scan; protection comes from rebuilding the file.</p>
     <p>No sanitizer can promise to cover every possible PDF reader bug. Rebuilding the file removes the features attackers rely on most, and rendering in a sandboxed browser adds another layer. Still, be careful with documents from people you do not know, especially when they ask you to sign in somewhere or pay for something.</p>
   </section>
 
