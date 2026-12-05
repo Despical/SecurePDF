@@ -4,6 +4,14 @@ import { renderIcons } from '../lib/icons';
 
 initCommon();
 
+/* The page has shown its message by now, so a reload or a copied link must not repeat it. */
+const address = new URL(window.location.href);
+
+if (address.searchParams.has('flash') || address.searchParams.has('error')) {
+  ['flash', 'error', 'expired', 'purged'].forEach((name) => address.searchParams.delete(name));
+  history.replaceState(history.state, '', address);
+}
+
 /* Auto submit filter selects and dates in admin tables. */
 document.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-autosubmit]').forEach((field) => {
   field.addEventListener('change', () => field.form?.requestSubmit());
