@@ -64,6 +64,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Content Disarm and Reconstruction for PDF files.
@@ -100,6 +101,13 @@ public class PDFSanitizer {
 
     private static final Set<String> RICH_MEDIA_ANNOTATIONS = Set.of("RichMedia", "Screen", "Movie", "Sound", "3D");
     private static final Set<String> SAFE_URI_SCHEMES = Set.of("http", "https", "mailto", "tel");
+
+    /**
+     * A web address written without a scheme, such as {@code www.example.com/page}. Textbooks and slides
+     * contain many of these, and viewers open them as web links.
+     */
+    private static final Pattern WEB_ADDRESS = Pattern.compile(
+        "www\\.[a-z0-9-]+(?:\\.[a-z0-9-]+)+(?::\\d{1,5})?(?:[/?#]\\S*)?", Pattern.CASE_INSENSITIVE);
 
     private static final COSName ANNOT_FILE_ATTACHMENT = COSName.getPDFName("FileAttachment");
     private static final COSName XFA = COSName.getPDFName("XFA");
@@ -621,6 +629,12 @@ public class PDFSanitizer {
 
             String trimmed = uri.strip();
             String scheme = scheme(trimmed);
+
+            if (scheme == null && WEB_ADDRESS.matcher(trimmed).matches()) {
+                trimmed = "https://" + trimmed;
+                scheme = "https";
+                dictionary.setString(COSName.URI, trimmed);
+            }
 
             if (scheme == null || !SAFE_URI_SCHEMES.contains(scheme)) {
                 neutralize(dictionary, ThreatCode.DANGEROUS_URI, truncate(trimmed));

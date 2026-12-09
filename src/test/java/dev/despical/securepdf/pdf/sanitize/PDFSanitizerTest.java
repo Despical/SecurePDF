@@ -23,6 +23,8 @@ import dev.despical.securepdf.common.error.ErrorCode;
 import dev.despical.securepdf.support.SamplePDFs;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.interactive.action.PDActionURI;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -30,6 +32,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -80,6 +83,30 @@ class PDFSanitizerTest {
         try (PDDocument document = Loader.loadPDF(dir.resolve("out.pdf").toFile())) {
             assertThat(document.getNumberOfPages()).isEqualTo(1);
             assertThat(document.getDocumentCatalog().getOpenAction()).isNull();
+        }
+    }
+
+    @Test
+    void linkWithoutSchemeIsKeptAsWebLinkAndScriptLinkIsRemoved() throws IOException {
+        PDFSanitizer.Result result = run(SamplePDFs.linksWithoutScheme(), 100);
+        ThreatReport report = result.toReport(null);
+
+        Set<ThreatCode> codes = report.findings().stream()
+            .map(ThreatReport.Finding::code)
+            .collect(Collectors.toSet());
+
+        assertThat(codes).contains(ThreatCode.EXTERNAL_LINKS, ThreatCode.DANGEROUS_URI);
+        assertThat(report.removedCount()).isEqualTo(1);
+
+        try (PDDocument document = Loader.loadPDF(dir.resolve("out.pdf").toFile())) {
+            List<String> uris = document.getPage(0).getAnnotations().stream()
+                .filter(PDAnnotationLink.class::isInstance)
+                .map(annotation -> ((PDAnnotationLink) annotation).getAction())
+                .filter(PDActionURI.class::isInstance)
+                .map(action -> ((PDActionURI) action).getURI())
+                .toList();
+
+            assertThat(uris).containsExactly("https://www.example.com/book");
         }
     }
 

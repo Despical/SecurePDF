@@ -89,6 +89,35 @@ public final class SamplePDFs {
     }
 
     /**
+     * A one page document with a link written without a scheme and one with a dangerous scheme.
+     */
+    public static byte[] linksWithoutScheme() {
+        try (PDDocument document = new PDDocument()) {
+            PDPage page = new PDPage(PDRectangle.A4);
+            document.addPage(page);
+            writeText(document, page, "See the companion site");
+
+            PDActionURI web = new PDActionURI();
+            web.setURI("www.example.com/book");
+            PDAnnotationLink webLink = new PDAnnotationLink();
+            webLink.setRectangle(new PDRectangle(72, 600, 200, 20));
+            webLink.setAction(web);
+
+            PDActionURI script = new PDActionURI();
+            script.setURI("javascript:alert(1)");
+            PDAnnotationLink scriptLink = new PDAnnotationLink();
+            scriptLink.setRectangle(new PDRectangle(72, 560, 200, 20));
+            scriptLink.setAction(script);
+
+            page.setAnnotations(List.of(webLink, scriptLink));
+
+            return save(document);
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+    }
+
+    /**
      * A document that runs JavaScript on open, launches a program, carries an
      * embedded executable and links to a website.
      */
