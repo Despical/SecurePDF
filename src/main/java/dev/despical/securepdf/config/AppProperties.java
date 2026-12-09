@@ -77,7 +77,7 @@ public record AppProperties(
     public record Upload(
         @NotNull @DefaultValue("100MB") DataSize hardMaxSize,
         @Min(1) @DefaultValue("10000") int hardMaxPages,
-        @NotNull @DefaultValue("90s") Duration processingTimeout,
+        @NotNull @DefaultValue("5m") Duration processingTimeout,
         @Min(1) @DefaultValue("4") int maxConcurrent,
         @NotNull @DefaultValue("20s") Duration queueTimeout
     ) {
@@ -90,7 +90,7 @@ public record AppProperties(
         @DefaultValue("false") boolean enabled,
         @NotBlank @DefaultValue("localhost") String host,
         @DefaultValue("3310") int port,
-        @NotNull @DefaultValue("60s") Duration timeout,
+        @NotNull @DefaultValue("5m") Duration timeout,
         @DefaultValue("false") boolean failOpen
     ) {
     }

@@ -102,7 +102,7 @@ securepdf:
     accel-redirect: ${SECUREPDF_ACCEL_REDIRECT:false}
   upload:
     hard-max-size: 100MB
-    processing-timeout: 90s
+    processing-timeout: 5m
     max-concurrent: ${SECUREPDF_MAX_CONCURRENT:4}
   clamav:
     enabled: ${SECUREPDF_CLAMAV_ENABLED:false}

@@ -94,6 +94,7 @@ services:
     image: clamav/clamav:stable
     volumes:
       - clamav:/var/lib/clamav
+      - ./deploy/clamav/clamd.conf:/etc/clamav/clamd.conf:ro
     healthcheck:
       test: ["CMD", "clamdcheck.sh"]
       interval: 30s
