@@ -1339,6 +1339,48 @@
   .verdict[data-tone="amber"] { --tone: var(--color-amber-500); }
   .verdict[data-tone="rose"] { --tone: var(--color-rose-500); }
 
+  /* The "removed N items" banner over the document, in the colour of the risk level like the verdict. */
+  .risk-banner {
+    --tone: var(--color-brand-500);
+    border-color: color-mix(in oklab, var(--tone) 40%, transparent);
+    background: color-mix(in oklab, var(--tone) 12%, white);
+    color: color-mix(in oklab, var(--tone) 45%, black);
+  }
+
+  .risk-banner[data-tone="sky"] { --tone: var(--color-sky-500); }
+  .risk-banner[data-tone="amber"] { --tone: var(--color-amber-500); }
+  .risk-banner[data-tone="rose"] { --tone: var(--color-rose-500); }
+
+  .risk-banner-ic { color: var(--tone); }
+
+  .risk-banner-btn {
+    @apply rounded-full px-2.5 py-1 font-semibold text-white;
+    background: color-mix(in oklab, var(--tone) 85%, black);
+  }
+
+  .risk-banner-btn:hover { background: color-mix(in oklab, var(--tone) 70%, black); }
+
+  .risk-banner-x {
+    @apply grid size-6 shrink-0 place-items-center rounded-full transition;
+  }
+
+  .risk-banner-x:hover { background: color-mix(in oklab, var(--tone) 22%, transparent); }
+
+  @variant dark {
+    .risk-banner {
+      border-color: color-mix(in oklab, var(--tone) 30%, transparent);
+      background: color-mix(in oklab, var(--tone) 22%, var(--color-ink-950));
+      color: color-mix(in oklab, var(--tone) 35%, white);
+    }
+
+    .risk-banner-btn {
+      background: var(--tone);
+      color: var(--color-ink-950);
+    }
+
+    .risk-banner-btn:hover { background: color-mix(in oklab, var(--tone) 85%, white); }
+  }
+
   .verdict-track {
     stroke: color-mix(in oklab, var(--tone) 18%, transparent);
   }
@@ -1484,16 +1526,43 @@
       hover:text-ink-500 focus-visible:ring-2 focus-visible:ring-brand-500/50 dark:text-ink-600 dark:hover:text-ink-300;
   }
 
-  /* Left-aligned with balanced lines: justifying a narrow box left wide gaps between words. */
+  /* Justified: fitToText() first narrows the box to its longest line, so the gaps stay small. */
   .hint-pop {
     @apply pointer-events-none fixed z-[90] w-max max-w-72 rounded-lg border border-ink-800 bg-ink-900 px-3 py-2 text-[13px]
       leading-5 font-normal tracking-normal text-ink-100 normal-case shadow-xl animate-pop-in
       dark:border-ink-700 dark:bg-ink-800;
-    text-align: start;
+    /* Every line ends at the same edge; the last line stays as it is. */
+    text-align: justify;
+    text-align-last: start;
     hyphens: manual;
     overflow-wrap: normal;
     /* Plain wrapping: balanced lines would re-balance once fitToText() narrows the box, leaving a gap again. */
     text-wrap: wrap;
+  }
+
+  /* Inline code inside an info box, like `code` in Markdown. */
+  .hint-pop code {
+    @apply rounded bg-white/15 px-1 py-px font-mono text-[12px] text-ink-50;
+  }
+
+  /* Tabs hanging off the top of the API example like folder tabs; the selected one is the code block's colour. */
+  .cmd-tab {
+    @apply relative inline-flex items-center gap-1.5 rounded-t-lg bg-ink-800 px-3 py-1.5 text-xs font-medium text-ink-400
+      transition hover:bg-ink-700 hover:text-ink-100 aria-selected:z-10 aria-selected:-mb-px aria-selected:bg-ink-950
+      aria-selected:text-white aria-selected:hover:bg-ink-950;
+  }
+
+  /* The selected tab is the same piece as the code block under it: no seam, and no corner where it sits. */
+  .cmd-tab[aria-selected="true"] {
+    @apply pb-[calc(0.375rem+1px)];
+  }
+
+  .cmd-pre {
+    border-radius: 0.75rem;
+  }
+
+  [data-cmd-box]:has(.cmd-tab:first-child[aria-selected="true"]) .cmd-pre {
+    border-top-left-radius: 0;
   }
 
   .bulk-bar {

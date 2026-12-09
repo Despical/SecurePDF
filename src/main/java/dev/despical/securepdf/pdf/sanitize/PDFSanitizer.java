@@ -48,6 +48,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.RandomAccessFile;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -89,6 +90,7 @@ public class PDFSanitizer {
 
     private static final int SAMPLE_LIMIT = 8;
     private static final int METADATA_VALUE_LIMIT = 500;
+    private static final int XMP_LIMIT = 32 * 1024;
 
     private static final Set<String> EXECUTABLE_EXTENSIONS = Set.of(
         "exe", "dll", "scr", "bat", "cmd", "com", "cpl", "js", "jse", "vbs", "vbe", "wsf", "wsh", "ps1", "psm1",
@@ -341,7 +343,7 @@ public class PDFSanitizer {
             COSName type = action.getCOSName(COSName.S);
 
             if (type == null || !"GoTo".equals(type.getName())) {
-                findings.add(ThreatCode.OPEN_ACTION, type == null ? "empty" : type.getName());
+                findings.add(ThreatCode.OPEN_ACTION, type == null ? null : type.getName());
                 catalog.removeItem(COSName.OPEN_ACTION);
             }
         }
@@ -381,9 +383,16 @@ public class PDFSanitizer {
 
         PDRectangle box = document.getPage(0).getMediaBox();
         int xmpBytes = 0;
+        String xmp = null;
 
         if (catalog.getMetadata() != null) {
             xmpBytes = (int) catalog.getMetadata().getCOSObject().getLength();
+
+            try (InputStream stream = catalog.getMetadata().createInputStream()) {
+                xmp = new String(stream.readNBytes(XMP_LIMIT), StandardCharsets.UTF_8).strip();
+            } catch (IOException | RuntimeException exception) {
+                xmp = null;
+            }
         }
 
         PDAcroForm form = catalog.getAcroForm(null);
@@ -413,6 +422,7 @@ public class PDFSanitizer {
             catalog.getMarkInfo() != null && catalog.getMarkInfo().isMarked(),
             catalog.getMetadata() != null,
             xmpBytes,
+            xmp,
             form != null && !form.getFields().isEmpty(),
             signatures,
             custom

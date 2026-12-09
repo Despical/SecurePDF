@@ -483,12 +483,16 @@ function initToc(): void {
  * lines left an empty strip on the right.
  */
 function fitToText(box: HTMLElement): void {
-  const text = box.firstChild;
-  if (!text) return;
+  if (!box.firstChild) return;
+  // Justified lines always fill the box, so measure the natural line widths first.
+  box.style.textAlign = 'start';
   const range = document.createRange();
-  range.selectNodeContents(text);
+  range.selectNodeContents(box);
   const lines = [...range.getClientRects()];
-  if (lines.length < 2) return;
+  if (lines.length < 2) {
+    box.style.textAlign = '';
+    return;
+  }
   // The box pops in with a small zoom, so on-screen sizes are scaled; measure against its layout width.
   const scale = box.getBoundingClientRect().width / box.offsetWidth || 1;
   const widest = Math.max(...lines.map((line) => line.width)) / scale;
@@ -496,22 +500,37 @@ function fitToText(box: HTMLElement): void {
   const chrome = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
   // A pixel of slack, so rounding never pushes the last word of the widest line onto a new line.
   box.style.width = `${Math.ceil(widest + chrome) + 1}px`;
+  box.style.textAlign = '';
 }
 
 function initHints(): void {
   let pop: HTMLElement | null = null;
+  let current: HTMLElement | null = null;
 
   const hide = (): void => {
     pop?.remove();
     pop = null;
+    current = null;
   };
 
   const show = (target: HTMLElement): void => {
+    // Moving between the children of one target (icon, text) keeps the box as it is instead of redrawing it.
+    if (target === current && pop?.isConnected) return;
     hide();
+    current = target;
     pop = document.createElement('div');
     pop.className = 'hint-pop';
     pop.setAttribute('role', 'tooltip');
-    pop.textContent = target.dataset.hint ?? '';
+    // `like this` in a hint becomes inline code.
+    (target.dataset.hint ?? '').split('`').forEach((part, index) => {
+      if (index % 2) {
+        const code = document.createElement('code');
+        code.textContent = part;
+        pop!.append(code);
+      } else {
+        pop!.append(part);
+      }
+    });
     document.body.append(pop);
     fitToText(pop);
 

@@ -115,10 +115,13 @@
 
     <!-- Document -->
     <main class="relative min-w-0 flex-1">
-      <div th:if="${report.removedCount() > 0}" id="sanitized-banner" class="absolute inset-x-0 top-3 z-10 mx-auto flex w-fit max-w-[92%] items-center gap-3 rounded-full border border-amber-300/60 bg-amber-50/95 py-1.5 pr-1.5 pl-3 text-xs font-medium text-amber-900 shadow-lg backdrop-blur animate-pop-in dark:border-amber-400/20 dark:bg-amber-950/80 dark:text-amber-100">
-        <i data-lucide="shield-check" class="size-4 shrink-0 text-amber-600 dark:text-amber-300"></i>
+      <div th:if="${report.removedCount() > 0}" id="sanitized-banner"
+           class="risk-banner absolute inset-x-0 top-3 z-10 mx-auto flex w-fit max-w-[92%] items-center gap-3 rounded-full border py-1.5 pr-1.5 pl-3 text-xs font-medium shadow-lg backdrop-blur animate-pop-in"
+           th:attr="data-tone=${level == 'clean'} ? 'brand' : (${level == 'low'} ? 'sky' : (${level == 'suspicious'} ? 'amber' : 'rose'))">
+        <i data-lucide="shield-check" class="risk-banner-ic size-4 shrink-0"></i>
         <span th:text="#{viewer.banner(${report.removedCount()})}">We removed 3 risky elements.</span>
-        <button type="button" data-open-tab="security" class="rounded-full bg-amber-600 px-2.5 py-1 font-semibold text-white hover:bg-amber-700 dark:bg-amber-400 dark:text-amber-950" th:text="#{viewer.banner.details}">Details</button>
+        <button type="button" data-open-tab="security" class="risk-banner-btn" th:text="#{viewer.banner.details}">Details</button>
+        <button type="button" data-banner-close class="risk-banner-x" th:title="#{common.close}" th:aria-label="#{common.close}"><i data-lucide="x" class="size-3.5"></i></button>
       </div>
 
       <!-- Find bar -->
@@ -190,7 +193,7 @@
                 </div>
               </div>
               <div class="min-w-0">
-                <p class="verdict-title" th:text="#{'risk.' + ${level} + '.title'}">Clean</p>
+                <p class="verdict-title flex items-center gap-1.5"><span th:text="#{'risk.' + ${level} + '.title'}">Clean</span><span class="info-hint" tabindex="0" role="img" th:aria-label="#{viewer.score.hint}" th:attr="data-hint=#{viewer.score.hint}"><i data-lucide="info" class="size-3.5"></i></span></p>
                 <p class="mt-1 text-xs leading-5 text-ink-600 dark:text-ink-300" th:text="#{'risk.' + ${level} + '.text'}">Nothing risky was found.</p>
               </div>
             </div>
@@ -257,8 +260,9 @@
                   <i data-lucide="chevron-down" class="mt-0.5 size-4 text-ink-400 transition group-open:rotate-180"></i>
                 </summary>
                 <p class="mt-2 pl-5 text-xs leading-5 text-ink-600 dark:text-ink-400" th:text="#{'threat.' + ${finding.key()} + '.desc'}">Description</p>
-                <ul th:unless="${finding.samples().isEmpty()}" class="mt-2 space-y-1 pl-5">
-                  <li th:each="sample : ${finding.samples()}" class="truncate rounded-md bg-ink-50 px-2 py-1 font-mono text-[11px] text-ink-600 dark:bg-ink-800 dark:text-ink-300" th:text="${sample}" th:title="${sample}">example.com</li>
+                <p th:unless="${finding.samples().isEmpty()}" class="mt-2.5 pl-5 text-[11px] font-semibold tracking-wide text-ink-400 uppercase" th:text="#{viewer.security.samples}">Found</p>
+                <ul th:unless="${finding.samples().isEmpty()}" class="mt-1 space-y-1 pl-5">
+                  <li th:each="sample : ${finding.samples()}" class="truncate rounded-md bg-ink-50 px-2 py-1 font-mono text-[11px] text-ink-600 dark:bg-ink-800 dark:text-ink-300" th:with="shown=${#strings.endsWith(sample, ' updates')} ? #{threat.sample.updates(${#strings.substringBefore(sample, ' ')})} : (${#strings.endsWith(sample, ' bytes')} ? #{threat.sample.bytes(${#strings.substringBefore(sample, ' ')})} : ${sample})" th:text="${shown}" th:title="${shown}">example.com</li>
                 </ul>
               </details>
             </li>
@@ -316,6 +320,18 @@
                 <div><dt><span th:text="#{meta.tagged}">Tagged</span><span class="info-hint" tabindex="0" role="img" th:aria-label="#{meta.tagged.hint}" th:attr="data-hint=#{meta.tagged.hint}"><i data-lucide="info" class="size-3.5"></i></span></dt><dd th:text="${meta.tagged()} ? #{common.yes} : #{common.no}">No</dd></div>
                 <div><dt><span th:text="#{meta.encrypted}">Encrypted</span><span class="info-hint" tabindex="0" role="img" th:aria-label="#{meta.encrypted.hint}" th:attr="data-hint=#{meta.encrypted.hint}"><i data-lucide="info" class="size-3.5"></i></span></dt><dd th:text="${meta.encrypted()} ? #{common.yes} : #{common.no}">No</dd></div>
                 <div><dt><span>XMP</span><span class="info-hint" tabindex="0" role="img" th:aria-label="#{meta.xmp.hint}" th:attr="data-hint=#{meta.xmp.hint}"><i data-lucide="info" class="size-3.5"></i></span></dt><dd th:text="${meta.hasXmp()} ? #{meta.xmp-yes(${meta.xmpBytes()})} : #{common.no}">No</dd></div>
+                <div th:if="${meta.hasXmp()}" class="!block !p-0">
+                  <details data-animated class="group">
+                    <summary class="flex cursor-pointer list-none items-center gap-1.5 px-3 py-2.5 text-xs font-medium text-ink-500 transition hover:text-ink-800 dark:text-ink-400 dark:hover:text-ink-100 [&::-webkit-details-marker]:hidden">
+                      <i data-lucide="chevron-down" class="size-3.5 transition group-open:rotate-180"></i>
+                      <span th:text="#{meta.xmp.show}">Show XMP content</span>
+                    </summary>
+                    <div data-animated-body class="overflow-hidden">
+                      <pre th:if="${meta.xmp() != null and !meta.xmp().isEmpty()}" class="max-h-72 overflow-auto border-t border-ink-100 bg-ink-50/60 p-3 text-left font-mono text-[11px] leading-4 font-normal whitespace-pre-wrap break-all text-ink-700 dark:border-ink-800 dark:bg-ink-950/30 dark:text-ink-300" th:text="${meta.xmp()}"></pre>
+                      <p th:unless="${meta.xmp() != null and !meta.xmp().isEmpty()}" class="border-t border-ink-100 p-3 text-left text-xs font-normal text-ink-500 dark:border-ink-800" th:text="#{meta.xmp.unavailable}">Not available.</p>
+                    </div>
+                  </details>
+                </div>
               </dl>
             </div>
 
@@ -325,7 +341,7 @@
               <dl class="info-list">
                 <div><dt th:text="#{info.uploaded}">Uploaded</dt><dd><time data-relative th:datetime="${doc.createdAt()}" th:text="${doc.createdAt()}"></time></dd></div>
                 <div><dt th:text="#{viewer.share.expires}">Expires</dt><dd><time data-relative data-expires th:datetime="${doc.expiresAt()}" th:text="${doc.expiresAt()}"></time></dd></div>
-                <div><dt th:text="#{viewer.size}">Size</dt>
+                <div><dt><span th:text="#{viewer.size}">Size</span><span class="info-hint" tabindex="0" role="img" th:aria-label="#{viewer.size.hint}" th:attr="data-hint=#{viewer.size.hint}"><i data-lucide="info" class="size-3.5"></i></span></dt>
                   <dd class="tabular-nums" th:title="#{info.original-size} + ' → ' + #{info.sanitized-size}">
                     <span class="text-ink-400" th:text="${@formats.bytes(doc.originalSize())}">1.6 KB</span>
                     <i data-lucide="arrow-right" class="mx-0.5 inline size-3 text-ink-400"></i>

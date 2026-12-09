@@ -74,6 +74,8 @@ function loadPdf(url: string, httpHeaders?: Record<string, string>): pdfjs.PDFDo
     wasmUrl: `${assets}wasm/`,
     iccUrl: `${assets}iccs/`,
     enableXfa: false,
+    // Warnings only say that an action we removed on purpose is gone; real problems are still reported.
+    verbosity: pdfjs.VerbosityLevel.ERRORS,
     disableAutoFetch: true,
     rangeChunkSize: 256 * 1024,
   });
@@ -91,6 +93,10 @@ async function openPdf(url: string): Promise<void> {
   const previous = pdfLoading;
   pdfLoading = loading;
   const page = viewer.currentPageNumber || 1;
+  const scale = viewer.currentScaleValue;
+  const pageView = previous ? viewer.getPageView(page - 1) : undefined;
+  const offset = pageView ? container.scrollTop - pageView.div.offsetTop : 0;
+  const railScroll = thumbList.scrollTop;
   pdfDocument = pdf;
   viewer.setDocument(pdf);
   linkService.setDocument(pdf, null);
@@ -110,7 +116,15 @@ async function openPdf(url: string): Promise<void> {
 
   if (previous) {
     void previous.destroy();
-    eventBus.on('pagesinit', () => { viewer.currentPageNumber = Math.min(page, pdf.numPages); }, { once: true });
+    // Come back to where the reader was: same zoom, same page, same spot on it.
+    eventBus.on('pagesinit', () => {
+      if (scale) viewer.currentScaleValue = String(scale);
+      const target = Math.min(page, pdf.numPages);
+      viewer.currentPageNumber = target;
+      const restored = viewer.getPageView(target - 1);
+      if (restored && target === page) container.scrollTop = restored.div.offsetTop + offset;
+      thumbList.scrollTop = railScroll;
+    }, { once: true });
   }
 }
 
@@ -445,7 +459,51 @@ document.querySelectorAll<HTMLElement>('[data-open-tab]').forEach((button) => {
   button.addEventListener('click', () => showTab(button.dataset.openTab!));
 });
 
-const expiryLine = document.querySelector<HTMLElement>('[data-expiry-line]');
+/** Opens and closes a details block with a short height animation instead of snapping. */
+document.querySelectorAll<HTMLDetailsElement>('details[data-animated]').forEach((details) => {
+  const body = details.querySelector<HTMLElement>('[data-animated-body]');
+  const summary = details.querySelector('summary');
+  if (!body || !summary) return;
+
+  summary.addEventListener('click', (event) => {
+    event.preventDefault();
+    const options: KeyframeAnimationOptions = { duration: 220, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
+
+    body.getAnimations().forEach((animation) => animation.cancel());
+
+    if (!details.open) {
+      details.open = true;
+      body.animate([{ height: '0px', opacity: 0 }, { height: `${body.scrollHeight}px`, opacity: 1 }], options);
+      return;
+    }
+
+    body.animate([{ height: `${body.offsetHeight}px`, opacity: 1 }, { height: '0px', opacity: 0 }], { ...options, fill: 'forwards' })
+      .finished.then(() => {
+        details.open = false;
+        body.getAnimations().forEach((animation) => animation.cancel());
+      }, () => undefined);
+  });
+});
+
+/** The banner about removed elements fades away on its own button and when its details are opened. */
+const sanitizedBanner = document.querySelector<HTMLElement>('#sanitized-banner');
+
+function dismissBanner(): void {
+  if (!sanitizedBanner || sanitizedBanner.dataset.leaving) return;
+  sanitizedBanner.dataset.leaving = 'true';
+  sanitizedBanner.style.pointerEvents = 'none';
+  // Like a toast leaving, but upwards. The Web Animations API wins over the pop-in animation's fill.
+  const leaving = sanitizedBanner.animate([
+    { opacity: 1, transform: 'none' },
+    { opacity: 0, transform: 'translateY(-14px) scale(0.95)' },
+  ], { duration: 320, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
+  leaving.finished.catch(() => undefined).finally(() => sanitizedBanner.remove());
+}
+
+sanitizedBanner?.querySelector('[data-banner-close]')?.addEventListener('click', dismissBanner);
+sanitizedBanner?.querySelector('[data-open-tab]')?.addEventListener('click', dismissBanner);
+
+const expiryLine =document.querySelector<HTMLElement>('[data-expiry-line]');
 
 function showExpiry(iso: string): void {
   if (expiryLine) expiryLine.textContent = t('viewer.expires-line', relativeTime(iso));

@@ -191,7 +191,7 @@
 
         <ul class="cmp-list">
           <li th:each="row : ${ {'javascript@@code','uris@@link','media@@image','auto-actions@@mouse-pointer-click','launch@@monitor','attachments@@paperclip','revisions@@history','polyglot@@layers'} }" th:with="key=${#strings.substringBefore(row, '@@')}, glyph=${#strings.substringAfter(row, '@@')}"
-              class="cmp-item" th:title="#{'home.removed.' + ${key} + '.text'}">
+              class="cmp-item" tabindex="0" th:attr="data-hint=#{'home.removed.' + ${key} + '.hint'}">
             <span class="cmp-icon"><i th:attr="data-lucide=${glyph}" class="size-4"></i></span>
             <span th:text="#{'home.removed.' + ${key} + '.title'}">JavaScript</span>
           </li>
@@ -337,12 +337,27 @@
 
       <!-- API -->
       <article class="bento md:col-span-6 md:grid md:grid-cols-[1fr_1.4fr] md:items-center md:gap-10">
-        <div class="md:order-2">
-          <pre class="overflow-x-auto rounded-xl bg-ink-950 p-4 font-mono text-[12px] leading-6 text-ink-300 ring-1 ring-white/5" aria-hidden="true"><span class="text-brand-300">curl</span> -X POST <span class="text-sky-300" th:text="${baseUrl} + '/api/v1/documents'">https://pdf.despical.dev/api/v1/documents</span> \
-  -H <span class="text-amber-200">"Idempotency-Key: $(uuidgen)"</span> \
+        <div class="min-w-0 md:order-2" data-cmd-box>
+          <div class="flex gap-1 px-0" role="tablist">
+            <button type="button" role="tab" data-cmd-tab="bash" aria-selected="false" class="cmd-tab"><i data-lucide="terminal" class="size-3.5"></i>Linux / macOS</button>
+            <button type="button" role="tab" data-cmd-tab="powershell" aria-selected="false" class="cmd-tab"><i data-lucide="square-terminal" class="size-3.5"></i>PowerShell</button>
+            <button type="button" role="tab" data-cmd-tab="cmd" aria-selected="false" class="cmd-tab"><i data-lucide="monitor" class="size-3.5"></i>CMD</button>
+          </div>
+          <div class="relative">
+            <button type="button" data-cmd-copy class="absolute top-2 right-2 z-10 grid size-8 place-items-center rounded-lg text-ink-400 transition hover:bg-white/10 hover:text-white"
+                    th:title="#{common.copy}" th:aria-label="#{common.copy}"><i data-lucide="copy" class="size-4"></i></button>
+            <pre data-cmd="bash" th:attr="data-line='curl -X POST ' + ${baseUrl} + '/api/v1/documents -H &quot;Idempotency-Key: $(uuidgen)&quot; -F file=@report.pdf -F retentionDays=7'" class="overflow-x-auto cmd-pre bg-ink-950 p-4 pr-12 font-mono text-[12px] leading-6 text-ink-300" hidden><span class="text-brand-300">curl</span> -X POST <span class="text-sky-300" th:text="${baseUrl} + '/api/v1/documents'">https://pdf.despical.dev/api/v1/documents</span> \
+  -H <span class="text-amber-200">&quot;Idempotency-Key: $(uuidgen)&quot;</span> \
   -F <span class="text-amber-200">file=@report.pdf</span> -F <span class="text-amber-200">retentionDays=7</span></pre>
+            <pre data-cmd="powershell" th:attr="data-line='curl.exe -X POST ' + ${baseUrl} + '/api/v1/documents -H &quot;Idempotency-Key: $([guid]::NewGuid())&quot; -F file=@report.pdf -F retentionDays=7'" class="overflow-x-auto cmd-pre bg-ink-950 p-4 pr-12 font-mono text-[12px] leading-6 text-ink-300" hidden><span class="text-brand-300">curl.exe</span> -X POST <span class="text-sky-300" th:text="${baseUrl} + '/api/v1/documents'">https://pdf.despical.dev/api/v1/documents</span> `
+  -H <span class="text-amber-200">&quot;Idempotency-Key: $([guid]::NewGuid())&quot;</span> `
+  -F <span class="text-amber-200">file=@report.pdf</span> -F <span class="text-amber-200">retentionDays=7</span></pre>
+            <pre data-cmd="cmd" th:attr="data-line='curl -X POST ' + ${baseUrl} + '/api/v1/documents -H &quot;Idempotency-Key: key-%RANDOM%-%RANDOM%-%RANDOM%&quot; -F file=@report.pdf -F retentionDays=7'" class="overflow-x-auto cmd-pre bg-ink-950 p-4 pr-12 font-mono text-[12px] leading-6 text-ink-300" hidden><span class="text-brand-300">curl</span> -X POST <span class="text-sky-300" th:text="${baseUrl} + '/api/v1/documents'">https://pdf.despical.dev/api/v1/documents</span> ^
+  -H <span class="text-amber-200">&quot;Idempotency-Key: key-%RANDOM%-%RANDOM%-%RANDOM%&quot;</span> ^
+  -F <span class="text-amber-200">file=@report.pdf</span> -F <span class="text-amber-200">retentionDays=7</span></pre>
+          </div>
         </div>
-        <div class="mt-6 md:order-1 md:mt-0">
+        <div class="mt-6 min-w-0 md:order-1 md:mt-0">
           <h3 class="bento-title mt-0" th:text="#{home.features.api.title}">Open API</h3>
           <p class="bento-text" th:text="#{home.features.api.text}">Text</p>
           <a href="/api/docs" class="arrow-link mt-5"><span th:text="#{nav.api}">API</span><i data-lucide="arrow-right" class="size-4"></i></a>
