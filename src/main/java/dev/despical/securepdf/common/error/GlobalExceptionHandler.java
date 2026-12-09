@@ -26,16 +26,19 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
@@ -82,9 +85,23 @@ public class GlobalExceptionHandler {
         return respond(request, response, HttpStatus.BAD_REQUEST, ErrorCode.EMPTY_FILE);
     }
 
+    // An id in the path that is not even an id (/d/abc) names nothing: it is a missing page, not a bad request.
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public Object handleTypeMismatch(
+        MethodArgumentTypeMismatchException exception,
+        HttpServletRequest request,
+        HttpServletResponse response
+    ) {
+        if (exception.getParameter().hasParameterAnnotation(PathVariable.class)) {
+            return respond(request, response, HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
+        }
+
+        return respond(request, response, HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION);
+    }
+
     // A body that is not JSON, or JSON of the wrong shape, is the caller's mistake, not ours.
     @ExceptionHandler({BindException.class, MissingServletRequestParameterException.class,
-        MissingRequestHeaderException.class, MethodArgumentTypeMismatchException.class,
+        MissingRequestHeaderException.class,
         HttpMessageNotReadableException.class, HandlerMethodValidationException.class})
     public Object handleValidation(HttpServletRequest request, HttpServletResponse response) {
         return respond(request, response, HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION);
@@ -93,6 +110,20 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
     public Object handleNoResource(HttpServletRequest request, HttpServletResponse response) {
         return respond(request, response, HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public Object handleMethodNotAllowed(
+        HttpRequestMethodNotSupportedException exception,
+        HttpServletRequest request,
+        HttpServletResponse response
+    ) {
+        if (exception.getSupportedHttpMethods() != null) {
+            response.setHeader("Allow", String.join(", ", exception.getSupportedHttpMethods().stream()
+                .map(HttpMethod::name).toList()));
+        }
+
+        return respond(request, response, HttpStatus.METHOD_NOT_ALLOWED, ErrorCode.VALIDATION);
     }
 
     @ExceptionHandler(Exception.class)
