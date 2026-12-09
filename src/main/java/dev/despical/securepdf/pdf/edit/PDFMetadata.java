@@ -47,6 +47,7 @@ public record PDFMetadata(
     boolean tagged,
     boolean hasXmp,
     int xmpBytes,
+    String xmp,
     boolean hasForm,
     int signatureCount,
     Map<String, String> custom

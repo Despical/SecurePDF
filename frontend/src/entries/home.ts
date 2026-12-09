@@ -435,3 +435,21 @@ const observer = new IntersectionObserver((entries) => {
 
 counters.forEach((counter) => observer.observe(counter));
 
+
+/* The API example: one tab per shell, the copy button takes the one line of the shown tab. */
+document.querySelectorAll<HTMLElement>('[data-cmd-box]').forEach((box) => {
+  const tabs = Array.from(box.querySelectorAll<HTMLButtonElement>('[data-cmd-tab]'));
+  const blocks = Array.from(box.querySelectorAll<HTMLElement>('[data-cmd]'));
+  const copy = box.querySelector<HTMLElement>('[data-cmd-copy]');
+
+  const select = (key: string): void => {
+    tabs.forEach((tab) => tab.setAttribute('aria-selected', String(tab.dataset.cmdTab === key)));
+    blocks.forEach((block) => {
+      block.hidden = block.dataset.cmd !== key;
+      if (!block.hidden && copy) copy.dataset.copy = block.dataset.line ?? '';
+    });
+  };
+
+  tabs.forEach((tab) => tab.addEventListener('click', () => select(tab.dataset.cmdTab!)));
+  select(/win/i.test(navigator.platform) ? 'powershell' : 'bash');
+});
