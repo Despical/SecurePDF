@@ -19,54 +19,52 @@
     </form>
   </div>
 
-  <div class="card mt-6 overflow-hidden" data-bulk>
+  <div class="@container card mt-6 overflow-hidden" data-bulk>
     <div class="bulk-bar" data-bulk-bar hidden>
       <span class="text-sm font-medium tabular-nums" data-bulk-count th:attr="data-template=#{admin.documents.selected}"></span>
       <button type="button" class="btn btn-danger-soft btn-sm" data-dialog-open="bulk-dialog"><i data-lucide="trash-2" class="size-4"></i><span th:text="#{admin.documents.bulk-remove}">Remove selected</span></button>
     </div>
-    <div class="overflow-x-auto">
-      <table class="table table-tight min-w-[900px]">
-        <thead>
-          <tr>
-            <th class="w-0 pr-0"><input type="checkbox" class="bulk-check" data-bulk-all th:aria-label="#{admin.documents.select-all}" th:disabled="${rows.isEmpty()}"></th>
-            <th class="w-full" th:text="#{admin.col.file}">File</th>
-            <th th:text="#{admin.col.risk}">Risk</th>
-            <th th:text="#{admin.col.status}">Status</th>
-            <th th:text="#{admin.col.views}">Views</th>
-            <th th:text="#{admin.col.size}">Size</th>
-            <th th:text="#{admin.col.created}">Created</th>
-            <th th:text="#{admin.col.expires}">Expires</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr th:if="${rows.isEmpty()}"><td colspan="8" class="py-12 text-center text-ink-400" th:text="#{admin.empty}">Nothing here yet.</td></tr>
-          <tr th:each="row : ${rows}" class="cursor-pointer" th:with="bo=${blockedHashes.contains(row.sha256())}, bs=${row.sanitizedSha256() != null and blockedHashes.contains(row.sanitizedSha256())}, bkey=${bo and bs} ? 'admin.blocked.both' : (${bo} ? 'admin.blocked.original' : 'admin.blocked.sanitized')">
-            <td class="pr-0"><input type="checkbox" name="ids" form="bulk-form" class="bulk-check" data-bulk-item th:value="${row.id()}" th:aria-label="${row.filename()}"></td>
-            <td>
-              <a th:href="@{/admin/documents/{id}(id=${row.id()})}" class="flex items-center gap-3">
-                <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-ink-100 text-ink-500 dark:bg-ink-800"><i data-lucide="file-text" class="size-4"></i></span>
-                <span class="min-w-0">
-                  <span class="block max-w-sm truncate font-medium" th:text="${row.filename()}">file.pdf</span>
-                  <span class="mt-0.5 flex items-center gap-1.5 font-mono text-xs text-ink-400">
-                    <span th:attr="data-hint=#{admin.documents.flag.id}" th:text="${#strings.substring(row.id().toString(), 0, 8)}">0000</span>
-                    <span th:if="${row.passwordProtected()}" class="row-flag" role="img" th:aria-label="#{admin.documents.flag.password}" th:attr="data-hint=#{admin.documents.flag.password}"><i data-lucide="lock" class="size-3.5"></i></span>
-                    <span th:if="${row.oneTime()}" class="row-flag" role="img" th:aria-label="#{admin.documents.flag.one-time}" th:attr="data-hint=#{admin.documents.flag.one-time}"><i data-lucide="flame" class="size-3.5"></i></span>
-                    <span th:if="${bo or bs}" class="row-flag text-rose-500" role="img" th:aria-label="#{${bkey}}" th:attr="data-hint=#{${bkey}}"><i data-lucide="ban" class="size-3.5"></i></span>
-                    <span th:unless="${row.filePresent()}" class="row-flag text-rose-400" role="img" th:aria-label="#{admin.documents.flag.no-file}" th:attr="data-hint=#{admin.documents.flag.no-file}"><i data-lucide="hard-drive" class="size-3.5"></i></span>
-                  </span>
+    <table class="table table-tight">
+      <thead>
+        <tr>
+          <th class="w-0 pr-0"><input type="checkbox" class="bulk-check" data-bulk-all th:aria-label="#{admin.documents.select-all}" th:disabled="${rows.isEmpty()}"></th>
+          <th class="w-full" th:text="#{admin.col.file}">File</th>
+          <th th:text="#{admin.col.risk}">Risk</th>
+          <th class="hidden @md:table-cell" th:text="#{admin.col.status}">Status</th>
+          <th class="hidden @4xl:table-cell" th:text="#{admin.col.views}">Views</th>
+          <th class="hidden @3xl:table-cell" th:text="#{admin.col.size}">Size</th>
+          <th class="hidden @2xl:table-cell" th:text="#{admin.col.created}">Created</th>
+          <th class="hidden @5xl:table-cell" th:text="#{admin.col.expires}">Expires</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:if="${rows.isEmpty()}"><td colspan="8" class="py-12 text-center text-ink-400" th:text="#{admin.empty}">Nothing here yet.</td></tr>
+        <tr th:each="row : ${rows}" class="cursor-pointer" th:with="bo=${blockedHashes.contains(row.sha256())}, bs=${row.sanitizedSha256() != null and blockedHashes.contains(row.sanitizedSha256())}, bkey=${bo and bs} ? 'admin.blocked.both' : (${bo} ? 'admin.blocked.original' : 'admin.blocked.sanitized')">
+          <td class="pr-0"><input type="checkbox" name="ids" form="bulk-form" class="bulk-check" data-bulk-item th:value="${row.id()}" th:aria-label="${row.filename()}"></td>
+          <td class="w-full max-w-0 min-w-32">
+            <a th:href="@{/admin/documents/{id}(id=${row.id()})}" class="flex min-w-0 items-center gap-3">
+              <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-ink-100 text-ink-500 dark:bg-ink-800"><i data-lucide="file-text" class="size-4"></i></span>
+              <span class="min-w-0">
+                <span class="block truncate font-medium" th:title="${row.filename()}" th:text="${row.filename()}">file.pdf</span>
+                <span class="mt-0.5 flex items-center gap-1.5 font-mono text-xs text-ink-400">
+                  <span th:attr="data-hint=#{admin.documents.flag.id}" th:text="${#strings.substring(row.id().toString(), 0, 8)}">0000</span>
+                  <span th:if="${row.passwordProtected()}" class="row-flag" role="img" th:aria-label="#{admin.documents.flag.password}" th:attr="data-hint=#{admin.documents.flag.password}"><i data-lucide="lock" class="size-3.5"></i></span>
+                  <span th:if="${row.oneTime()}" class="row-flag" role="img" th:aria-label="#{admin.documents.flag.one-time}" th:attr="data-hint=#{admin.documents.flag.one-time}"><i data-lucide="flame" class="size-3.5"></i></span>
+                  <span th:if="${bo or bs}" class="row-flag text-rose-500" role="img" th:aria-label="#{${bkey}}" th:attr="data-hint=#{${bkey}}"><i data-lucide="ban" class="size-3.5"></i></span>
+                  <span th:unless="${row.filePresent()}" class="row-flag text-rose-400" role="img" th:aria-label="#{admin.documents.flag.no-file}" th:attr="data-hint=#{admin.documents.flag.no-file}"><i data-lucide="hard-drive" class="size-3.5"></i></span>
                 </span>
-              </a>
-            </td>
-            <td><span th:replace="~{admin/parts :: risk(${row.riskLevel()})}"></span> <span class="ml-1 text-xs text-ink-400 tabular-nums" th:if="${row.removedCount() > 0}" th:attr="data-hint=#{admin.documents.removed(${row.removedCount()})}" th:text="'−' + ${row.removedCount()}"></span></td>
-            <td><span th:replace="~{admin/parts :: status(${row.status()})}"></span></td>
-            <td class="tabular-nums" th:text="${row.viewCount()}">0</td>
-            <td class="tabular-nums" th:text="${@formats.bytes(row.size())}">0</td>
-            <td class="whitespace-nowrap text-ink-500"><time data-relative th:datetime="${row.createdAt()}"></time></td>
-            <td class="whitespace-nowrap text-ink-500"><time data-relative th:datetime="${row.expiresAt()}"></time></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+              </span>
+            </a>
+          </td>
+          <td><span th:replace="~{admin/parts :: risk(${row.riskLevel()})}"></span> <span class="ml-1 text-xs text-ink-400 tabular-nums" th:if="${row.removedCount() > 0}" th:attr="data-hint=#{admin.documents.removed(${row.removedCount()})}" th:text="'−' + ${row.removedCount()}"></span></td>
+          <td class="hidden @md:table-cell"><span th:replace="~{admin/parts :: status(${row.status()})}"></span></td>
+          <td class="hidden tabular-nums @4xl:table-cell" th:text="${row.viewCount()}">0</td>
+          <td class="hidden tabular-nums @3xl:table-cell" th:text="${@formats.bytes(row.size())}">0</td>
+          <td class="hidden whitespace-nowrap text-ink-500 @2xl:table-cell"><time data-relative th:datetime="${row.createdAt()}"></time></td>
+          <td class="hidden whitespace-nowrap text-ink-500 @5xl:table-cell"><time data-relative th:datetime="${row.expiresAt()}"></time></td>
+        </tr>
+      </tbody>
+    </table>
     <nav th:replace="~{admin/parts :: pager(${rows}, ${(q != null ? '&q=' + #uris.escapeQueryParam(q) : '') + (status != null ? '&status=' + status : '')})}"></nav>
   </div>
 
